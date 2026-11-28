@@ -53,7 +53,7 @@ import {
   Filler,
 } from "chart.js";
 import axiosInstance from "../../../services/api/axiosInstance";
-import { formatDate } from "../../../utils/dateFormat";
+import { formatDate, toApiDate } from "../../../utils/dateFormat";
 
 ChartJS.register(
   CategoryScale,
@@ -242,22 +242,39 @@ const HomeAdmin = () => {
         // 1. Set total lead count for the selected range
         setLeadCount(leadsInRange.length);
 
-        // build labels per day between start and end
+        // One label per day, at most 90 of them, ENDING TODAY.
+        //
+        // The window used to be built forwards from `start`, so "All time" —
+        // whose start is new Date(0) — charted the first 90 days of 1970 and
+        // showed a flat line of zeros labelled 01/01/1970 to 30/03/1970.
+        // The vendor's actual numbers were off the right-hand edge by half a
+        // century. Anchoring the window to `end` keeps the most recent 90
+        // days, which is what a capped chart is for.
         const labels = [];
         const dayMs = 24 * 60 * 60 * 1000;
         const maxDays = 90;
-        const days = Math.min(
-          Math.ceil((end.getTime() - start.getTime()) / dayMs) + 1,
-          maxDays
-        );
+        const midnight = (d) => {
+          const copy = new Date(d);
+          copy.setHours(0, 0, 0, 0);
+          return copy;
+        };
+        const lastDay = midnight(end);
+        const totalDays =
+          Math.round((lastDay.getTime() - midnight(start).getTime()) / dayMs) + 1;
+        const days = Math.max(1, Math.min(totalDays, maxDays));
+        // Counting back from the last day, so a short range still starts where
+        // it should and a long one ends where the data is.
+        const firstDay = new Date(lastDay.getTime() - (days - 1) * dayMs);
         for (let i = 0; i < days; i++) {
-          const d = new Date(start.getTime() + i * dayMs);
-          labels.push(d.toISOString().split("T")[0]);
+          // Local dates throughout. toISOString() is UTC, so east of Greenwich
+          // a local midnight became the previous day and every lead landed in
+          // the wrong bucket (IST is +5:30).
+          labels.push(toApiDate(new Date(firstDay.getTime() + i * dayMs)));
         }
 
         const leadsByDate = leadsInRange.reduce((acc, lead) => {
-          const date = new Date(lead.createdAt).toISOString().split("T")[0];
-          acc[date] = (acc[date] || 0) + 1;
+          const date = toApiDate(lead.createdAt);
+          if (date) acc[date] = (acc[date] || 0) + 1;
           return acc;
         }, {});
 
@@ -587,6 +604,10 @@ const HomeAdmin = () => {
         type: "linear",
         display: true,
         position: "left",
+        // These are counts of things. With no data at all, Chart.js picked its
+        // own -1 to 1 range and drew half a chart below zero — minus one lead.
+        beginAtZero: true,
+        suggestedMax: 4,
         grid: {
           color: "rgba(226, 232, 240, 0.6)",
           drawBorder: false,
@@ -598,6 +619,8 @@ const HomeAdmin = () => {
           },
           color: "#94a3b8",
           padding: 8,
+          // No 0.2 of a lead.
+          precision: 0,
         },
         title: {
           display: true,
@@ -613,11 +636,14 @@ const HomeAdmin = () => {
         type: "linear",
         display: true,
         position: "right",
+        beginAtZero: true,
+        suggestedMax: 4,
         grid: {
           drawOnChartArea: false,
           drawBorder: false,
         },
         ticks: {
+          precision: 0,
           font: {
             size: 11,
             weight: "500",
@@ -639,6 +665,8 @@ const HomeAdmin = () => {
         type: "linear",
         display: false,
         position: "right",
+        beginAtZero: true,
+        suggestedMax: 4,
         grid: {
           drawOnChartArea: false,
           drawBorder: false,

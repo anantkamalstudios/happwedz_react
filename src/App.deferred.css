@@ -13879,10 +13879,15 @@ body.mobile-menu-active {
   .adminNav {
     flex: 0 0 216px;
     width: 216px;
-    align-self: stretch;
-    /* Keep the vendor rail in the viewport while long review lists scroll. */
-    position: fixed;
-    left: 0;
+    /* Sticky, not fixed. Both keep the rail on screen while the page scrolls,
+       but a fixed rail is out of the flow and belongs to the viewport, so at
+       the bottom of a page it sat on top of the site footer. Sticky confines
+       it to .vendor-shell, which ends where the footer begins.
+       align-self: stretch would make it as tall as the whole dashboard and
+       there would be nothing left to stick. */
+    align-self: flex-start;
+    position: sticky;
+    /* Below the site header, which is itself sticky and 94px tall. */
     top: 94px;
     height: calc(100vh - 94px);
     /* The page should scroll; the navigation rail should stay in place. */
@@ -14023,7 +14028,8 @@ body.mobile-menu-active {
   }
 
   .vendor-shell-main {
-    margin-left: 216px;
+    /* No margin: the sticky rail is still in the flow and takes its own
+       216px, unlike the fixed one it replaced. */
     padding-left: 4px;
   }
 }
