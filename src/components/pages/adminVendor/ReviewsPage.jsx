@@ -170,7 +170,7 @@ const ReviewsPage = () => {
   };
 
   return (
-    <div className="py-4">
+    <div className="py-3 reviews-workspace">
       <style>{`
         .reviews-tab-btn {
           border: none;
@@ -198,6 +198,74 @@ const ReviewsPage = () => {
         .stat-card-hover:hover {
           transform: translateY(-2px);
           box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08) !important;
+        }
+        .reviews-workspace .reviews-tab-btn {
+          padding: 0.6rem 1rem;
+          font-size: 0.88rem;
+        }
+        .reviews-workspace .reviews-page-title {
+          font-size: 1.4rem !important;
+        }
+        .reviews-workspace .reviews-stat-card .card-body {
+          padding: 1rem !important;
+        }
+        .reviews-workspace .reviews-stat-card .stat-icon {
+          width: 40px !important;
+          height: 40px !important;
+        }
+        .reviews-workspace .review-item-card .card-body {
+          padding: 1rem 1.15rem !important;
+        }
+        .reviews-workspace .review-item-card .review-avatar {
+          width: 42px !important;
+          height: 42px !important;
+          font-size: 1rem !important;
+        }
+        .reviews-workspace .review-item-card .review-copy {
+          font-size: 14px !important;
+          line-height: 1.5 !important;
+        }
+        .reviews-workspace .review-item-card .review-reply {
+          padding: .7rem .85rem !important;
+          margin-bottom: .75rem !important;
+        }
+        .reviews-workspace .review-empty-card {
+          padding: 2rem !important;
+        }
+        .review-collector-page,
+        .review-widget-page {
+          padding-top: .75rem !important;
+        }
+        .review-collector-page .review-page-intro,
+        .review-widget-page .review-page-intro {
+          margin-bottom: 1.25rem !important;
+        }
+        .review-collector-page .review-page-intro h2,
+        .review-widget-page .review-page-intro h2 {
+          font-size: 1.35rem !important;
+        }
+        .review-collector-page .review-page-intro p,
+        .review-widget-page .review-page-intro p {
+          font-size: .88rem;
+        }
+        .review-collector-page .review-panel,
+        .review-widget-page .review-panel {
+          box-shadow: 0 4px 14px rgba(15, 23, 42, .06) !important;
+          border: 1px solid #f1f5f9 !important;
+        }
+        .review-collector-page .review-panel-header,
+        .review-widget-page .review-panel-header {
+          padding: .7rem 1rem !important;
+        }
+        .review-collector-page .review-panel-body,
+        .review-widget-page .review-panel-body {
+          padding: 1rem !important;
+        }
+        .review-collector-page textarea {
+          min-height: 120px;
+        }
+        .review-widget-page .review-preview {
+          max-width: 380px !important;
         }
       `}</style>
 
@@ -238,8 +306,8 @@ const ReviewsPage = () => {
           <div>
             {/* Header */}
             <div className="text-center mb-4">
-              <h3
-                className="fw-bold mb-2"
+                <h3
+                className="fw-bold mb-2 reviews-page-title"
                 style={{ color: "#0f172a", fontSize: "1.6rem", letterSpacing: "-0.02em" }}
               >
                 Wedding Reviews
@@ -271,12 +339,12 @@ const ReviewsPage = () => {
                   {/* Average Rating */}
                   <div className="col-12 col-md-4">
                     <div
-                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover"
+                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover reviews-stat-card"
                       style={{ backgroundColor: "#ffffff", border: "1px solid #f1f5f9" }}
                     >
                       <div className="card-body p-4 text-center d-flex flex-column align-items-center justify-content-center">
                         <div
-                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2 stat-icon"
                           style={{
                             width: "48px",
                             height: "48px",
@@ -298,12 +366,12 @@ const ReviewsPage = () => {
                   {/* Total Reviews */}
                   <div className="col-12 col-md-4">
                     <div
-                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover"
+                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover reviews-stat-card"
                       style={{ backgroundColor: "#ffffff", border: "1px solid #f1f5f9" }}
                     >
                       <div className="card-body p-4 text-center d-flex flex-column align-items-center justify-content-center">
                         <div
-                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2 stat-icon"
                           style={{
                             width: "48px",
                             height: "48px",
@@ -324,12 +392,12 @@ const ReviewsPage = () => {
                   {/* Replies Sent */}
                   <div className="col-12 col-md-4">
                     <div
-                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover"
+                      className="card border-0 shadow-sm rounded-4 h-100 stat-card-hover reviews-stat-card"
                       style={{ backgroundColor: "#ffffff", border: "1px solid #f1f5f9" }}
                     >
                       <div className="card-body p-4 text-center d-flex flex-column align-items-center justify-content-center">
                         <div
-                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                          className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2 stat-icon"
                           style={{
                             width: "48px",
                             height: "48px",
@@ -351,7 +419,7 @@ const ReviewsPage = () => {
                 {/* Reviews List */}
                 {reviews.length === 0 ? (
                   <div
-                    className="card border-0 shadow-sm rounded-4 p-5 text-center my-3"
+                    className="card border-0 shadow-sm rounded-4 p-5 text-center my-3 review-empty-card"
                     style={{ backgroundColor: "#fafbfc", border: "2px dashed #cbd5e1" }}
                   >
                     <div
@@ -420,7 +488,7 @@ const ReviewItem = ({ review, renderStars, onReplySubmit }) => {
 
   return (
     <div
-      className="card border-0 shadow-sm rounded-4 overflow-hidden"
+      className="card border-0 shadow-sm rounded-4 overflow-hidden review-item-card"
       style={{ backgroundColor: "#ffffff", border: "1px solid #f1f5f9" }}
     >
       <div className="card-body p-4">
@@ -429,7 +497,7 @@ const ReviewItem = ({ review, renderStars, onReplySubmit }) => {
           {/* User Info */}
           <div className="d-flex align-items-center gap-3">
             <div
-              className="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold shadow-sm flex-shrink-0"
+              className="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold shadow-sm flex-shrink-0 review-avatar"
               style={{
                 width: "48px",
                 height: "48px",
@@ -492,7 +560,7 @@ const ReviewItem = ({ review, renderStars, onReplySubmit }) => {
         {/* Review Comment */}
         <div className="mb-3 ps-md-2">
           <p
-            className="mb-0 text-secondary"
+            className="mb-0 text-secondary review-copy"
             style={{
               fontSize: "14.5px",
               lineHeight: "1.65",
@@ -507,7 +575,7 @@ const ReviewItem = ({ review, renderStars, onReplySubmit }) => {
         {/* Existing Vendor Reply */}
         {review.reply && !replying && (
           <div
-            className="p-3 rounded-3 mb-3"
+            className="p-3 rounded-3 mb-3 review-reply"
             style={{
               backgroundColor: "#fff1f6",
               border: "1px solid #fce7f3",

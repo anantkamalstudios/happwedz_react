@@ -15,7 +15,7 @@ export default function ReviewWidget() {
 
   const embedCode = useMemo(() => {
     if (!widgetSrc) return "";
-    return `<iframe src="${widgetSrc}" width="100%" height="420" style="border:none;border-radius:12px;" loading="lazy" title="Our Reviews"></iframe>`;
+    return `<iframe src="${widgetSrc}" width="100%" height="360" style="border:none;border-radius:12px;" loading="lazy" title="Our Reviews"></iframe>`;
   }, [widgetSrc]);
 
   const copyEmbed = async () => {
@@ -37,23 +37,21 @@ export default function ReviewWidget() {
   }
 
   return (
-    <div>
+    <div className="review-widget-page">
       <div
-        className="card border-0 shadow-sm rounded-4 overflow-hidden"
+        className="card border-0 shadow-sm rounded-4 overflow-hidden review-panel"
         style={{ backgroundColor: "#ffffff", border: "1px solid #f1f5f9" }}
       >
-        <div className="px-4 py-3 border-1">
+        <div className="px-4 py-3 border-1 review-panel-header">
           <div className="d-flex align-items-center gap-2">
             <Code2 size={20} />
             <h5 className="mb-0 text-black fw-semibold">Review Widget</h5>
           </div>
         </div>
 
-        <div className="card-body p-4">
+        <div className="card-body p-4 review-panel-body">
           <p className="text-muted mb-3" style={{ fontSize: "15px", lineHeight: "1.6" }}>
-            Embed your HappyWedz reviews on your own website. Paste the code
-            below anywhere in your site's HTML — it always shows your latest
-            rating and reviews.
+            Add your latest HappyWedz rating and reviews to your website.
           </p>
 
           <div className="d-flex align-items-center gap-2 mb-3">
@@ -112,17 +110,18 @@ export default function ReviewWidget() {
             Live preview
           </label>
           <div
+            className="review-preview"
             style={{
               border: "1px solid #e2e8f0",
               borderRadius: "12px",
               overflow: "hidden",
-              maxWidth: 420,
+              maxWidth: 380,
             }}
           >
             <iframe
               src={widgetSrc}
               width="100%"
-              height="420"
+              height="360"
               style={{ border: "none", display: "block" }}
               loading="lazy"
               title="Review widget preview"

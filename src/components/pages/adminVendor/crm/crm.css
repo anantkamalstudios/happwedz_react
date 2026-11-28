@@ -27,12 +27,10 @@
 
 .crm {
   background: var(--crm-bg);
-  min-height: calc(100vh - 140px);
-  /* The navigation above already leaves a gap; 24px on top of it put 44px
-     of nothing between the bar and the first card.
-     The bottom is deeper because the floating assistant sits over this
-     corner, and it was covering the last row of the funnel. */
-  padding: 14px 0 96px;
+  /* Let short CRM views finish after their content. A viewport-sized minimum
+     left a large, empty grey block below the client table before the footer. */
+  min-height: 0;
+  padding: 14px 0 40px;
 }
 
 /* Bootstrap's .container widths, because the navigation bar above every

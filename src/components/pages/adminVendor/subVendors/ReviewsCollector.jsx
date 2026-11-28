@@ -178,9 +178,9 @@ export default function ReviewRequestForm() {
   };
 
   return (
-    <div className="container py-4" style={{ maxWidth: "900px" }}>
+    <div className="container py-3 review-collector-page" style={{ maxWidth: "900px" }}>
       {/* Header Section */}
-      <div className="text-center mb-5">
+      <div className="text-center mb-4 review-page-intro">
         <div
           className="d-inline-flex align-items-center gap-2 mb-3 px-3 py-2 rounded-pill"
           style={{
@@ -205,12 +205,12 @@ export default function ReviewRequestForm() {
 
       {/* Main Form Card */}
       <div
-        className="card border-0 shadow-lg rounded-4 mb-4"
+        className="card border-0 shadow-lg rounded-4 mb-3 review-panel"
         style={{ overflow: "hidden" }}
       >
         {/* Card Header with Gradient */}
         <div
-          className="px-4 py-3"
+          className="px-4 py-3 review-panel-header"
           style={{
             background: "linear-gradient(135deg, #ed1173 0%, #f72585 100%)",
           }}
@@ -221,7 +221,7 @@ export default function ReviewRequestForm() {
           </div>
         </div>
 
-        <div className="card-body p-4">
+        <div className="card-body p-4 review-panel-body">
           {/* Select Customer */}
           <div className="mb-4">
             <label
@@ -314,7 +314,7 @@ export default function ReviewRequestForm() {
             </label>
             <textarea
               className="form-control rounded-3 border-2"
-              rows="8"
+              rows="5"
               style={{
                 padding: "14px 16px",
                 fontSize: "15px",
@@ -376,11 +376,11 @@ export default function ReviewRequestForm() {
 
       {/* Share URL Card */}
       <div
-        className="card border-0 shadow-lg rounded-4"
+        className="card border-0 shadow-lg rounded-4 review-panel"
         style={{ overflow: "hidden" }}
       >
         {/* Card Header */}
-        <div className="px-4 py-3 border-1">
+        <div className="px-4 py-3 border-1 review-panel-header">
           <div className="d-flex align-items-center gap-2">
             <Link2 size={20} />
             <h5 className="mb-0 text-black fw-semibold">
@@ -389,7 +389,7 @@ export default function ReviewRequestForm() {
           </div>
         </div>
 
-        <div className="card-body p-4">
+        <div className="card-body p-4 review-panel-body">
           <p
             className="text-muted mb-3"
             style={{ fontSize: "15px", lineHeight: "1.6" }}

@@ -362,7 +362,7 @@ const Header = () => {
         />
       )}
 
-      <nav className="navbar navbar-expand-lg navbar-light shadow-sm primary-bg p-0">
+      <nav className="navbar navbar-expand-lg navbar-light shadow-sm primary-bg p-0 hw-site-header">
         <div className="container-fluid p-0">
           <div className="d-flex d-lg-none justify-content-between align-items-center w-100 py-2 px-3">
             <Link
