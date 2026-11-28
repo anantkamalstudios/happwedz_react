@@ -270,7 +270,7 @@ export default function ReviewCard({ review, publishAvailable, onChange }) {
         </Callout>
       )}
 
-      {!publishAvailable && !published && editing && (
+      {!publishAvailable && !published && (editing || review.reply) && (
         <p className="gp-note">Replies can go on Google once Google verifies your profile. You can save a draft now.</p>
       )}
 
@@ -279,7 +279,29 @@ export default function ReviewCard({ review, publishAvailable, onChange }) {
         <div className="gp-btns gp-rv-actions">
           {mode === "view" && !published && (
             <>
-              <button type="button" className="gp-btn gp-btn-primary gp-rv-btn" onClick={draft} disabled={working}>
+              {/* A draft the vendor is happy with was three clicks from
+                  Google — Edit draft, Publish, confirm — and the first of
+                  them is labelled as though you are about to change
+                  something. Publishing a finished draft is the common case,
+                  so it is the first button. */}
+              {review.reply ? (
+                <button
+                  type="button"
+                  className="gp-btn gp-btn-primary gp-rv-btn"
+                  ref={publishBtnRef}
+                  onClick={() => askConfirm("publish")}
+                  disabled={working || !trimmed || tooLong || !publishAvailable}
+                >
+                  <FiSend size={16} aria-hidden="true" />
+                  Publish to Google
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={`gp-btn gp-rv-btn ${review.reply ? "gp-btn-ghost" : "gp-btn-primary"}`}
+                onClick={draft}
+                disabled={working}
+              >
                 <BusyIcon busy={busy === "draft"} icon={HiOutlineSparkles} />
                 {review.reply ? "Write again with AI" : "Write with AI"}
               </button>
