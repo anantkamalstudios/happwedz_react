@@ -3,17 +3,21 @@ import { useSelector } from "react-redux";
 import { FaGift, FaStore, FaEnvelope, FaStar, FaCog } from "react-icons/fa";
 import { LiaHomeSolid } from "react-icons/lia";
 import { FaRegStar } from "react-icons/fa";
-import { PiOfficeChairLight } from "react-icons/pi";
+import { PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiWhatsappLogoLight } from "react-icons/pi";
 import { GoMail } from "react-icons/go";
+import { FiLock } from "react-icons/fi";
 import { IoSettingsOutline } from "react-icons/io5";
 import { IoStorefrontOutline } from "react-icons/io5";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import vendorServicesApi from "../../../services/api/vendorServicesApi";
+import { useVendorAccess } from "../../../context/VendorAccessContext";
+import { API_BASE_URL, STORE_ORIGIN } from "../../../config/constants";
 
 const Navbar = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { token, vendor } = useSelector((state) => state.vendorAuth || {});
+  const vendorAccess = useVendorAccess();
   const [activeTab, setActiveTab] = useState("home");
   const [storedCompletion, setStoredCompletion] = useState(0);
   const [isMobile, setIsMobile] = useState(
@@ -45,11 +49,9 @@ const Navbar = () => {
   // Fetch storefront completion from backend API
   useEffect(() => {
     const fetchCompletion = async () => {
-      // First, get the service ID from vendor ID if needed
-      let serviceId = localStorage.getItem("vendorServiceId");
-
-      if (!serviceId && vendor?.id && token) {
-        // Fetch service ID using vendor ID
+      // Always resolve service ID from logged-in vendor (avoid stale localStorage)
+      let serviceId = null;
+      if (vendor?.id && token) {
         serviceId = await vendorServicesApi.getServiceIdByVendorId(
           vendor.id,
           token
@@ -63,7 +65,7 @@ const Navbar = () => {
 
       try {
         const response = await fetch(
-          `https://happywedz.com/api/vendor-services/${serviceId}/storefront-completion`,
+          `${API_BASE_URL}/vendor-services/${serviceId}/storefront-completion`,
           {
             method: "GET",
             headers: {
@@ -126,7 +128,7 @@ const Navbar = () => {
       if (!token) return;
 
       try {
-        const response = await fetch("https://happywedz.com/api/inbox", {
+        const response = await fetch(`${API_BASE_URL}/inbox`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -178,11 +180,22 @@ const Navbar = () => {
     };
   }, []);
 
-  // Check if vendor is a photographer (vendor type id = 1 or 12)
+  // Moments+ is photographer-only (vendor type 1 or 12).
+  //
+  // Coerced with Number() because the id is not reliably a number: registration stores
+  // whatever the <select> produced, which is the string "1", while the API returns 1.
+  // A strict === against the string silently hid the Moments+ tab for every vendor who
+  // had just signed up. The dependency list also watched vendor.vendorType.id while the
+  // value read vendor.vendor_type_id, so it never recomputed when the vendor refreshed.
   const isPhotographer = useMemo(() => {
-    const vendorTypeId = vendor?.vendor_type_id;
+    const vendorTypeId = Number(vendor?.vendor_type_id ?? vendor?.vendorType?.id);
     return vendorTypeId === 1 || vendorTypeId === 12;
-  }, [vendor?.vendorType?.id]);
+  }, [vendor?.vendor_type_id, vendor?.vendorType?.id]);
+
+  // Read outside the memo: the tab list must rebuild when access finishes loading.
+  const hasCrm = Boolean(vendorAccess?.hasModule?.("crm"));
+  const hasInstagram = Boolean(vendorAccess?.hasModule?.("instagram"));
+  const hasGoogleProfile = Boolean(vendorAccess?.hasModule?.("google_profile"));
 
   const tabs = useMemo(() => {
     const baseTabs = [
@@ -218,15 +231,58 @@ const Navbar = () => {
       },
     ];
 
+    // CRM, Google Profile and Instagram are sold with a subscription plan.
+    // They are listed for everyone all the same: hiding them meant the only way
+    // to find out they existed was to read the pricing page. Opening one is
+    // safe — Main.jsx wraps each in FeatureGuard, which shows what the feature
+    // does instead of the tool, and the API refuses it either way.
+    baseTabs.push({
+      id: "crm",
+      slug: "vendor-crm",
+      label: "CRM",
+      Icon: PiAddressBookLight,
+      locked: !hasCrm,
+    });
+
+    // WhatsApp was a button on the CRM's own header, which put a whole
+    // workspace — conversations, templates, broadcasts — one click inside
+    // another tool. It is where a vendor spends their day; it belongs in
+    // the rail. Same plan module as the CRM, since it is the CRM's
+    // connection that drives it.
+    baseTabs.push({
+      id: "whatsapp",
+      slug: "vendor-whatsapp",
+      label: "WhatsApp",
+      Icon: PiWhatsappLogoLight,
+      locked: !hasCrm,
+    });
+
+    // Google Profile (set up through GrowthOS AI) is also a plan module.
+    baseTabs.push({
+      id: "google-profile",
+      slug: "vendor-google-profile",
+      label: "Google Profile",
+      Icon: PiMapPinLight,
+      locked: !hasGoogleProfile,
+    });
+
     // Only add Movments+ tab for photographers (vendor type id = 1 or 12)
     if (isPhotographer) {
       baseTabs.push({
         id: "movments-plus",
         slug: "movments-plus",
-        label: "Movments+",
+        label: "Moments+",
         icon: "/images/vendorsDashboard/live.png",
       });
     }
+
+    baseTabs.push({
+      id: "instagram",
+      slug: "vendor-instagram",
+      label: "Instagram",
+      Icon: PiInstagramLogoLight,
+      locked: !hasInstagram,
+    });
 
     baseTabs.push({
       id: "settings",
@@ -235,8 +291,18 @@ const Navbar = () => {
       icon: "/images/vendorsDashboard/settingsico.png",
     });
 
+    // The vendor's shop on store.happywedz.com. Signing in here already signed
+    // them in there (the sellerInfo cookie), so it opens straight into their
+    // store dashboard.
+    baseTabs.push({
+      id: "my-store",
+      href: `${STORE_ORIGIN}/vendor`,
+      label: "My Store",
+      Icon: IoStorefrontOutline,
+    });
+
     return baseTabs;
-  }, [isPhotographer]);
+  }, [isPhotographer, hasCrm, hasInstagram, hasGoogleProfile]);
 
   useEffect(() => {
     const foundTab = tabs.find((tab) => tab.slug === slug);
@@ -246,64 +312,126 @@ const Navbar = () => {
   }, [slug]);
 
   const handleTabClick = (tab) => {
+    // Another site: open it alongside rather than leaving the HappyWedz dashboard.
+    if (tab.href) {
+      window.open(tab.href, "_blank", "noopener");
+      return;
+    }
     setActiveTab(tab.id);
     navigate(`/vendor-dashboard/${tab.slug}`);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   };
   return (
     <div className="adminNav">
       <div
-        className="wrapper tabs-container py-2 px-3 px-lg-5 mt-3 vendor-dashboard-navbar"
+        // No mt-2: this sits inside a sticky bar that has its own padding,
+        // and the margin only pushed the bar taller.
+        className="py-2 vendor-dashboard-navbar"
         style={{
           paddingLeft: isMobile ? 12 : undefined,
           paddingRight: isMobile ? 12 : undefined,
-          maxWidth: "100%",
-          overflowX: "hidden",
         }}
       >
         <div
-          className="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3"
+          className="vendor-nav-inner d-flex flex-column justify-content-between align-items-start gap-3"
           style={{ minWidth: 0, width: "100%" }}
         >
           <div
-            className="d-flex gap-3 gap-lg-4"
+            // No gap-3: Bootstrap writes `gap: 1rem !important`, which beats
+            // the inline value below. Every adjustment made here since
+            // October has been silently discarded by it.
+            className="d-flex vendor-nav-tabs"
             style={{
-              flexWrap: isMobile ? "nowrap" : "wrap",
+              flex: "1 1 auto",
+              minWidth: 0,
+              flexDirection: isMobile ? "row" : "column",
+              flexWrap: "nowrap",
               overflowX: isMobile ? "auto" : "visible",
               WebkitOverflowScrolling: isMobile ? "touch" : undefined,
               paddingBottom: isMobile ? 8 : undefined,
-              gap: isMobile ? 12 : undefined,
+              // 2026-10-27: more room between items (long labels such as "Google Profile" ran into the next one).
+              // 2026-11-19: widening this did not fix it, and the reason
+              // is below — the space between two LABELS is the gap plus
+              // whatever empty box sits around each of them, and that
+              // varied wildly. The room now lives inside each item, where
+              // it is the same for every one, so this is back to what it
+              // was.
+              gap: isMobile ? 12 : 22,
               maxWidth: "100%",
             }}
           >
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                className={`btn border-0 d-flex flex-column align-items-center p-0 position-relative ${
-                  activeTab === tab.id ? "active-tab" : ""
-                }`}
+                // No p-0 either, for the same reason — it is
+                // `padding: 0 !important`. The padding is set below, where
+                // it can be seen next to the width it works with.
+                className={`btn border-0 d-flex align-items-center position-relative vendor-nav-item ${
+                  isMobile ? "flex-column" : ""
+                } ${activeTab === tab.id ? "active-tab" : ""}`}
                 style={{
+                  // The space between two labels is this padding twice,
+                  // plus the row's gap. Which is why a minimum width was
+                  // the problem: "CRM" is 26px of text in a 58px box, so it
+                  // carried 16px of empty box on each side, while "Google
+                  // Profile" filled its box exactly and had none. Same gap
+                  // between the boxes, half the space between the words.
+                  //
+                  // Padding is the same for every item whatever its label,
+                  // so the words are evenly spaced rather than the boxes.
+                  // Both axes, because .btn brings its own padding once
+                  // p-0 is gone.
+                  padding: isMobile ? "0 6px" : "0 12px",
                   background: "transparent",
-                  fontSize: isMobile ? 12 : 14,
-                  minWidth: isMobile ? 56 : 70,
+                  fontSize: isMobile ? 12 : 13,
+                  minWidth: isMobile ? 56 : 0,
+                  // 2026-10-27: never squeezed narrower than its label (a long label ran into the next item).
+                  flexShrink: 0,
                   color:
                     activeTab === tab.id ? "var(--primary-color)" : "#2c3e50",
-                  paddingLeft: isMobile ? 6 : undefined,
-                  paddingRight: isMobile ? 6 : undefined,
                   marginRight: isMobile ? 4 : undefined,
                 }}
                 onClick={() => handleTabClick(tab)}
+                title={tab.locked ? `${tab.label} — not in your plan` : undefined}
+                aria-label={tab.locked ? `${tab.label}, not in your plan` : undefined}
               >
                 <div style={{ position: "relative" }}>
-                  <img
-                    src={tab.icon}
-                    alt={tab.label}
-                    style={{
-                      width: isMobile ? 24 : 30,
-                      height: isMobile ? 24 : 30,
-                      objectFit: "cover",
-                      display: "block",
-                    }}
-                  />
+                  {tab.Icon ? (
+                    <tab.Icon
+                      size={isMobile ? 24 : 22}
+                      color="#2c3e50"
+                      aria-hidden="true"
+                      style={{ display: "block" }}
+                    />
+                  ) : (
+                    <img
+                      src={tab.icon}
+                      alt={tab.label}
+                      style={{
+                        width: isMobile ? 24 : 22,
+                        height: isMobile ? 24 : 22,
+                        objectFit: "cover",
+                        display: "block",
+                      }}
+                    />
+                  )}
+                  {tab.locked && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        bottom: -3,
+                        right: -5,
+                        background: "#fff",
+                        borderRadius: "50%",
+                        lineHeight: 0,
+                        padding: 1,
+                        color: "#9aa3ad",
+                      }}
+                    >
+                      <FiLock size={isMobile ? 11 : 10} />
+                    </span>
+                  )}
                   {tab.id === "enquiries" &&
                     showEnquiryBadge &&
                     unreadEnquiryCount > 0 && (
@@ -331,10 +459,10 @@ const Navbar = () => {
                     )}
                 </div>
                 <span
-                  className="mt-3"
                   style={{
-                    marginTop: isMobile ? 6 : 12,
-                    fontSize: isMobile ? 11 : 14,
+                    marginTop: isMobile ? 6 : 6,
+                    fontSize: isMobile ? 11 : 13,
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {tab.label}
@@ -343,110 +471,52 @@ const Navbar = () => {
             ))}
           </div>
 
-          {/* Right side: Go Premium + small storefront completion (label above bar) */}
+          {/* The plan and the setup bar, on one line each.
+              This box used to be the tallest thing in the navigation — a
+              label above its bar, a plan name above its link, and 8px of
+              padding around both — so it set the height of the whole bar on
+              every page while saying two short things. */}
           <div
-            className="d-flex align-items-center gap-2 bg-light px-3 rounded-3"
+            className="d-flex align-items-center bg-light rounded-3 vendor-plan-box"
             style={{
-              paddingTop: 8,
-              paddingBottom: 8,
+              gap: isMobile ? 12 : 18,
+              flexWrap: isMobile ? "wrap" : "nowrap",
+              rowGap: isMobile ? 8 : undefined,
+              // Never squeezed, and never clipping what it holds. It was
+              // doing both: the row took its width for the icons, and
+              // overflow: hidden then cut "Change Plan" down to "Chang".
+              flexShrink: 0,
               maxWidth: "100%",
-              overflowX: "hidden",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: 6,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: isMobile ? 12 : 40,
-                  flexWrap: isMobile ? "wrap" : "nowrap",
-                  rowGap: isMobile ? 8 : undefined,
-                  width: "100%",
-                }}
+            <div className="vendor-plan-meter" title={`Storefront setup ${storedCompletion}% complete`}>
+              <span className="vendor-plan-label">Storefront setup</span>
+              <span className="vendor-plan-track">
+                <span className="vendor-plan-fill" style={{ width: `${storedCompletion}%` }} />
+              </span>
+              <span className="vendor-plan-pct">{storedCompletion}%</span>
+            </div>
+
+            <span className="vendor-plan-divider" aria-hidden="true" />
+
+            <div className="vendor-plan-side">
+              <span className="vendor-plan-name">
+                {vendorAccess.subscription
+                  ? vendorAccess.subscription.planName + " plan"
+                  : "Grow Your Business"}
+              </span>
+              {/* Was a dead <Link> with no destination. It now goes to the plans
+                  page, and says what it will actually do for this vendor. */}
+              <Link
+                to="/vendor-dashboard/upgrade/vendor-plan"
+                className="btn upgrade-btn border-0"
               >
-                {/* Compact progress bar */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <span
-                    style={{
-                      color: "#2c3e50",
-                      fontWeight: "600",
-                      fontSize: "14px",
-                      whiteSpace: "nowrap",
-                      marginBottom: 2,
-                    }}
-                  >
-                    Storefront Setup Progress
-                  </span>
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}
-                  >
-                    <div
-                      style={{
-                        width: isMobile ? 100 : 120,
-                        height: 8,
-                        background: "#e9ecef",
-                        borderRadius: 6,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${storedCompletion}%`,
-                          height: "100%",
-                          background: "#f12d85",
-                          transition: "width 250ms ease",
-                        }}
-                      />
-                    </div>
-                    <span
-                      style={{
-                        fontWeight: 700,
-                        fontSize: 13,
-                        color: "#2c3e50",
-                        minWidth: 36,
-                        textAlign: "right",
-                      }}
-                    >
-                      {storedCompletion}%
-                    </span>
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <span
-                    style={{
-                      color: "#2c3e50",
-                      fontWeight: "600",
-                      fontSize: "14px",
-                      whiteSpace: "nowrap",
-                      marginBottom: 2,
-                    }}
-                  >
-                    Grow Your Business
-                  </span>
-                  <Link className="btn upgrade-btn border-0 p-0">
-                    Upgrade Now
-                  </Link>
-                </div>
-              </div>
+                {vendorAccess.stage === "expired"
+                  ? "Renew Plan"
+                  : vendorAccess.subscription
+                    ? "Change Plan"
+                    : "Upgrade Now"}
+              </Link>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import MovmentPlusHero from "../../movment-plus/MovmentPlusHero";
-import Brands from "../../movment-plus/Brands";
+// "Loved By 4,000+ Businesses Worldwide" section is hidden for now.
+// import Brands from "../../movment-plus/Brands";
 import HomeGridImages from "../../movment-plus/HomeGridImages";
 import "./movment-plus.css";
 import EventCreationTabs from "../../movment-plus/EventCreationTabs";
@@ -8,6 +9,7 @@ import SmartPhotoSharing from "../../movment-plus/SmartPhotoSharing";
 import RealWeddings from "../../home/RealWeddings";
 import cmsApi from "../../../services/api/cmsApi";
 import MainTestimonial from "../../home/MainTestimonial";
+import SEO from "../../common/SEO";
 const MovementPlusHome = () => {
   const [realWeddingData, setRealWeddingData] = useState(null);
   const [couplesSaysData, setCouplesSaysData] = useState(null);
@@ -36,8 +38,12 @@ const MovementPlusHome = () => {
 
   return (
     <div className="app_wrapper_2k7m3">
+      <SEO
+        title="Moment+ | Smart Wedding Photo Sharing | HappyWedz"
+        description="Share and relive your wedding moments with Moment+ by HappyWedz. AI-powered face recognition lets guests instantly find their own photos from your wedding gallery."
+      />
       <MovmentPlusHero />
-      <Brands />
+      {/* <Brands /> */}
       <HomeGridImages />
       <EventCreationTabs />
 

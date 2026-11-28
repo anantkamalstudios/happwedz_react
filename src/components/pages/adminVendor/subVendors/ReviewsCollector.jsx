@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import "bootstrap/dist/css/bootstrap.min.css";
+import { API_BASE_URL } from "../../../../config/constants";
 
 export default function ReviewRequestForm() {
   const { vendor, token } = useSelector((state) => state.vendorAuth) || {};
@@ -25,15 +26,18 @@ export default function ReviewRequestForm() {
 
   const vendorId = vendor?.id || vendor?.vendorId;
   const [serviceId, setServiceId] = useState(null);
+  const [serviceSlug, setServiceSlug] = useState(null);
 
-  const reviewUrl = `${window.location.origin}/write-review/${serviceId}`;
+  const reviewUrl = serviceSlug
+    ? `${window.location.origin}/write-review/${serviceId}/${serviceSlug}`
+    : `${window.location.origin}/write-review/${serviceId}`;
 
   useEffect(() => {
     if (!token) return;
     const fetchBooked = async () => {
       try {
         const res = await axios.get(
-          "https://happywedz.com/api/inbox?filter=booked",
+          `${API_BASE_URL}/inbox?filter=booked`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -51,7 +55,7 @@ export default function ReviewRequestForm() {
       if (!vendorId) return;
       try {
         const res = await axios.get(
-          `https://happywedz.com/api/vendor-services/vendor/${vendorId}`,
+          `${API_BASE_URL}/vendor-services/vendor/${vendorId}`,
           { headers: token ? { Authorization: `Bearer ${token}` } : {} }
         );
         const raw = res?.data;
@@ -66,9 +70,11 @@ export default function ReviewRequestForm() {
           const preferred = list.find((s) => s?.vendor_subcategory_id === 2);
           const chosen = preferred || list[0];
           if (chosen?.id) setServiceId(chosen.id);
+          setServiceSlug(chosen?.slug || null);
         }
       } catch (e) {
         setServiceId(null);
+        setServiceSlug(null);
       }
     };
     fetchServiceId();
@@ -126,7 +132,7 @@ export default function ReviewRequestForm() {
     setLoading(true);
     try {
       await axios.post(
-        `https://happywedz.com/api/reviews/send-review-request/${requestId}`,
+        `${API_BASE_URL}/reviews/send-review-request/${requestId}`,
         {
           message,
           reviewLink: reviewUrl,
@@ -172,9 +178,9 @@ export default function ReviewRequestForm() {
   };
 
   return (
-    <div className="container py-4" style={{ maxWidth: "900px" }}>
+    <div className="container py-3 review-collector-page" style={{ maxWidth: "900px" }}>
       {/* Header Section */}
-      <div className="text-center mb-5">
+      <div className="text-center mb-4 review-page-intro">
         <div
           className="d-inline-flex align-items-center gap-2 mb-3 px-3 py-2 rounded-pill"
           style={{
@@ -199,12 +205,12 @@ export default function ReviewRequestForm() {
 
       {/* Main Form Card */}
       <div
-        className="card border-0 shadow-lg rounded-4 mb-4"
+        className="card border-0 shadow-lg rounded-4 mb-3 review-panel"
         style={{ overflow: "hidden" }}
       >
         {/* Card Header with Gradient */}
         <div
-          className="px-4 py-3"
+          className="px-4 py-3 review-panel-header"
           style={{
             background: "linear-gradient(135deg, #ed1173 0%, #f72585 100%)",
           }}
@@ -215,7 +221,7 @@ export default function ReviewRequestForm() {
           </div>
         </div>
 
-        <div className="card-body p-4">
+        <div className="card-body p-4 review-panel-body">
           {/* Select Customer */}
           <div className="mb-4">
             <label
@@ -308,7 +314,7 @@ export default function ReviewRequestForm() {
             </label>
             <textarea
               className="form-control rounded-3 border-2"
-              rows="8"
+              rows="5"
               style={{
                 padding: "14px 16px",
                 fontSize: "15px",
@@ -370,11 +376,11 @@ export default function ReviewRequestForm() {
 
       {/* Share URL Card */}
       <div
-        className="card border-0 shadow-lg rounded-4"
+        className="card border-0 shadow-lg rounded-4 review-panel"
         style={{ overflow: "hidden" }}
       >
         {/* Card Header */}
-        <div className="px-4 py-3 border-1">
+        <div className="px-4 py-3 border-1 review-panel-header">
           <div className="d-flex align-items-center gap-2">
             <Link2 size={20} />
             <h5 className="mb-0 text-black fw-semibold">
@@ -383,7 +389,7 @@ export default function ReviewRequestForm() {
           </div>
         </div>
 
-        <div className="card-body p-4">
+        <div className="card-body p-4 review-panel-body">
           <p
             className="text-muted mb-3"
             style={{ fontSize: "15px", lineHeight: "1.6" }}
@@ -410,7 +416,8 @@ export default function ReviewRequestForm() {
             <button
               className={`btn ${
                 copied ? "btn-success" : "btn-outline-primary border-none"
-              } d-flex align-items-center justify-content-center gap-2 px-3 flex-shrink-0`}
+              } d-flex align-items-center justify-content-center`}
+              style={{ flex: "0 0 auto", width: 44, minWidth: 44, padding: 0 }}
               onClick={copyUrl}
             >
               {copied ? <Check size={16} /> : <Copy size={16} />}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import axiosInstance from "../../../services/api/axiosInstance";
 import {
   Container,
@@ -21,10 +22,30 @@ import {
   FiEye,
   FiSave,
   FiEdit3,
+  FiLink,
 } from "react-icons/fi";
+import InstagramConnect from "./subVendors/InstagramConnect";
+import WhatsAppConnect from "./crm/WhatsAppConnect";
+import SubscriptionSettings from "./subscription/SubscriptionSettings";
+import { useVendorAccess } from "../../../context/VendorAccessContext";
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("notifications");
+  // ?tab=integrations lets other pages (e.g. the Instagram page) open a section directly.
+  const [searchParams] = useSearchParams();
+  // Instagram Connect is sold with a plan, so Integrations is only offered when
+  // the vendor's plan includes it.
+  const vendorAccess = useVendorAccess();
+  const hasInstagram = Boolean(vendorAccess?.hasModule?.("instagram"));
+  // WhatsApp is connected here too, and that belongs to the CRM - so the tab
+  // is offered to either plan rather than Instagram's alone.
+  const hasCrm = Boolean(vendorAccess?.hasModule?.("crm"));
+  const hasIntegrations = hasInstagram || hasCrm;
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = searchParams.get("tab");
+    return ["notifications", "billing", "integrations"].includes(requested)
+      ? requested
+      : "notifications";
+  });
   const [showSuccess, setShowSuccess] = useState(false);
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
   const [enquiryNotificationEnabled, setEnquiryNotificationEnabled] =
@@ -86,9 +107,16 @@ const Settings = () => {
       className="settings-page"
       style={{ backgroundColor: "#f8f9fa", minHeight: "100vh" }}
     >
-      <Container fluid>
-        <Row>
-          <Col lg={3} md={4}>
+      <Container className="settings-container">
+        <header className="settings-header">
+          <h1 className="settings-title">Settings</h1>
+          <p className="settings-subtitle">
+            Your plan, your notifications, and the services connected to this account.
+          </p>
+        </header>
+
+        <Row className="settings-row">
+          <Col lg={3} md={4} className="settings-side">
             <Card className="settings-card">
               <Card.Body className="p-0">
                 <Nav className="flex-column settings-nav p-3">
@@ -110,6 +138,26 @@ const Settings = () => {
                       Notifications
                     </Nav.Link>
                   </Nav.Item>
+                  <Nav.Item>
+                    <Nav.Link
+                      active={activeTab === "billing"}
+                      onClick={() => setActiveTab("billing")}
+                    >
+                      <FiCreditCard className="me-2" />
+                      Payments &amp; Subscription
+                    </Nav.Link>
+                  </Nav.Item>
+                  {hasIntegrations && (
+                    <Nav.Item>
+                      <Nav.Link
+                        active={activeTab === "integrations"}
+                        onClick={() => setActiveTab("integrations")}
+                      >
+                        <FiLink className="me-2" />
+                        Integrations
+                      </Nav.Link>
+                    </Nav.Item>
+                  )}
                   {/* <Nav.Item>
                     <Nav.Link
                       active={activeTab === "security"}
@@ -130,15 +178,6 @@ const Settings = () => {
                   </Nav.Item>
                   <Nav.Item>
                     <Nav.Link
-                      active={activeTab === "billing"}
-                      onClick={() => setActiveTab("billing")}
-                    >
-                      <FiCreditCard className="me-2" />
-                      Billing & Plans
-                    </Nav.Link>
-                  </Nav.Item>
-                  <Nav.Item>
-                    <Nav.Link
                       active={activeTab === "privacy"}
                       onClick={() => setActiveTab("privacy")}
                     >
@@ -151,7 +190,7 @@ const Settings = () => {
             </Card>
           </Col>
 
-          <Col lg={9} md={8}>
+          <Col lg={9} md={8} className="settings-main">
             {showSuccess && (
               <Alert
                 variant="success"
@@ -269,6 +308,9 @@ const Settings = () => {
               </Card>
             )}
 
+            {/* Payments & Subscription */}
+            {activeTab === "billing" && <SubscriptionSettings />}
+
             {/* Notifications */}
             {activeTab === "notifications" && (
               <Card className="settings-card">
@@ -370,6 +412,51 @@ const Settings = () => {
                       Save Preferences
                     </Button> */}
                   </div>
+                </Card.Body>
+              </Card>
+            )}
+
+            {/* Integrations */}
+            {activeTab === "integrations" && hasIntegrations && (
+              <Card className="settings-card">
+                <Card.Header>
+                  <div className="d-flex align-items-center">
+                    <div className="setting-icon-wrapper">
+                      <FiLink size={20} />
+                    </div>
+                    <h5 className="card-title mb-0 text-black">
+                      Integrations
+                    </h5>
+                  </div>
+                </Card.Header>
+                {/* One block per service, each with its own heading, rule
+                    and body — rather than two headings, a loose paragraph
+                    and an <hr /> doing the separating. */}
+                <Card.Body className="p-4 integrations-body">
+                  {hasInstagram && (
+                    <section className="integration-block">
+                      <div className="integration-head">
+                        <h6>Instagram</h6>
+                        <p>
+                          Connect your Instagram Business account to enable direct messages,
+                          comments, and publishing from your dashboard.
+                        </p>
+                      </div>
+                      <InstagramConnect />
+                    </section>
+                  )}
+                  {hasCrm && (
+                    <section className="integration-block">
+                      <div className="integration-head">
+                        <h6>WhatsApp</h6>
+                        <p>
+                          Send quotations, invoices and receipts to clients on WhatsApp, and read
+                          their replies here.
+                        </p>
+                      </div>
+                      <WhatsAppConnect />
+                    </section>
+                  )}
                 </Card.Body>
               </Card>
             )}
@@ -517,59 +604,10 @@ const Settings = () => {
               </Card>
             )}
 
-            {/* Billing & Plans */}
-            {activeTab === "billing" && (
-              <Card className="settings-card">
-                <Card.Header>
-                  <div className="d-flex align-items-center">
-                    <div className="setting-icon-wrapper">
-                      <FiCreditCard size={20} />
-                    </div>
-                    <h5 className="card-title mb-0 text-black">
-                      Billing & Plans
-                    </h5>
-                  </div>
-                </Card.Header>
-                <Card.Body className="p-4">
-                  <div className="alert alert-info">
-                    <strong>Current Plan:</strong> Premium Vendor Plan -
-                    $29/month
-                  </div>
-                  <Row>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>Payment Method</Form.Label>
-                        <Form.Select defaultValue="card">
-                          <option value="card">•••• •••• •••• 1234</option>
-                          <option value="paypal">PayPal</option>
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>Billing Cycle</Form.Label>
-                        <Form.Select defaultValue="monthly">
-                          <option value="monthly">Monthly</option>
-                          <option value="yearly">Yearly (Save 20%)</option>
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <Button
-                      variant="outline-light"
-                      className="folder-item text-black border"
-                    >
-                      <FiEdit3 className="me-2" />
-                      Update Payment Method
-                    </Button>
-                    <Button variant="primary" className="folder-item">
-                      Upgrade Plan
-                    </Button>
-                  </div>
-                </Card.Body>
-              </Card>
-            )}
+            {/* The template shipped a hardcoded billing panel here — a fake "Premium
+                Vendor Plan - $29/month", a masked card ending 1234 and an Upgrade
+                button that did nothing. It rendered on this same tab alongside the real
+                one above, showing every vendor an invented plan they had not bought. */}
 
             {/* Privacy */}
             {activeTab === "privacy" && (

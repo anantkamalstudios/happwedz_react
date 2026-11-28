@@ -5,10 +5,19 @@ import { FaSearch, FaStar } from "react-icons/fa";
 import { Link, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import { useSelector } from "react-redux";
+import {
+  API_BASE_URL,
+  IMAGE_BASE_URL as IMAGE_BASE_URL_RAW,
+} from "../../../config/constants";
+
+const IMAGE_BASE_URL = IMAGE_BASE_URL_RAW.replace(/\/+$/, "");
 
 const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
-  const { slug } = useParams();
+  const { slug: routeSlug, subcategory, city: routeCity } = useParams();
   const location = useLocation();
+  const isNestedVendor = location.pathname.startsWith("/vendors/");
+  const isNestedPhotography = location.pathname.startsWith("/photography/");
+  const slug = (isNestedVendor || isNestedPhotography) ? subcategory : routeSlug;
   const [keyword, setKeyword] = useState("");
   const [place, setPlace] = useState("");
   const [cities, setCities] = useState([]);
@@ -27,10 +36,41 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
     return null;
   };
 
+  /**
+   * Thumbnail for one search result, falling back to the placeholder.
+   *
+   * This walks the same fields the result list checks, which it previously did
+   * not: a vendor whose only picture is vendor.profileImage — Nahata Lawns &
+   * Banquets, for one — was shown the placeholder even though a real image was
+   * available on the record.
+   */
+  const PLACEHOLDER_IMAGE = "/images/imageNotFound.jpg";
+
+  const resolveResultImage = (result) => {
+    if (!result) return PLACEHOLDER_IMAGE;
+    const candidates = [
+      result.attributes?.image_url,
+      result.attributes?.image,
+      result.attributes?.profile_image,
+      result.attributes?.cover_image,
+      result.media?.[0],
+      result.images?.[0],
+      result.vendor?.profileImage,
+      result.vendor?.coverImage,
+    ];
+    for (const candidate of candidates) {
+      const cleaned = cleanMediaUrl(candidate);
+      if (cleaned && !cleaned.includes("imageNotFound")) return cleaned;
+    }
+    return PLACEHOLDER_IMAGE;
+  };
+
   useEffect(() => {
     const fetchHeroInfo = async () => {
       try {
-        const response = await axios.get("/api/hero-sections");
+        // Absolute: a relative "/api/..." hits happywedz.com itself, which
+        // answers with index.html instead of the hero sections.
+        const response = await axios.get(`${API_BASE_URL}/hero-sections`);
         const dataInfo = response.data;
 
         const pathSegments = location.pathname.split("/").filter(Boolean);
@@ -80,7 +120,8 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
           // Check pathname fallbacks
           if (
             location.pathname.includes("/venues") ||
-            location.pathname.includes("/venue")
+            location.pathname.includes("/venue") ||
+            location.pathname.includes("/wedding-venues")
           )
             return "venues";
 
@@ -126,8 +167,18 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
 
   const reduxLocation = useSelector((state) => state.location.selectedLocation);
   const cityParam = searchParams.get("city");
-  const city = cityParam || reduxLocation || null;
-  const isVenuePage = location.pathname.includes("/venues");
+  
+  const formatCityName = (cityStr) => {
+    if (!cityStr) return "";
+    const decoded = decodeURIComponent(cityStr);
+    return decoded
+      .split(/[\s-]+/)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  const city = (isNestedVendor || isNestedPhotography) ? formatCityName(routeCity) : (cityParam || reduxLocation || null);
+  const isVenuePage = location.pathname.includes("/venues") || location.pathname.includes("/wedding-venues");
 
   const dynamicTitle = useMemo(() => {
     if (vendorType) {
@@ -231,29 +282,35 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
       switch (true) {
         case section.includes("venue"):
           keywordPh = "Banquet halls, resorts, lawns";
-          subtitle =
-            "From royal palaces to cozy gardens – find the perfect setting for your big day";
+          subtitle = city
+            ? `Banquet halls, lawns and resorts in ${city} — compare price per plate and capacity`
+            : "Banquet halls, lawns and resorts — compare price per plate and capacity";
           break;
         case section.includes("vendor"):
           keywordPh = "Decor, catering, planners";
-          subtitle =
-            "Everything you need – from planners to caterers – to make your day hassle-free";
+          subtitle = city
+            ? `Everything you need in ${city} – from planners to caterers – to make your day hassle-free`
+            : "Everything you need – from planners to caterers – to make your day hassle-free";
           break;
         case section.includes("photo"):
         case section.includes("photography"):
           keywordPh = "Photographers, shoots, poses";
-          subtitle =
-            "Capture your special moments with the best wedding photographers";
+          subtitle = city
+            ? `Capture your special moments in ${city} with the best wedding photographers`
+            : "Capture your special moments with the best wedding photographers";
           break;
         case section.includes("invite"):
         case section.includes("e-invite"):
           keywordPh = "Wedding cards, digital invites";
-          subtitle =
-            "Send beautiful invites to your loved ones – traditional or digital";
+          subtitle = city
+            ? `Send beautiful invites to your loved ones in ${city} – traditional or digital`
+            : "Send beautiful invites to your loved ones – traditional or digital";
           break;
         default:
           keywordPh = "Find Best Options";
-          subtitle = "Plan your dream wedding with the best options available";
+          subtitle = city
+            ? `Plan your dream wedding in ${city} with the best options available`
+            : "Plan your dream wedding with the best options available";
       }
     }
 
@@ -274,9 +331,12 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
     }
     setLoadingSearch(true);
     try {
-      let apiUrl = `https://happywedz.com/api/vendor-services?search=${encodeURIComponent(
+      // No image_exists filter: someone searching by name must be able to find a
+      // vendor whose photo is missing, otherwise most of the catalogue is
+      // unreachable by search. Results without a photo fall back to a placeholder.
+      let apiUrl = `${API_BASE_URL}/vendor-services?search=${encodeURIComponent(
         searchQuery
-      )}&limit=10`;
+      )}&limit=30`;
 
       if (city) {
         apiUrl += `&city=${encodeURIComponent(city)}`;
@@ -298,8 +358,59 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
       }
       const response = await axios.get(apiUrl);
       const results = response.data?.data || [];
-      setSearchResults(results);
-      setShowResults(results.length > 0);
+      
+      const cleanImgUrl = (m) => {
+        if (!m) return null;
+        let str = "";
+        if (typeof m === "string") str = m.replace(/[`"']/g, "").trim();
+        else if (typeof m === "object" && (m.url || m.image_url || m.src || m.path)) {
+          str = String(m.url || m.image_url || m.src || m.path).trim();
+        }
+        if (
+          !str ||
+          str === "null" ||
+          str === "undefined" ||
+          str === "/images/imageNotFound.jpg" ||
+          str.includes("imageNotFound") ||
+          str.includes("placeholder") ||
+          str.includes("no-image")
+        ) {
+          return null;
+        }
+        return str;
+      };
+
+      // Deduplicate results. Vendors without a photo are kept — searching by name
+      // has to reach them — and resolveResultImage() below falls back to the
+      // placeholder when none of the image fields carry a usable URL.
+      const uniqueResults = [];
+      const seenIds = new Set();
+      const seenNames = new Set();
+
+      results.forEach((item) => {
+        if (!item) return;
+
+        // Only published listings are searchable; "hide" (the column's default),
+        // draft and archived ones must not show up.
+        const status = String(item.status || "").trim().toLowerCase();
+        if (status !== "publish" && status !== "published") return;
+
+        const id = item.id;
+        const name = (item.attributes?.name || item.vendor?.businessName || "").trim().toLowerCase();
+        const city = (item.attributes?.city || item.vendor?.city || "").trim().toLowerCase();
+        const nameKey = `${name}|${city}`;
+
+        if (id && !seenIds.has(id)) {
+          if (!name || !seenNames.has(nameKey)) {
+            seenIds.add(id);
+            if (name) seenNames.add(nameKey);
+            uniqueResults.push(item);
+          }
+        }
+      });
+
+      setSearchResults(uniqueResults);
+      setShowResults(uniqueResults.length > 0);
     } catch {
       setSearchResults([]);
       setShowResults(false);
@@ -454,7 +565,7 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
         <Row className="align-items-center g-4 g-lg-5">
           <Col xs={12} lg={6}>
             <div className="pe-lg-4">
-              <h3 className="mb-3">{dynamicTitle}</h3>
+              <h1 className="mb-3 fs-24 fw-bold">{dynamicTitle}</h1>
               <p className="text-muted mb-4 fs-16">{placeholders.subtitle}</p>
               {/* <p className="text-muted mb-4">{heroInfo?.subtitle}</p> */}
 
@@ -546,7 +657,7 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
                         {searchResults.map((result) => (
                           <Link
                             key={result.id}
-                            to={`/details/info/${result.id}`}
+                            to={`/details/info/${result.slug || result.id}`}
                             className="result-item-hover d-block text-decoration-none border-bottom"
                             style={{ color: "inherit" }}
                             onClick={() => setShowResults(false)}
@@ -557,11 +668,7 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
                                 style={{ borderRadius: "10px" }}
                               >
                                 <img
-                                  src={
-                                    result.attributes?.image_url ||
-                                    cleanMediaUrl(result.media?.[0]) ||
-                                    "/images/imageNotFound.jpg"
-                                  }
+                                  src={resolveResultImage(result)}
                                   alt={result.attributes?.name || "Vendor"}
                                   className="result-image"
                                   style={{
@@ -674,14 +781,16 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
               >
                 <img
                   src={
-                    "https://happywedzbackend.happywedz.com/uploads/herosection/" +
+                    `${IMAGE_BASE_URL}/uploads/herosection/` +
                     heroInfo?.image
                   }
                   alt="Search showcase"
                   className="w-100 h-100"
                   style={{ objectFit: "cover" }}
                   onError={(e) => {
-                    e.currentTarget.src = "logo-no-bg.png";
+                    // Root-relative, or on /vendors/x/y it resolves under that path.
+                    if (e.currentTarget.src.endsWith("/logo-no-bg.png")) return;
+                    e.currentTarget.src = "/logo-no-bg.png";
                     e.currentTarget.style.objectFit = "cover";
                   }}
                 />

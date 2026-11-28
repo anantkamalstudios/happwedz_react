@@ -1,0 +1,2866 @@
+/* Vendor CRM. Everything is scoped under .crm (and .crm-modal for dialogs). */
+
+.crm,
+.crm-modal {
+  --crm-brand: #ed1173;
+  --crm-brand-soft: #fde7f1;
+  --crm-ink: #1f2330;
+  --crm-muted: #6b7080;
+  --crm-line: #e7e8ee;
+  --crm-bg: #f7f7fa;
+  --crm-card: #fff;
+  --crm-green: #16804a;
+  --crm-green-soft: #e3f5ea;
+  --crm-red: #c62828;
+  --crm-red-soft: #fdeaea;
+  --crm-amber: #9a6100;
+  --crm-amber-soft: #fff3dc;
+  --crm-blue: #2457c5;
+  --crm-blue-soft: #e8eefc;
+  --crm-violet: #6b3fc4;
+  --crm-violet-soft: #efe8fc;
+  --crm-grey: #545b6b;
+  --crm-grey-soft: #eef0f3;
+  color: var(--crm-ink);
+  font-size: 14px;
+}
+
+.crm {
+  background: var(--crm-bg);
+  /* Let short CRM views finish after their content. A viewport-sized minimum
+     left a large, empty grey block below the client table before the footer. */
+  min-height: 0;
+  padding: 14px 0 40px;
+}
+
+/* Bootstrap's .container widths, because the navigation bar above every
+   one of these pages is a .container and the two were starting at
+   different left edges. */
+.crm-wrap {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+@media (min-width: 576px) { .crm-wrap { max-width: 540px; } }
+@media (min-width: 768px) { .crm-wrap { max-width: 720px; } }
+@media (min-width: 992px) { .crm-wrap { max-width: 960px; } }
+@media (min-width: 1200px) { .crm-wrap { max-width: 1140px; } }
+@media (min-width: 1400px) { .crm-wrap { max-width: 1320px; } }
+
+/* The dashboard sets h1-h3 sizes globally with !important (App.css: 48px, 40px,
+   32px), which is a page-title scale, not a working-screen one. The CRM states
+   its own, scoped to itself, and has to shout back to be heard. */
+.crm h1,
+.crm h2,
+.crm h3,
+.crm h4,
+.crm-modal h1,
+.crm-modal h2,
+.crm-modal h3,
+.crm-modal h4 {
+  color: var(--crm-ink);
+  margin: 0;
+}
+
+.crm h1,
+.crm-modal h1 {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+}
+
+.crm h2,
+.crm-modal h2 {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+
+.crm h3,
+.crm-modal h3 {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+.crm h4,
+.crm-modal h4 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.crm-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.crm-sub {
+  color: var(--crm-muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.crm-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.crm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Buttons */
+.crm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--crm-line);
+  background: #fff;
+  color: var(--crm-ink);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  text-decoration: none;
+}
+
+.crm-btn:hover:not(:disabled) {
+  border-color: #cfd1da;
+  background: #fafafc;
+}
+
+.crm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.crm-btn-primary {
+  background: var(--crm-brand);
+  border-color: var(--crm-brand);
+  color: #fff;
+}
+
+.crm-btn-primary:hover:not(:disabled) {
+  background: #d20e66;
+  border-color: #d20e66;
+  color: #fff;
+}
+
+.crm-btn-danger {
+  color: var(--crm-red);
+}
+
+.crm-btn-danger:hover:not(:disabled) {
+  background: var(--crm-red-soft);
+  border-color: #f3c4c4;
+}
+
+.crm-btn-sm {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
+.crm-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.crm-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--crm-brand);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.crm-link:hover {
+  text-decoration: underline;
+}
+
+/* Cards */
+.crm-card {
+  background: var(--crm-card);
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+}
+
+.crm-card-pad {
+  padding: 18px;
+}
+
+.crm-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Summary tiles */
+.crm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.crm-stat {
+  padding: 16px 18px;
+}
+
+.crm-stat-label {
+  color: var(--crm-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.crm-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-stat-note {
+  color: var(--crm-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.crm-stat-value.is-pending {
+  color: var(--crm-amber);
+}
+
+.crm-stat-value.is-good {
+  color: var(--crm-green);
+}
+
+/* Filters */
+.crm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.crm-search {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.crm-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--crm-muted);
+}
+
+.crm-search input {
+  padding-left: 32px !important;
+}
+
+.crm-input,
+.crm select.crm-input,
+.crm-modal .crm-input {
+  width: 100%;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  color: var(--crm-ink);
+  background: #fff;
+  outline: none;
+  min-height: 38px;
+}
+
+.crm-input:focus {
+  border-color: var(--crm-brand);
+  box-shadow: 0 0 0 3px rgba(237, 17, 115, 0.12);
+}
+
+textarea.crm-input {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.crm-filters select.crm-input {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.crm-search .crm-input {
+  width: 100%;
+}
+
+.crm-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  margin-bottom: 5px;
+}
+
+.crm-hint {
+  font-size: 12px;
+  color: var(--crm-muted);
+  margin-top: 4px;
+}
+
+.crm-field {
+  margin-bottom: 14px;
+}
+
+.crm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.crm-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+/* Table */
+.crm-table-wrap {
+  overflow-x: auto;
+}
+
+.crm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.crm-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-table th.crm-num,
+.crm-table td.crm-num {
+  text-align: right;
+}
+
+.crm-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--crm-line);
+  white-space: nowrap;
+  background: #fbfbfd;
+}
+
+.crm-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--crm-line);
+  vertical-align: top;
+}
+
+.crm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.crm-table tr.is-clickable {
+  cursor: pointer;
+}
+
+.crm-table tr.is-clickable:hover td {
+  background: #fcf7fa;
+}
+
+.crm-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.crm-strong {
+  font-weight: 700;
+}
+
+.crm-muted {
+  color: var(--crm-muted);
+}
+
+.crm-small {
+  font-size: 12px;
+}
+
+.crm-events-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.crm-chip {
+  display: inline-block;
+  background: var(--crm-grey-soft);
+  color: var(--crm-grey);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Status badges */
+.crm-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crm-tone-green { background: var(--crm-green-soft); color: var(--crm-green); }
+.crm-tone-red { background: var(--crm-red-soft); color: var(--crm-red); }
+.crm-tone-amber { background: var(--crm-amber-soft); color: var(--crm-amber); }
+.crm-tone-blue { background: var(--crm-blue-soft); color: var(--crm-blue); }
+.crm-tone-violet { background: var(--crm-violet-soft); color: var(--crm-violet); }
+.crm-tone-grey { background: var(--crm-grey-soft); color: var(--crm-grey); }
+
+.crm-balance-due {
+  color: var(--crm-amber);
+  font-weight: 700;
+}
+
+.crm-balance-clear {
+  color: var(--crm-green);
+  font-weight: 700;
+}
+
+.crm-empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--crm-muted);
+}
+
+.crm .crm-empty h3,
+.crm-modal .crm-empty h3 {
+  font-size: 16px !important;
+  margin-bottom: 6px;
+}
+
+.crm-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--crm-line);
+  color: var(--crm-muted);
+  font-size: 13px;
+}
+
+/* Upcoming */
+.crm-upcoming {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 16px;
+}
+
+.crm-upcoming-item {
+  flex: 0 0 auto;
+  min-width: 190px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.crm-upcoming-item:hover {
+  border-color: #f2b8d2;
+}
+
+.crm-upcoming-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--crm-brand);
+}
+
+/* Client page */
+.crm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--crm-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.crm-back:hover {
+  color: var(--crm-ink);
+}
+
+.crm-client-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.crm-client-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--crm-muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.crm-client-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.crm-money {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+
+.crm-money > div {
+  padding: 14px 18px;
+  border-right: 1px solid var(--crm-line);
+}
+
+.crm-money > div:nth-child(4) {
+  border-right: 0;
+}
+
+.crm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--crm-line);
+  margin-bottom: 16px;
+  overflow-x: auto;
+  /* overflow-x: auto makes the OTHER axis scrollable too, so a tab one pixel
+     taller than its bar drew a stray vertical scrollbar beside the tabs. */
+  overflow-y: hidden;
+}
+
+.crm-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+
+.crm-tab.is-active {
+  color: var(--crm-brand);
+  border-bottom-color: var(--crm-brand);
+}
+
+.crm-tab-count {
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--crm-grey-soft);
+  color: var(--crm-grey);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+
+.crm-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.crm-dl {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.crm-dl dt {
+  color: var(--crm-muted);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.crm-dl dd {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crm-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.crm-file {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--crm-line);
+  background: var(--crm-grey-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  color: var(--crm-grey);
+}
+
+.crm-file img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crm-file a {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  width: 100%;
+  height: 100%;
+}
+
+.crm-file-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.crm-doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.crm-doc-row:last-child {
+  border-bottom: 0;
+}
+
+.crm-doc-main {
+  min-width: 0;
+}
+
+.crm-doc-title {
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.crm-notice {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.crm-notice-info {
+  background: var(--crm-blue-soft);
+  color: #1d3f8f;
+}
+
+.crm-notice-warn {
+  background: var(--crm-amber-soft);
+  color: #6f4600;
+}
+
+/* Modals. The site's global CSS narrows .modal-dialog, so CRM dialogs set their own width. */
+.modal-dialog.crm-dialog-xl {
+  max-width: min(1100px, calc(100vw - 32px)) !important;
+  width: 100% !important;
+}
+
+.modal-dialog.crm-dialog-lg {
+  max-width: min(820px, calc(100vw - 32px)) !important;
+  width: 100% !important;
+}
+
+@media (max-width: 575px) {
+  .modal-dialog.crm-dialog-xl,
+  .modal-dialog.crm-dialog-lg {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto;
+  }
+}
+
+.crm-modal .modal-content {
+  border-radius: 14px;
+  border: 0;
+  /* The dashboard has hand-rolled dialogs that borrow Bootstrap class names.
+     If one of those stylesheets loads unscoped it caps .modal-content, and an
+     xl dialog ends up with its white box against the left edge. Bootstrap
+     sizes the dialog, not the content, so these stay as Bootstrap sets them. */
+  max-width: none;
+  width: 100%;
+}
+
+.crm-modal .modal-header {
+  border-bottom: 1px solid var(--crm-line);
+  padding: 16px 20px;
+}
+
+.crm-modal .modal-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+}
+
+.crm-modal .modal-body {
+  padding: 20px;
+}
+
+.crm-modal .modal-footer {
+  border-top: 1px solid var(--crm-line);
+  padding: 12px 20px;
+  gap: 8px;
+}
+
+.crm-modal .modal-footer > * {
+  margin: 0;
+}
+
+.crm-section-label {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 6px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.crm-event-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) 150px minmax(0, 1.2fr) 130px 34px;
+  gap: 8px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.crm-icon-btn {
+  width: 34px;
+  height: 38px;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--crm-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.crm-icon-btn:hover {
+  color: var(--crm-red);
+  border-color: #f3c4c4;
+}
+
+.crm-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.crm-suggestion {
+  border: 1px dashed #d4d6de;
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--crm-grey);
+}
+
+.crm-suggestion:hover {
+  border-color: var(--crm-brand);
+  color: var(--crm-brand);
+}
+
+.crm-rupee {
+  position: relative;
+}
+
+.crm-rupee::before {
+  content: "₹";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--crm-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.crm-rupee .crm-input {
+  padding-left: 22px !important;
+}
+
+/* Quotation / invoice items */
+.crm-items {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+}
+
+.crm-items th {
+  font-size: 12px;
+  color: var(--crm-muted);
+  font-weight: 600;
+  text-align: left;
+  padding: 0 6px 6px;
+}
+
+.crm-items td {
+  padding: 4px 6px;
+  vertical-align: top;
+}
+
+.crm-items .crm-input {
+  min-height: 36px;
+  padding: 7px 8px;
+}
+
+.crm-items-amount {
+  padding-top: 13px !important;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.crm-totals {
+  margin-left: auto;
+  width: 100%;
+  max-width: 320px;
+}
+
+.crm-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-totals .is-total {
+  border-top: 1px solid var(--crm-line);
+  margin-top: 4px;
+  padding-top: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--crm-brand);
+}
+
+.crm-choice {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.crm-choice label {
+  flex: 1 1 200px;
+  border: 1px solid var(--crm-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.crm-choice label.is-active {
+  border-color: var(--crm-brand);
+  background: #fff8fb;
+}
+
+.crm-choice input {
+  margin-top: 3px;
+  accent-color: var(--crm-brand);
+}
+
+.crm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.crm-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--crm-brand);
+}
+
+.crm-logo-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.crm-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  border: 1px solid var(--crm-line);
+  object-fit: contain;
+  background: #fff;
+}
+
+.crm-logo-empty {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  border: 1px dashed #cfd1da;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--crm-muted);
+}
+
+.crm-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 60px 0;
+}
+
+.crm-link-box {
+  display: flex;
+  gap: 8px;
+}
+
+.crm-link-box input {
+  flex: 1;
+}
+
+@media (max-width: 991px) {
+  .crm-stats,
+  .crm-money {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .crm-money > div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .crm-money > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--crm-line);
+  }
+
+  .crm-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.crm-show-sm {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .crm {
+    padding-top: 16px;
+  }
+
+  .crm-hide-sm {
+    display: none;
+  }
+
+  .crm-show-sm {
+    display: block;
+  }
+
+  .crm-grid-2,
+  .crm-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-event-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--crm-line);
+  }
+
+  .crm-event-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .crm-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .crm-dl dd {
+    margin-bottom: 8px;
+  }
+
+  .crm-stat-value {
+    font-size: 18px;
+  }
+
+  .crm-filters select.crm-input {
+    flex: 1 1 140px;
+  }
+}
+
+/* ---- Version 2: view switch, calendar, follow-ups, activity ---- */
+.crm-switch {
+  display: inline-flex;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.crm-switch button {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.crm-switch button.is-active {
+  background: var(--crm-brand-soft);
+  color: var(--crm-brand);
+}
+
+.crm-cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.crm-cal-title {
+  font-size: 16px !important;
+  font-weight: 700;
+  margin: 0 0 0 6px !important;
+}
+
+.crm-cal-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--crm-muted);
+}
+
+.crm-cal-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+  background: var(--crm-grey);
+}
+
+.crm-cal-dot.is-event { background: var(--crm-brand); }
+.crm-cal-dot.is-follow_up { background: var(--crm-blue); }
+.crm-cal-dot.is-payment_due { background: #d98a00; }
+
+.crm-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.crm-cal-weekday {
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  border-bottom: 1px solid var(--crm-line);
+  text-align: center;
+}
+
+.crm-cal-day {
+  min-height: 108px;
+  border-right: 1px solid var(--crm-line);
+  border-bottom: 1px solid var(--crm-line);
+  padding: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.crm-cal-day:nth-child(7n) {
+  border-right: 0;
+}
+
+.crm-cal-day.is-outside {
+  background: #fafafc;
+}
+
+.crm-cal-day.is-outside .crm-cal-date {
+  color: #b5b8c3;
+}
+
+.crm-cal-day.is-selected {
+  box-shadow: inset 0 0 0 2px var(--crm-brand);
+}
+
+.crm-cal-date {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+}
+
+.crm-cal-day.is-today .crm-cal-date {
+  background: var(--crm-brand);
+  color: #fff;
+}
+
+.crm-cal-items {
+  display: grid;
+  gap: 3px;
+}
+
+.crm-cal-item {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.crm-cal-item.is-event { background: var(--crm-brand-soft); color: #a50d52; }
+.crm-cal-item.is-follow_up { background: var(--crm-blue-soft); color: var(--crm-blue); }
+.crm-cal-item.is-payment_due { background: var(--crm-amber-soft); color: var(--crm-amber); }
+
+.crm-cal-more {
+  font-size: 11px;
+  color: var(--crm-muted);
+  padding-left: 4px;
+}
+
+.crm-cal-dots {
+  display: none;
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.crm-cal-list {
+  padding-top: 14px;
+  border-top: 1px solid var(--crm-line);
+}
+
+.crm-cal-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--crm-line);
+  background: none;
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.crm-cal-row:hover {
+  background: #fcf7fa;
+}
+
+.crm-cal-row-date {
+  flex: 0 0 96px;
+  color: var(--crm-muted);
+  font-size: 12.5px;
+}
+
+.crm-cal-row-text {
+  min-width: 0;
+}
+
+/* Follow-up / overdue panels on the home screen */
+.crm-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.crm-panel-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--crm-line);
+  background: none;
+  padding: 9px 16px;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.crm-panel-row:hover {
+  background: #fcf7fa;
+}
+
+.crm-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  font-weight: 700;
+}
+
+/* Client page: follow-up, reminders, activity */
+.crm-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: var(--crm-blue-soft);
+  color: #1d3f8f;
+}
+
+.crm-follow.is-due {
+  background: var(--crm-amber-soft);
+  color: #6f4600;
+}
+
+.crm-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.crm-remind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-top: 1px solid var(--crm-line);
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+
+.crm-btn-wa {
+  color: #128c4b;
+}
+
+.crm-btn-wa:hover:not(:disabled) {
+  background: #e7f7ee;
+  border-color: #b6e3c8;
+}
+
+.crm-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crm-timeline li {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--crm-line);
+  font-size: 13px;
+}
+
+.crm-timeline li:first-child {
+  border-top: 0;
+}
+
+.crm-timeline-icon {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--crm-grey-soft);
+  color: var(--crm-grey);
+}
+
+.crm-timeline-icon.is-note { background: #fff3dc; color: var(--crm-amber); }
+.crm-timeline-icon.is-payment, .crm-timeline-icon.is-accepted { background: var(--crm-green-soft); color: var(--crm-green); }
+.crm-timeline-icon.is-quotation, .crm-timeline-icon.is-invoice { background: var(--crm-violet-soft); color: var(--crm-violet); }
+.crm-timeline-icon.is-reminder { background: var(--crm-blue-soft); color: var(--crm-blue); }
+.crm-timeline-icon.is-rejected, .crm-timeline-icon.is-cancelled { background: var(--crm-red-soft); color: var(--crm-red); }
+
+.crm-timeline-body {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crm-timeline-note {
+  background: #fffaf0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.crm-timeline-when {
+  display: block;
+  color: var(--crm-muted);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+@media (max-width: 991px) {
+  .crm-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .crm-cal-day {
+    min-height: 54px;
+    padding: 4px 2px;
+  }
+
+  .crm-cal-date {
+    margin: 0 auto 3px;
+  }
+
+  .crm-cal-items {
+    display: none;
+  }
+
+  .crm-cal-dots {
+    display: flex;
+  }
+
+  .crm-cal-row-date {
+    flex-basis: 78px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Pipeline board. The columns are the statuses the CRM already stores; a card
+   can be dragged, or moved with the select on it, which is what works on a
+   phone and with a keyboard.
+   --------------------------------------------------------------------------- */
+
+.crm-board-filters {
+  margin-bottom: 14px;
+}
+
+.crm-board {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.crm-bcol {
+  flex: 1 1 0;
+  min-width: 232px;
+  background: #f0f1f5;
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-bcol.is-closed {
+  flex: 0 0 200px;
+  min-width: 200px;
+}
+
+.crm-bcol.is-over {
+  border-color: var(--crm-brand);
+  background: #fdeef5;
+}
+
+.crm-bcol-head {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid #e3e5eb;
+}
+
+.crm-bcol-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crm .crm-bcol-title h2 {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  margin: 0;
+}
+
+.crm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.crm-dot.crm-tone-green { background: var(--crm-green); }
+.crm-dot.crm-tone-red { background: var(--crm-red); }
+.crm-dot.crm-tone-blue { background: var(--crm-blue); }
+.crm-dot.crm-tone-violet { background: var(--crm-violet); }
+.crm-dot.crm-tone-grey { background: var(--crm-grey); }
+
+.crm-bcol-body {
+  flex-grow: 1;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 120px;
+}
+
+.crm-bcol-empty {
+  border: 1px dashed #d6d8e0;
+  border-radius: 10px;
+  padding: 16px 10px;
+  text-align: center;
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+
+.crm-bcol-more {
+  text-align: center;
+}
+
+.crm-bcard {
+  background: var(--crm-card);
+  border: 1px solid var(--crm-line);
+  border-radius: 10px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 1px 2px rgba(31, 35, 48, 0.05);
+  cursor: grab;
+}
+
+.crm-bcard.is-dragging {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: var(--crm-brand);
+}
+
+.crm-bcard.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.crm-bcard-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.crm-bcard-name {
+  flex-grow: 1;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--crm-ink);
+  cursor: pointer;
+}
+
+.crm-bcard-name:hover {
+  color: var(--crm-brand);
+}
+
+.crm-bcard-grip {
+  color: #b9bcc7;
+  flex-shrink: 0;
+}
+
+.crm-bcard-money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.crm-bcard-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11.5px;
+  background: var(--crm-grey-soft);
+  color: var(--crm-grey);
+}
+
+.crm-bcard-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--crm-grey-soft);
+  overflow: hidden;
+}
+
+.crm-bcard-bar span {
+  display: block;
+  height: 100%;
+  background: var(--crm-green);
+}
+
+.crm-bcard-complete {
+  width: 100%;
+  justify-content: center;
+  font-size: 12px;
+  min-height: 34px;
+}
+
+.crm-btn-soft {
+  background: var(--crm-brand-soft);
+  border-color: transparent;
+  color: #b80d59;
+}
+
+.crm-bcard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--crm-line);
+}
+
+.crm-bcard-foot > .crm-small {
+  white-space: nowrap;
+}
+
+.crm-bcard-move {
+  margin: 0 0 0 auto;
+  min-width: 0;
+}
+
+.crm-bcard-move select.crm-input {
+  min-height: 30px;
+  padding: 2px 22px 2px 8px;
+  font-size: 12px;
+}
+
+.crm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Reason pills in the "move out of the pipeline" dialog. */
+.crm-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crm-pill {
+  border: 1px solid var(--crm-line);
+  background: #fff;
+  border-radius: 18px;
+  padding: 7px 13px;
+  font-size: 13px;
+  color: var(--crm-ink);
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.crm-pill:hover {
+  border-color: #c9ccd6;
+}
+
+.crm-pill.is-on {
+  border-color: var(--crm-brand);
+  border-width: 1.5px;
+  background: #fff6fa;
+  color: #b80d59;
+  font-weight: 500;
+}
+
+.crm-error {
+  color: var(--crm-red);
+  margin-bottom: 8px;
+}
+
+@media (max-width: 900px) {
+  /* One stage at a time, swiped sideways, rather than five squeezed columns. */
+  .crm-board {
+    scroll-snap-type: x mandatory;
+  }
+
+  .crm-bcol,
+  .crm-bcol.is-closed {
+    flex: 0 0 84%;
+    min-width: 84%;
+    scroll-snap-align: start;
+  }
+
+  .crm-bcard-grip {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Conversion analytics.
+   --------------------------------------------------------------------------- */
+
+.crm-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* One padding for the card, instead of each thing inside it bringing its
+   own or going without. The funnel bars had none, so they ran to both
+   edges while the title above them sat 16px in. */
+.crm-analytics-row .crm-card,
+.crm-analytics > .crm-card:not(.crm-range) {
+  padding: 16px 18px;
+}
+
+.crm-analytics .crm-panel-title {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+/* The period filter is a row of controls, not a panel. A white card behind
+   three pills and two date boxes is a strip of nothing. */
+.crm-range {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.crm-range-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crm-range-dates .crm-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.crm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  background: var(--crm-amber-soft);
+  border: 1px solid #f3dcb0;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 13px;
+  color: var(--crm-amber);
+  line-height: 1.5;
+}
+
+.crm-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.crm-analytics-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* Nothing lost is good news and takes one line to say. It had been saying
+   it in the middle of 250px of white space, which read as a panel that had
+   failed to load. */
+.crm-analytics-row.is-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crm-lost-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--crm-green-soft);
+  color: var(--crm-green);
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.crm-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.crm-funnel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 7px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+/* The two halves of the line stay together when it wraps on a phone. */
+.crm-funnel-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.crm-funnel-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  min-width: 84px;
+}
+
+.crm-funnel-bar {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--crm-grey-soft);
+  overflow: hidden;
+}
+
+/* Every step holding the same number is not a funnel narrowing, it is a
+   list of equal rows, and three identical full-width bars said nothing
+   that the numbers beside them did not. */
+.crm-funnel.is-flat .crm-funnel-bar {
+  height: 6px;
+}
+
+.crm-funnel-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.25s ease;
+}
+
+.crm-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crm-reason .crm-funnel-bar {
+  height: 8px;
+  margin: 4px 0 3px;
+}
+
+.crm-reason-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.crm-num.is-good {
+  color: var(--crm-green);
+  font-weight: 600;
+}
+
+.crm-num.is-pending {
+  color: var(--crm-red);
+}
+
+.crm-small.is-good {
+  color: var(--crm-green);
+}
+
+.crm-small.is-pending {
+  color: var(--crm-amber);
+}
+
+@media (max-width: 900px) {
+  .crm-analytics-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-range {
+    align-items: stretch;
+  }
+
+  .crm-range-dates {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The team: the owner badge on a card, the team screen, and the pages a member
+   signs in on.
+   --------------------------------------------------------------------------- */
+
+.crm-board-owners {
+  margin-bottom: 12px;
+}
+
+.crm-board-owners select.crm-input {
+  min-height: 34px;
+  max-width: 220px;
+}
+
+.crm-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--crm-violet-soft);
+  color: var(--crm-violet);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.crm-avatar.is-empty {
+  background: var(--crm-amber-soft);
+  color: var(--crm-amber);
+}
+
+/* The badge is the control: the select sits invisibly on top of it. */
+.crm-bcard-owner {
+  position: relative;
+  display: inline-flex;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.crm-avatar-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.crm-avatar-select:focus-visible + .crm-avatar {
+  outline: 2px solid var(--crm-brand);
+  outline-offset: 2px;
+}
+
+.crm-invite-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.crm-invite-link code {
+  flex-grow: 1;
+  min-width: 240px;
+  background: var(--crm-bg);
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  color: var(--crm-ink);
+  word-break: break-all;
+}
+
+/* A member's workspace: the CRM under a bar of its own. */
+.crm-team-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.crm-team-bar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.crm-team-brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--crm-brand);
+  letter-spacing: -0.3px;
+}
+
+.crm-team-studio {
+  font-size: 13px;
+  color: var(--crm-muted);
+  border-left: 1px solid var(--crm-line);
+  padding-left: 12px;
+}
+
+.crm-team-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.crm-team-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--crm-brand-soft);
+  color: var(--crm-brand);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sign in and invitation pages. */
+.crm-auth {
+  min-height: 100vh;
+  background: var(--crm-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  color: var(--crm-ink);
+  font-size: 14px;
+}
+
+.crm-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border: 1px solid var(--crm-line);
+  border-radius: 14px;
+  padding: 28px 26px;
+  box-shadow: 0 10px 30px rgba(31, 35, 48, 0.06);
+}
+
+.crm-auth-brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--crm-brand);
+  letter-spacing: -0.3px;
+  margin-bottom: 14px;
+}
+
+.crm-auth-card h1 {
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  margin: 0 0 4px;
+}
+
+.crm-auth-card .crm-sub {
+  margin-bottom: 18px;
+}
+
+.crm-auth-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+.crm-auth-foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--crm-line);
+  font-size: 13px;
+  color: var(--crm-muted);
+}
+
+.crm-auth-foot a {
+  color: var(--crm-brand);
+  font-weight: 500;
+}
+
+/* An inline picker that reads as text until you use it (the owner on a client). */
+.crm-inline-select {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  padding: 1px 4px;
+  font-size: 13px;
+  color: var(--crm-ink);
+  cursor: pointer;
+  max-width: 180px;
+}
+
+.crm-inline-select:hover,
+.crm-inline-select:focus {
+  border-color: var(--crm-line);
+  background: #fff;
+}
+
+/* A screen's own title where the page already has one (the Team screen). */
+.crm .crm-screen-title {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+/* Five views do not fit across a phone. The strip scrolls sideways rather than
+   hiding the last two behind the edge of the screen. */
+@media (max-width: 720px) {
+  .crm-head .crm-switch {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .crm-head .crm-switch::-webkit-scrollbar {
+    display: none;
+  }
+
+  .crm-switch button {
+    padding: 7px 12px;
+    flex: 0 0 auto;
+  }
+}
+
+/* The range said in words, because the browser draws the date boxes in its own
+   locale (04/01/2026 for 1 April) and the screen should not be ambiguous. */
+.crm-range-said {
+  white-space: nowrap;
+}
+
+/* Lost work is red; work still going is simply grey - it is not a problem. */
+.crm-small.is-lost {
+  color: var(--crm-red);
+}
+
+/* The funnel and the reasons beside it read as one row, not as one tall card
+   and one short one. */
+.crm-analytics-row {
+  align-items: stretch;
+}
+
+.crm-analytics-row > .crm-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-analytics-row .crm-empty {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Template cards ───────────────────────────────────────────────────────
+   A vendor with twenty-one templates cannot tell them apart from a table of
+   names: the name is a slug and the wording is what they are choosing. So
+   each one is a card showing the message, with its category and language
+   where a table would have put columns. */
+.crm-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.crm-tpl-card {
+  background: var(--crm-card);
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 150px;
+}
+
+.crm-tpl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.crm-tpl-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--crm-ink);
+  /* Wraps rather than truncates. Template names are long slugs and the card
+     may have no wording under them, so the name is all a vendor has. */
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* The message itself. Clamped rather than truncated at a character count,
+   so a Devanagari template is cut at the same number of LINES as an English
+   one instead of mid-word. */
+.crm-tpl-body {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--crm-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crm-tpl-body.is-missing {
+  color: var(--crm-muted);
+  font-style: italic;
+}
+
+.crm-tpl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.crm-tpl-lang {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--crm-muted);
+  white-space: nowrap;
+}
+
+.crm-tpl-note {
+  font-size: 11.5px;
+  color: var(--crm-muted);
+}
+
+@media (max-width: 520px) {
+  .crm-tpl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Chat ─────────────────────────────────────────────────────────────────
+   A conversation, which HappyWedz could not show at all until Wapzio's
+   webhooks arrived: everything here was one-sided. Theirs on the left, ours
+   on the right, the way every messaging app has taught people to read it. */
+.crm-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 12px 2px;
+}
+
+.crm-bubble {
+  max-width: 78%;
+  border-radius: 12px;
+  padding: 8px 11px;
+  border: 1px solid var(--crm-line);
+}
+
+.crm-bubble.is-them {
+  align-self: flex-start;
+  background: var(--crm-card);
+  border-bottom-left-radius: 4px;
+}
+
+.crm-bubble.is-us {
+  align-self: flex-end;
+  background: var(--crm-green-soft);
+  border-color: transparent;
+  border-bottom-right-radius: 4px;
+}
+
+.crm-bubble-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--crm-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crm-bubble-file {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--crm-blue);
+  word-break: break-all;
+}
+
+.crm-bubble-foot {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--crm-muted);
+}
+
+.crm-row-click {
+  cursor: pointer;
+}
+
+.crm-row-click:hover {
+  background: var(--crm-bg);
+}
+
+@media (max-width: 520px) {
+  .crm-bubble {
+    max-width: 90%;
+  }
+}
+
+/* A failure reason under a message, where it belongs rather than in a toast
+   the vendor has already dismissed. */
+.crm-danger {
+  color: var(--crm-red);
+}
+
+/* ── Inbox ────────────────────────────────────────────────────────────────
+   The list beside the conversation, which is how every messaging app is
+   laid out and therefore what a vendor already knows how to read. A single
+   column of threads that each had to be opened and closed was not it. */
+.crm-inbox {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.crm-inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 560px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.crm-tabs-sm {
+  margin-bottom: 6px;
+}
+
+.crm-inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 9px;
+  cursor: pointer;
+}
+
+.crm-inbox-row:hover {
+  background: var(--crm-bg);
+}
+
+.crm-inbox-row.is-open {
+  background: var(--crm-brand-soft);
+  border-color: var(--crm-brand);
+}
+
+.crm-inbox-avatar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--crm-green-soft);
+  color: var(--crm-green);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crm-inbox-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.crm-inbox-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--crm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One line, always. A long first message must not push the time off the
+   row or make one thread twice the height of its neighbour. */
+.crm-inbox-last {
+  display: block;
+  font-size: 12px;
+  color: var(--crm-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-inbox-meta {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.crm-inbox-when {
+  font-size: 11px;
+  color: var(--crm-muted);
+  white-space: nowrap;
+}
+
+.crm-inbox-unread {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--crm-green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crm-inbox-thread {
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  background: var(--crm-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+}
+
+.crm-inbox-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.crm-inbox-foot {
+  border-top: 1px solid var(--crm-line);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.crm-chat-day {
+  align-self: center;
+  font-size: 11px;
+  color: var(--crm-muted);
+  background: var(--crm-bg);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin: 4px 0;
+}
+
+/* On a phone there is no room for two columns, so the list sits above the
+   conversation rather than squeezing both. */
+@media (max-width: 760px) {
+  .crm-inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-inbox-list {
+    max-height: 240px;
+  }
+}
+
+/* ── Writing back from the conversation ───────────────────────────────────
+   A reply used to mean leaving the screen for the client's page, which lost
+   the conversation you were replying to. */
+.crm-inbox-compose {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.crm-inbox-compose textarea.crm-input {
+  resize: vertical;
+}
+
+.crm-inbox-send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* The hint and the button share a row; on a phone the hint wraps above it
+   rather than squeezing the button to nothing. */
+.crm-inbox-send .crm-hint {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
+}
+
+/* ── The message as the client will see it ────────────────────────────────
+   Numbered boxes say nothing about what belongs in them. A vendor filling
+   {{1}} {{2}} {{3}} is guessing, and finds out whether they guessed right
+   after it has gone to two hundred people. */
+.crm-phone {
+  width: 100%;
+  max-width: 320px;
+  border: 1px solid var(--crm-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #efe7dd;
+  box-shadow: 0 1px 3px rgba(31, 35, 48, 0.08);
+}
+
+.crm-phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #075e54;
+  color: #fff;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.crm-phone-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  flex: 0 0 auto;
+}
+
+.crm-phone-sub {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.crm-phone-body {
+  padding: 14px 12px 20px;
+  min-height: 150px;
+}
+
+.crm-phone-bubble {
+  background: #fff;
+  border-radius: 8px;
+  border-top-left-radius: 0;
+  padding: 8px 10px 6px;
+  box-shadow: 0 1px 1px rgba(31, 35, 48, 0.12);
+}
+
+.crm-phone-header {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--crm-ink);
+  margin-bottom: 4px;
+}
+
+.crm-phone-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--crm-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* A value that has been typed, so it can be told apart from the wording it
+   was dropped into. */
+.crm-phone-filled {
+  background: var(--crm-green-soft);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* One still empty. A blank gap in a sentence reads as finished; this does
+   not. */
+.crm-phone-slot {
+  background: var(--crm-amber-soft);
+  color: var(--crm-amber);
+  border-radius: 3px;
+  padding: 0 3px;
+  font-weight: 700;
+}
+
+.crm-phone-footer {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--crm-muted);
+}
+
+.crm-phone-time {
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--crm-muted);
+  margin-top: 2px;
+}
+
+/* The form and the message it is writing, side by side. */
+.crm-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.crm-compose-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Templates are written in Wapzio; this says so where the create button was. */
+.crm-managed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.crm-managed .crm-hint {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+
+.crm-viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  background: var(--crm-card);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 860px) {
+  .crm-compose,
+  .crm-viewer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-compose-side {
+    position: static;
+  }
+
+  .crm-phone {
+    max-width: 100%;
+  }
+}
+
+/* The template's details, beside its preview. */
+.crm-viewer-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── WhatsApp screens: the things testing found ───────────────────────────
+   One gap under the tab bar on every tab. It was 14px on one, 20px on
+   another, and nothing at all on a third, which reads as three screens
+   built by three people. */
+.crm-tabs + * {
+  margin-top: 4px;
+}
+
+/* A hint belongs to what is under it, with room to say so. Several sat
+   directly on the control they described. */
+.crm-hint {
+  margin-bottom: 10px;
+}
+
+/* The All / Unread filter was being crushed to a sliver.
+   .crm-inbox-list is a flex column, and a flex child with content taller
+   than the container shrinks by default — so the conversation list ate the
+   filter above it and left a pink line under the search box. */
+.crm-inbox-list .crm-tabs-sm {
+  flex: 0 0 auto;
+  margin: 8px 0;
+  border-bottom: 0;
+}
+
+.crm-inbox-list .crm-input {
+  flex: 0 0 auto;
+}
+
+/* The page scrolled, and the conversation inside it scrolled too. One
+   scrollbar: the messages. The list and the composer stay put. */
+.crm-inbox-thread .crm-chat {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.crm-inbox {
+  max-height: 72vh;
+}
+
+.crm-inbox-thread {
+  max-height: 72vh;
+}
+
+.crm-inbox-list {
+  max-height: 72vh;
+}
+
+/* Rows of one height. A truncated preview made some a few pixels taller,
+   which showed as a list that would not sit straight. */
+.crm-inbox-row {
+  min-height: 52px;
+}
+
+.crm-inbox-when {
+  min-width: 46px;
+  text-align: right;
+}
+
+/* Said once, above the composer, instead of under every message it applies
+   to — where the same sentence three times read as three problems. */
+.crm-chat-problem {
+  margin: 0 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--crm-red-soft);
+  color: var(--crm-red);
+  font-size: 12.5px;
+}
+
+/* A disabled button that is a faded version of the live one looks broken
+   rather than unavailable. */
+.crm-btn:disabled,
+.crm-btn-primary:disabled {
+  background: var(--crm-grey-soft);
+  border-color: var(--crm-line);
+  color: var(--crm-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Why the button cannot be pressed, under it, where a sentence fits. */
+.crm-form-problem {
+  margin: 6px 0 0;
+  color: var(--crm-amber);
+}
+
+/* Templates: the info bar, the cards, and the one being looked at. */
+.crm-managed {
+  margin-bottom: 16px;
+}
+
+.crm-tpl-card.is-open {
+  border-color: var(--crm-brand);
+  box-shadow: 0 0 0 1px var(--crm-brand);
+}
+
+/* The category and language belong together on the left; View on the
+   right. "English" was floating in the middle of the footer. */
+.crm-tpl-foot {
+  gap: 8px;
+}
+
+.crm-tpl-lang {
+  margin-right: auto;
+}
+
+.crm-viewer {
+  position: relative;
+}
+
+.crm-viewer-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+}
+
+/* A smaller chip, for a tag that sits beside a name rather than under it. */
+.crm-chip-sm {
+  margin-left: 6px;
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+/* Tables that use the width they have. Every one of these had its columns
+   bunched at the left with a third of the row empty. */
+.crm-col-wide { width: 38%; }
+.crm-col-status { width: 16%; }
+.crm-col-count { width: 16%; }
+.crm-col-when { width: 30%; }
+
+/* The second level of tabs is a filter, not a change of screen, so it
+   should not look like the row above it. */
+.crm-tabs-sm .crm-tab {
+  border-bottom: 0;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+}
+
+.crm-tabs-sm .crm-tab.is-active {
+  background: var(--crm-brand-soft);
+  color: var(--crm-brand);
+}
+
+/* The conversation has to fit on the screen it is on.
+   72vh for the panel ignored the page header, the tab bar and the card's
+   own title above it, so a long thread pushed the composer — and the newest
+   message — below the fold, while a short one looked fine. The height that
+   matters is the message area's, and it is bounded on its own. */
+.crm-inbox,
+.crm-inbox-thread {
+  max-height: none;
+}
+
+.crm-inbox-thread .crm-chat {
+  height: 440px;
+  max-height: 48vh;
+}
+
+.crm-inbox-list {
+  max-height: 560px;
+}
+
+/* On a short screen the list sits above the conversation, so neither can
+   have half the window to itself. */
+@media (max-height: 760px) {
+  .crm-inbox-thread .crm-chat {
+    height: 340px;
+  }
+}
+
+/* The period filter is one control, so it should read as one: pills and
+   date boxes were the same question asked in two visual languages. */
+.crm-range-dates .crm-input {
+  border-radius: 18px;
+  min-height: 36px;
+  border-color: var(--crm-line);
+}
+
+.crm-range-dates label {
+  margin: 0;
+}
+
+/* A count and the rate beside it were separated by a dot, which read as
+   part of the number. Space does the same job without being a character. */
+.crm-funnel-rate {
+  margin-left: 2px;
+}
+
+/* Full width, with the numbers right-aligned so each one still sits under
+   its own heading rather than drifting to the middle of its column. */
+.crm-analytics .crm-table {
+  width: 100%;
+}

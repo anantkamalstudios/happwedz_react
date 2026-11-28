@@ -6,16 +6,7 @@ import {
   isVendorTokenExpired,
 } from "../../redux/vendorAuthSlice";
 import { toast } from "react-toastify";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://happywedz.com/api";
-
-const AI_API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://www.happywedz.com/ai/api";
-
-const SHADI_AI_API_BASE_URL =
-  import.meta.env.VITE_SHADI_AI_API_BASE_URL ||
-  "https://shaadiai.happywedz.com/api";
+import { API_BASE_URL, AI_API_BASE_URL } from "../../config/constants";
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -32,11 +23,17 @@ const aiAxiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true,
+  // The AI service authenticates by header, not cookies, and its CORS setup
+  // does not send Access-Control-Allow-Credentials — a credentialed request
+  // there is rejected at preflight before it ever reaches the endpoint.
+  withCredentials: false,
 });
 
 const handle401Error = (error) => {
   const originalRequest = error.config;
+  // The caller recovers itself (e.g. hotel booking saves the form and returns
+  // the user after login); the generic redirect would drop that context.
+  if (originalRequest?.skipAuthRedirect) return;
 
   if (error.response?.status === 401 && !originalRequest?._retry) {
     if (originalRequest) {
@@ -66,21 +63,60 @@ const handle401Error = (error) => {
       if (!window.location.pathname.startsWith("/vendor-login")) {
         redirectWithReason("/vendor-login");
       }
+    } else if (localStorage.getItem("teamToken")) {
+      // A member who was removed, switched off or simply timed out.
+      try {
+        localStorage.removeItem("teamToken");
+        localStorage.removeItem("teamMember");
+      } catch {
+        // Nothing to clear.
+      }
+      toast.error("Your session has ended. Please sign in again.");
+      if (!window.location.pathname.startsWith("/vendor-team/login")) {
+        redirectWithReason("/vendor-team/login");
+      }
     }
   }
 };
 
+// Vendor dashboard APIs accept a vendor token only; the customer APIs accept a
+// customer token only. Someone signed into both accounts in the same browser has
+// both stored, so the request path decides which token to send — sending the
+// customer one to /vendor/... came back "Forbidden: Not a vendor token".
+const VENDOR_ONLY_PATHS = /^\/(vendor|inbox|token|events)(\/|$)/;
+
+const isVendorApiCall = (config) => {
+  // The AI service has its own paths (e.g. /events/selfie) and its own auth.
+  if (config.baseURL !== API_BASE_URL) return false;
+  try {
+    return VENDOR_ONLY_PATHS.test(new URL(config.url ?? "", API_BASE_URL).pathname);
+  } catch {
+    return false;
+  }
+};
+
 const requestInterceptor = (config) => {
-  config.withCredentials = true;
-  config.withCredentials = true;
+  // Default to sending cookies, but never override a caller that explicitly
+  // opted out. The AI service (happywedzai) does not return
+  // Access-Control-Allow-Credentials, so a credentialed request there fails
+  // CORS preflight outright — those calls pass withCredentials: false and this
+  // must respect it.
+  if (config.withCredentials === undefined) {
+    config.withCredentials = true;
+  }
 
   const token = localStorage.getItem("token");
   const vendorToken = localStorage.getItem("vendorToken");
+  // A CRM team member holds a third kind of token. It opens the vendor CRM and
+  // nothing else, so it is only ever offered to vendor paths, and only when the
+  // browser is not already signed in as the vendor itself.
+  const teamToken = localStorage.getItem("teamToken");
+  const chosen = isVendorApiCall(config)
+    ? vendorToken || teamToken || token
+    : token || vendorToken;
 
-  if (token && !config.headers.Authorization) {
-    config.headers.Authorization = `Bearer ${token}`;
-  } else if (vendorToken && !token && !config.headers.Authorization) {
-    if (isVendorTokenExpired()) {
+  if (chosen && !config.headers.Authorization) {
+    if (chosen === vendorToken && isVendorTokenExpired()) {
       store.dispatch(vendorLogout());
       toast.error("Your session has expired. Please login again.");
 
@@ -95,7 +131,7 @@ const requestInterceptor = (config) => {
       );
     }
 
-    config.headers.Authorization = `Bearer ${vendorToken}`;
+    config.headers.Authorization = `Bearer ${chosen}`;
   }
 
   return config;

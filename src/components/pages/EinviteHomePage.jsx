@@ -4,8 +4,6 @@ import EinviteHeroSection from "../layouts/einvites/EinviteHeroSection";
 import ChooseTemplate from "./ChooseTemplate";
 import FaqsSection from "../layouts/Main/FaqsSection";
 import { useToast } from "../layouts/toasts/Toast";
-import { LuSmartphone } from "react-icons/lu";
-import { IoSparklesOutline } from "react-icons/io5";
 
 const EinviteHomePage = () => {
   const navigate = useNavigate();
@@ -35,13 +33,18 @@ const EinviteHomePage = () => {
     },
   ];
 
+  const openCategory = (categoryId) => {
+    navigate(`/einvites/category/${categoryId}`);
+  };
+
+  // Browsing designs is open to everyone; login is asked for only when a guest
+  // chooses "Customise the card".
   const handleCategoryClick = (categoryId) => {
     if (categoryId === "video") {
       addToast("Video invitations coming soon!", "info");
       return;
     }
-
-    navigate(`/einvites/category/${categoryId}`);
+    openCategory(categoryId);
   };
 
   return (
