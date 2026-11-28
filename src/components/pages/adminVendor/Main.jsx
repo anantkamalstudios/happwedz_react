@@ -20,8 +20,6 @@ import GoogleProfilePage from "./GoogleProfilePage";
 import PlanFeatureNotice from "./PlanFeatureNotice";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import { VendorAccessProvider } from "../../../context/VendorAccessContext";
-import { FilterProvider } from "../../../context/realWedding.context";
-import Header from "../../layouts/Header";
 
 /**
  * A dashboard tool sold with a subscription plan. The tab is hidden when the plan
@@ -110,24 +108,22 @@ const Main = () => {
   };
 
   return (
-    <FilterProvider>
-      {/* The shared HappyWedz header is part of the vendor dashboard too, so
-          its sticky desktop navigation remains available while dashboard pages
-          scroll. */}
-      <Header />
-
-      {/* Fetched once here and shared by the navbar, the storefront and the settings tab,
-          so the dashboard does not ask the server the same question three times per load. */}
-      <VendorAccessProvider>
-        {/* The navigation is a rail down the left on a desktop and a row
-            across the top on a phone, so the page it sits beside has to be a
-            column of its own rather than everything below it. */}
-        <div className="vendor-shell">
-          <Navbar storefrontCompletion={storefrontCompletion} />
-          <div className="vendor-shell-main">{renderContent()}</div>
-        </div>
-      </VendorAccessProvider>
-    </FilterProvider>
+    // The route sits inside MainLayout, which already renders the HappyWedz
+    // header (sticky, so it stays while the dashboard scrolls) and the
+    // FilterProvider. Rendering either again here drew a second navigation bar
+    // under the first one as soon as the page was scrolled.
+    //
+    // Fetched once here and shared by the navbar, the storefront and the settings tab,
+    // so the dashboard does not ask the server the same question three times per load.
+    <VendorAccessProvider>
+      {/* The navigation is a rail down the left on a desktop and a row
+          across the top on a phone, so the page it sits beside has to be a
+          column of its own rather than everything below it. */}
+      <div className="vendor-shell">
+        <Navbar storefrontCompletion={storefrontCompletion} />
+        <div className="vendor-shell-main">{renderContent()}</div>
+      </div>
+    </VendorAccessProvider>
   );
 };
 
