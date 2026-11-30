@@ -9698,8 +9698,14 @@ input:checked+.slider:before {
   box-sizing: border-box;
 }
 
-/* Keep the two-tier HappyWedz navigation available while dashboard content
-   scrolls. The vendor rail begins directly below this 94px desktop header. */
+/* The HappyWedz header stays put while the page scrolls: a 42px top strip and
+   the pink navigation under it. The vendor dashboard's rail begins directly
+   below it, so the height is one variable both of them read and the two can
+   never drift apart. */
+:root {
+  --hw-header-h: 94px;
+}
+
 .hw-site-header {
   position: sticky;
   top: 0;
@@ -13887,9 +13893,12 @@ body.mobile-menu-active {
        there would be nothing left to stick. */
     align-self: flex-start;
     position: sticky;
-    /* Below the site header, which is itself sticky and 94px tall. */
-    top: 94px;
-    height: calc(100vh - 94px);
+    /* Directly below the site header, which is sticky at the top. */
+    top: var(--hw-header-h);
+    height: calc(100vh - var(--hw-header-h));
+    /* Under the header, over the page: a card or dropdown in the content
+       column should not paint across the navigation. */
+    z-index: 1030;
     /* The page should scroll; the navigation rail should stay in place. */
     overflow: hidden;
     border-top: 0;
@@ -14045,7 +14054,7 @@ body.mobile-menu-active {
     /* The rail starts below the two-row marketing header. Using 100vh here
        made its footer extend below the viewport, so the plan action was
        present but not visible without scrolling the rail. */
-    height: calc(100vh - 94px);
+    height: calc(100vh - var(--hw-header-h));
     min-height: 0;
   }
 

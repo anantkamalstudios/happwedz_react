@@ -187,7 +187,18 @@ body {
 ========================================================== */
 html, body {
   max-width: 100vw;
+  /* `hidden` here is what stopped the sticky site header and the vendor
+     dashboard's left rail from staying put: an element with overflow-x:
+     hidden becomes a scroll container, and a sticky descendant then sticks
+     to that container rather than to the window — which looks like sticky
+     doing nothing at all.
+
+     `clip` keeps anything too wide from causing a sideways scrollbar, the
+     reason this rule exists, without making a scroll container. The
+     `hidden` above it stays as the fallback for browsers that do not know
+     `clip` (Safari before 16). */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @media (max-width: 768px) {
