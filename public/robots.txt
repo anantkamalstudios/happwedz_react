@@ -1,2 +1,5 @@
 User-agent: *
 Disallow: /
+
+# growthos-robots
+Sitemap: https://happywedz.com/sitemap.xml
