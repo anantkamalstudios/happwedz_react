@@ -181,6 +181,7 @@ const WeddingWebsiteForm = () => {
           preview: null,
           title: "",
           location: "",
+          dressCode: "",
           description: "",
           date: "",
         },
@@ -288,6 +289,7 @@ const WeddingWebsiteForm = () => {
               preview: w.imageUrl || w.image_url || w.image || null,
               title: w.title || "",
               location: w.location || "",
+              dressCode: w.dressCode || w.dress_code || "",
               description: w.description || "",
               date: datetimeLocal,
             };
@@ -458,6 +460,9 @@ const WeddingWebsiteForm = () => {
           return {
             title: w.title,
             location: w.location,
+            // whenWhere is JSONB and the API spreads each item through
+            // unchanged, so this needed no migration and no backend change.
+            dressCode: w.dressCode || "",
             description: w.description,
             date: dateOnly,
             time: w.time || timeOnly || "",
@@ -2158,7 +2163,7 @@ const WeddingWebsiteForm = () => {
                               fontSize: "14px",
                             }}
                           >
-                            Role/Relation
+                            Their role in the wedding
                           </label>
                           <input
                             type="text"
@@ -2172,7 +2177,7 @@ const WeddingWebsiteForm = () => {
                                 e.target.value
                               )
                             }
-                            placeholder="e.g., Best Man, Maid of Honor"
+                            placeholder="e.g., Best Man, Maid of Honour, Bride's sister"
                             style={{
                               border: "2px solid #e6edff",
                               borderRadius: "12px",
@@ -2260,7 +2265,10 @@ const WeddingWebsiteForm = () => {
                 </button>
               </div>
 
-              {/* When & Where Section */}
+              {/* Event Flow section - when, where and dress code. The data
+                  is still whenWhere everywhere underneath; only the wording
+                  changed, because renaming the column would be a migration
+                  for a label. */}
               <div
                 style={{
                   background: "white",
@@ -2302,10 +2310,10 @@ const WeddingWebsiteForm = () => {
                         color: "#2d2d2d",
                       }}
                     >
-                      When & Where
+                      Event Flow
                     </h3>
                     <p style={{ margin: 0, fontSize: "14px", color: "#999" }}>
-                      Add ceremony, reception, and other event details
+                      When, where and the dress code for each event
                     </p>
                   </div>
                 </div>
@@ -2552,6 +2560,52 @@ const WeddingWebsiteForm = () => {
                                 e.target.value
                               )
                             }
+                            style={{
+                              border: "2px solid #e6fff0",
+                              borderRadius: "12px",
+                              padding: "12px 18px",
+                              fontSize: "15px",
+                              background: "white",
+                            }}
+                            onFocus={(e) => {
+                              e.target.style.borderColor = "#43e97b";
+                              e.target.style.boxShadow =
+                                "0 0 0 4px rgba(67,233,123,0.1)";
+                            }}
+                            onBlur={(e) => {
+                              e.target.style.borderColor = "#e6fff0";
+                              e.target.style.boxShadow = "none";
+                            }}
+                          />
+                        </div>
+                        <div className="mb-3">
+                          <label
+                            style={{
+                              display: "block",
+                              fontWeight: "600",
+                              color: "#333",
+                              marginBottom: "10px",
+                              fontSize: "14px",
+                            }}
+                          >
+                            Dress Code{" "}
+                            <span style={{ fontWeight: "400", color: "#999" }}>
+                              (optional)
+                            </span>
+                          </label>
+                          <input
+                            type="text"
+                            className="form-control"
+                            value={event.dressCode || ""}
+                            onChange={(e) =>
+                              updateField(
+                                "whenWhere",
+                                index,
+                                "dressCode",
+                                e.target.value
+                              )
+                            }
+                            placeholder="e.g., Traditional, Indo-Western, Floral"
                             style={{
                               border: "2px solid #e6fff0",
                               borderRadius: "12px",

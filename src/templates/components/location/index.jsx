@@ -142,7 +142,11 @@ const Location = (props) => {
 
   return (
     <div id="event" className="event-section section-padding">
-      <Sectiontitle section={"When & Where"} />
+      {/* "Event Flow" rather than "When & Where": the couple sets a dress
+          code per event and the old title gave no hint the section carried
+          one. The data is still whenWhere underneath - renaming the column
+          would be a migration for a heading. */}
+      <Sectiontitle section={"Event Flow"} />
       <div className="container">
         <div className="row">
           <div className="col-12">
@@ -185,6 +189,15 @@ const Location = (props) => {
                                   <i className="location-icon">📍</i>{" "}
                                   {ww.location}
                                 </span>
+                                {/* Only when the couple set one - an empty
+                                    "Dress code" chip reads like something
+                                    failed to load. */}
+                                {(ww.dressCode || ww.dress_code) && (
+                                  <span className="event-dress-code">
+                                    <i className="dress-code-icon">👗</i>{" "}
+                                    {ww.dressCode || ww.dress_code}
+                                  </span>
+                                )}
                               </div>
                               <p>{ww.description}</p>
                               <Button
