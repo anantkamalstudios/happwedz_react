@@ -3,6 +3,10 @@
 
 export const LEAD_SOURCES = [
   { id: "happywedz", label: "HappyWedz" },
+  // Kept in step with LEAD_SOURCES in services/crm/crmMath.js on the server,
+  // which rejects any id that is not on its own copy of this list.
+  { id: "wedmegood", label: "WedMeGood" },
+  { id: "weddingwire", label: "WeddingWire" },
   { id: "instagram", label: "Instagram" },
   { id: "facebook", label: "Facebook" },
   { id: "google", label: "Google" },
