@@ -267,6 +267,11 @@ const PublicWeddingView = () => {
       data.whenWhere.map((w) => ({
         title: w.title || "",
         location: w.location || "",
+        // The template reads dressCode. This map rebuilds each event from
+        // named fields rather than spreading it, so a field left out here is
+        // dropped on the way to the page - which is what happened to the
+        // dress code: saved, stored, and never shown.
+        dressCode: w.dressCode || w.dress_code || "",
         description: w.description || "",
         date: w.date || "",
         time: w.time || "",
