@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   FiImage,
@@ -24,7 +24,8 @@ const WeddingWebsiteForm = () => {
   const [searchParams] = useSearchParams();
   const editId = useMemo(() => searchParams.get("edit"), [searchParams]);
 
-  const [formData, setFormData] = useState({
+  const formRef = useRef(null);
+  const [formData, setFormDataState] = useState({
     sliderImages: [],
     weddingDate: "",
     bride: {
@@ -46,6 +47,15 @@ const WeddingWebsiteForm = () => {
   const [loading, setLoading] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [existingId, setExistingId] = useState(editId || null);
+  // Whether the website being edited is currently visible to guests. Needed
+  // so "Save as draft" can warn before taking a live website down.
+  const [isPublished, setIsPublished] = useState(true);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  const setFormData = (updater) => {
+    setHasUnsavedChanges(true);
+    setFormDataState(updater);
+  };
 
   // File upload handlers
   const handleFileUpload = (e, section, index = null) => {
@@ -315,6 +325,9 @@ const WeddingWebsiteForm = () => {
     const formData = new FormData();
 
     // Basic info
+    // Only when it is a draft. Absent means publish, which is what every
+    // save did before this button existed.
+    if (data.draft) formData.append("draft", "true");
     formData.append("userId", data.userId);
     formData.append("templateId", data.templateId);
     formData.append("weddingDate", data.weddingDate);
@@ -385,29 +398,54 @@ const WeddingWebsiteForm = () => {
     return missing;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, { draft = false } = {}) => {
     e.preventDefault();
+
+    // Saving a live website as a draft takes it off the internet. A guest who
+    // already has the link gets a "not found" page, and nothing on this
+    // screen would have said so.
+    if (draft && existingId && isPublished) {
+      const confirmed = await Swal.fire({
+        icon: "warning",
+        title: "Take the website offline?",
+        text: "Guests who already have your link will not be able to open it until you publish again.",
+        showCancelButton: true,
+        confirmButtonText: "Yes, save as draft",
+        cancelButtonText: "Keep it live",
+        confirmButtonColor: "#C31162",
+      });
+      if (!confirmed.isConfirmed) return;
+    }
 
     const missing = missingRequired();
     if (missing.length) {
+      // Put them in front of the first empty one immediately and keep focus
+      // there after the alert closes instead of returning focus to the save bar.
+      const firstEmpty = formRef.current?.querySelector(
+        "input:invalid, select:invalid, textarea:invalid"
+      );
+      if (firstEmpty) {
+        firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      const actionPhrase = existingId
+        ? "before saving your changes."
+        : "before creating the website.";
       Swal.fire({
         icon: "info",
         title: "Nearly there",
         text:
           missing.length === 1
-            ? `Please add ${missing[0]} before creating the website.`
-            : `Please add ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} before creating the website.`,
+            ? `Please add ${missing[0]} ${actionPhrase}`
+            : `Please add ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} ${actionPhrase}`,
         confirmButtonText: "OK",
         confirmButtonColor: "#C31162",
+        returnFocus: false,
+      }).then(() => {
+        if (firstEmpty) {
+          firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
+          firstEmpty.focus({ preventScroll: true });
+        }
       });
-      // Put them in front of the first empty one.
-      const firstEmpty = document.querySelector(
-        "form input:invalid, form select:invalid, form textarea:invalid"
-      );
-      if (firstEmpty) {
-        firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
-        firstEmpty.focus({ preventScroll: true });
-      }
       return;
     }
 
@@ -538,6 +576,7 @@ const WeddingWebsiteForm = () => {
 
       // Build FormData from form inputs
       const formPayload = buildFormData({
+        draft,
         userId: user?.id,
         templateId: templateId || "royal",
         weddingDate: formData.weddingDate,
@@ -573,18 +612,26 @@ const WeddingWebsiteForm = () => {
           userToken
         );
         // alert("Wedding website updated successfully!");
+        setIsPublished(!draft);
+        setHasUnsavedChanges(false);
         Swal.fire({
           icon: "success",
-          text: "Wedding website updated successfully!",
+          text: draft
+            ? "Saved as a draft. It is not visible to guests until you publish it."
+            : "Wedding website updated successfully!",
           confirmButtonText: "OK",
           timer: "3000",
         });
       } else {
         result = await weddingWebsiteApi.createWebsite(formPayload, userToken);
         // alert("Wedding website created successfully!");
+        setIsPublished(!draft);
+        setHasUnsavedChanges(false);
         Swal.fire({
           icon: "success",
-          text: "Wedding website created successfully!",
+          text: draft
+            ? "Saved as a draft. Publish it from My Website when you are ready."
+            : "Wedding website created successfully!",
           confirmButtonText: "OK",
           timer: "3000",
         });
@@ -623,10 +670,12 @@ const WeddingWebsiteForm = () => {
           );
           if (!isMounted) return;
           setExistingId(editId);
-          setFormData((prev) => ({
+          setIsPublished(data.isPublished !== false);
+          setFormDataState((prev) => ({
             ...prev,
             ...mapExistingToFormState(data),
           }));
+          setHasUnsavedChanges(false);
           return;
         }
 
@@ -649,10 +698,12 @@ const WeddingWebsiteForm = () => {
             );
             if (!isMounted) return;
             setExistingId(match.id);
-            setFormData((prev) => ({
+            setIsPublished(data.isPublished !== false);
+            setFormDataState((prev) => ({
               ...prev,
               ...mapExistingToFormState(data),
             }));
+            setHasUnsavedChanges(false);
           }
         }
       } catch (e) {
@@ -722,8 +773,8 @@ const WeddingWebsiteForm = () => {
       ></div>
 
       <div
-        className="container py-5"
-        style={{ position: "relative", zIndex: 1 }}
+        className="container py-5 ww-form-container"
+        style={{ position: "relative" }}
       >
         <div className="row justify-content-center">
           <div className="col-lg-10">
@@ -791,7 +842,7 @@ const WeddingWebsiteForm = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form ref={formRef} onSubmit={handleSubmit} noValidate>
               {/* Slider Images Section */}
               <div
                 style={{
@@ -3026,7 +3077,9 @@ const WeddingWebsiteForm = () => {
                       marginBottom: "10px",
                     }}
                   >
-                    Ready to Create Your Website?
+                    {existingId
+                      ? "Ready to Save Your Changes?"
+                      : "Ready to Create Your Website?"}
                   </h4>
                   <p
                     style={{
@@ -3036,8 +3089,9 @@ const WeddingWebsiteForm = () => {
                       margin: "0 auto",
                     }}
                   >
-                    Review all your details and click the button below to
-                    generate your beautiful wedding website
+                    {existingId
+                      ? "Review your updates and click the button below to save your wedding website"
+                      : "Review all your details and click the button below to generate your beautiful wedding website"}
                   </p>
                 </div>
                 <button
@@ -3079,14 +3133,16 @@ const WeddingWebsiteForm = () => {
                   {loading ? (
                     <>
                       <span style={{ marginRight: "10px" }}>⏳</span>
-                      Creating Your Website...
+                      {existingId
+                        ? "Saving Your Changes..."
+                        : "Creating Your Website..."}
                     </>
                   ) : (
                     <>
                       <FiHeart
                         style={{ marginRight: "10px", display: "inline" }}
                       />
-                      Create Wedding Website
+                      {existingId ? "Save Changes" : "Create Wedding Website"}
                     </>
                   )}
                 </button>
@@ -3100,7 +3156,7 @@ const WeddingWebsiteForm = () => {
                 <span className="ww-save-bar__hint">
                   {missingRequired().length
                     ? `Still needed: ${missingRequired().join(", ")}`
-                    : existingId
+                    : existingId && hasUnsavedChanges
                     ? "Your changes are not saved yet"
                     : "Ready when you are"}
                 </span>

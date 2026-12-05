@@ -1,23 +1,29 @@
-/* A save button that stays on screen.
-   The form's own "Create Wedding Website" button is at the very bottom of a
-   page with eight sections above it, so until you have scrolled past the
-   gallery there is no save button in sight - which reads as there not being
-   one. This bar sits on the bottom edge of the window the whole way down. */
+/* A save button that stays pinned to the bottom edge of the screen.
+   The form's own submit card sits at the very bottom of a page with eight
+   sections above it, so until you have scrolled past the gallery there is no
+   save button in sight. Fixed positioning keeps this bar visible at the
+   bottom edge of the viewport regardless of scroll position or ancestor
+   overflow rules. */
 .ww-save-bar {
-  position: sticky;
+  position: fixed;
+  left: 0;
+  right: 0;
   bottom: 0;
-  z-index: 20;
+  z-index: 1051;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 24px;
-  padding: 14px 20px;
+  padding: 14px max(24px, calc((100vw - 960px) / 2));
   background: #ffffff;
   border-top: 1px solid #f1d6e4;
-  border-radius: 14px 14px 0 0;
   box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Leave room below the form so the fixed save bar never covers the bottom card. */
+.ww-form-container {
+  padding-bottom: 110px !important;
 }
 
 /* What is still missing, so the button's refusal is never a surprise. */
@@ -56,8 +62,13 @@
   .ww-save-bar {
     justify-content: center;
     text-align: center;
+    padding: 12px 16px;
+    gap: 10px;
   }
   .ww-save-bar__button {
     width: 100%;
+  }
+  .ww-form-container {
+    padding-bottom: 140px !important;
   }
 }
