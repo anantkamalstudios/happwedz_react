@@ -482,7 +482,7 @@
   color: #ed1173;
 }
 
-.btn-primary {
+.movments-plus-dashboard-container .btn-primary {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -498,8 +498,10 @@
   transition: all 0.2s;
 }
 
-.btn-primary:hover {
+.movments-plus-dashboard-container .btn-primary:hover {
   transform: translateY(-2px);
+  background: linear-gradient(135deg, #c2185b 0%, #ed1173 100%) !important;
+  color: #fff !important;
   box-shadow: 0 4px 12px rgba(237, 17, 115, 0.3);
 }
 

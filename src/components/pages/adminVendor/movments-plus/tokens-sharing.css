@@ -27,7 +27,7 @@
   font-size: 0.95rem;
 }
 
-.btn-primary {
+.movments-plus-container .btn-primary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -42,19 +42,20 @@
   transition: all 0.2s;
 }
 
-.btn-primary:hover {
+.movments-plus-container .btn-primary:hover {
   transform: translateY(-2px);
+  background: linear-gradient(135deg, #c2185b 0%, #ed1173 100%) !important;
   color: #fff !important;
   border: none !important;
 }
 
-.btn-primary:disabled {
+.movments-plus-container .btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
 }
 
-.btn-outline-primary {
+.movments-plus-container .btn-outline-primary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -69,12 +70,12 @@
   transition: all 0.2s;
 }
 
-.btn-outline-primary:hover {
+.movments-plus-container .btn-outline-primary:hover {
   background: #fff5f9;
   transform: translateY(-2px);
 }
 
-.btn-secondary {
+.movments-plus-container .btn-secondary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -89,7 +90,7 @@
   transition: all 0.2s;
 }
 
-.btn-secondary:hover:not(:disabled) {
+.movments-plus-container .btn-secondary:hover:not(:disabled) {
   border-color: #ed1173;
   color: #ed1173;
 }
@@ -759,7 +760,7 @@
     align-items: stretch;
   }
 
-  .btn-primary {
+  .movments-plus-container .btn-primary {
     justify-content: center;
     width: 100%;
   }

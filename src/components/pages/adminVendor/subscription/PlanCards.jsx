@@ -211,8 +211,6 @@ const PlanCards = ({
   // { inclusive, rate }. Defaults to saying nothing: a price must not claim
   // to include tax before the business is registered to collect any.
   gst = { inclusive: false, rate: null },
-  onStartTrial = null,
-  trialAvailable = false,
 }) => {
   // Business details is granted to everyone, so it is not something a plan sells.
   const sellableTabCount = storefrontTabs.filter((t) => t.id !== "business").length;
@@ -327,29 +325,6 @@ const PlanCards = ({
                     Know more about what you&rsquo;ll get
                     <FiArrowRight size={13} />
                   </button>
-                )}
-
-                {/* A trial is offered only when the plan allows one, the vendor still
-                    has theirs to spend, and they are not already on a plan. Showing it
-                    otherwise would be a button that fails when pressed. */}
-                {!isCurrent && trialAvailable && plan.trial_enabled && onStartTrial && (
-                  <>
-                    <button
-                      className="hw-btn hw-btn--solid mb-2"
-                      onClick={() => onStartTrial(plan)}
-                      disabled={processing || !canPurchase}
-                      title={canPurchase ? undefined : disabledReason}
-                    >
-                      {processing && processingPlanId === plan.id
-                        ? processingLabel || "Starting\u2026"
-                        : `Start ${plan.trial_days || 14}-day free trial`}
-                    </button>
-                    <p className="hw-trial-note">
-                      No charge today. We save a payment method and bill{" "}
-                      {formatPrice(plan.price_inr)} after{" "}
-                      {plan.trial_days || 14} days unless you cancel.
-                    </p>
-                  </>
                 )}
 
                 {isCurrent ? (

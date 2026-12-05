@@ -14,9 +14,6 @@ export default function useSubscriptionPlans(enabled = true) {
   const [access, setAccess] = useState({});
   // Tab id -> label, so a plan can name the sections it unlocks.
   const [storefrontTabs, setStorefrontTabs] = useState([]);
-  // Whether this vendor can still start a free trial: the feature is on, they have not
-  // used theirs, and they are not already on a plan.
-  const [trialAvailable, setTrialAvailable] = useState(false);
   // Whether the prices may be labelled GST-inclusive. They always are
   // inclusive — the tax is carved out of the price, never added — but only a
   // registered business may say so, so the server decides.
@@ -34,7 +31,6 @@ export default function useSubscriptionPlans(enabled = true) {
       setPlans(list);
       setAccess(data.access || {});
       setStorefrontTabs(data.storefrontTabs || []);
-      setTrialAvailable(Boolean(data.trialAvailable));
       setGst(data.gst || { inclusive: false, rate: null });
 
       // Open on a cycle that actually has plans, so the first paint is never an empty
@@ -70,7 +66,6 @@ export default function useSubscriptionPlans(enabled = true) {
     visiblePlans,
     access,
     storefrontTabs,
-    trialAvailable,
     gst,
     cycle,
     setCycle,

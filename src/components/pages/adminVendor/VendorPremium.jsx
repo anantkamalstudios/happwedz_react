@@ -74,11 +74,10 @@ const VendorPremium = () => {
     error,
     reload,
     storefrontTabs,
-    trialAvailable,
     gst,
   } = useSubscriptionPlans(true);
 
-  const { startCheckout, startTrial, processing, status, activePlanId } =
+  const { startCheckout, processing, status, activePlanId } =
     useRazorpayCheckout({
     onSuccess: async () => {
       await Swal.fire({
@@ -163,8 +162,6 @@ const VendorPremium = () => {
               plans={visiblePlans}
               storefrontTabs={storefrontTabs}
               gst={gst}
-              onStartTrial={startTrial}
-              trialAvailable={trialAvailable}
               cycle={cycle}
               onCycleChange={setCycle}
               showCycleTabs={showCycleTabs}

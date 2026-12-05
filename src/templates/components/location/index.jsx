@@ -210,7 +210,7 @@ const Location = (props) => {
                               <Modal
                                 isOpen={activeModal === index}
                                 toggle={() => toggle(index)}
-                                className={className}
+                                className={`${className || ""} hw-tpl-location-modal`.trim()}
                                 size="lg"
                               >
                                 <ModalHeader toggle={() => toggle(index)}>

@@ -33,6 +33,14 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
   const [profileImagePreview, setProfileImagePreview] = React.useState(null);
   const [isImageRemoved, setIsImageRemoved] = React.useState(false);
   const [profileImageError, setProfileImageError] = React.useState("");
+  // The business's logo, which is not the same picture as the one above it.
+  // profileImage is the person who owns the account; this is the mark that
+  // goes on the public listing, the quotations and the invoices. The column
+  // has been on the vendor record all along with nothing to fill it.
+  const [logoFile, setLogoFile] = React.useState(null);
+  const [logoPreview, setLogoPreview] = React.useState(null);
+  const [isLogoRemoved, setIsLogoRemoved] = React.useState(false);
+  const [logoError, setLogoError] = React.useState("");
   const [validationErrors, setValidationErrors] = React.useState({});
 
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
@@ -297,6 +305,42 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     if (e.target) e.target.value = "";
   };
 
+  const validateAndSetLogo = (file) => {
+    setLogoError("");
+    if (!file) {
+      setLogoFile(null);
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setLogoError("Please upload a valid image file (JPG, PNG, WEBP).");
+      setLogoFile(null);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setLogoError(
+        `File size must be less than ${MAX_FILE_SIZE_MB} MB. (Selected: ${(file.size / (1024 * 1024)).toFixed(2)} MB)`
+      );
+      setLogoFile(null);
+      return;
+    }
+    setLogoFile(file);
+    setIsLogoRemoved(false);
+  };
+
+  const handleLogoChange = (e) => {
+    validateAndSetLogo(e.target.files?.[0] || null);
+    if (e.target) e.target.value = "";
+  };
+
+  const handleRemoveLogo = (e) => {
+    if (e) e.stopPropagation();
+    setLogoFile(null);
+    setLogoPreview(null);
+    setIsLogoRemoved(true);
+    setLogoError("");
+    addToast("Logo removed. Click Save to update.", "info");
+  };
+
   const handleDragOver = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -353,6 +397,21 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     };
   }, [profileImageFile, isImageRemoved, vendor]);
 
+  React.useEffect(() => {
+    let objectUrl;
+    if (logoFile) {
+      objectUrl = URL.createObjectURL(logoFile);
+      setLogoPreview(objectUrl);
+    } else if (isLogoRemoved) {
+      setLogoPreview(null);
+    } else {
+      setLogoPreview(typeof vendor?.logo === "string" && vendor.logo ? vendor.logo : null);
+    }
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [logoFile, isLogoRemoved, vendor]);
+
   const getPasswordStrength = (pwd) => {
     if (!pwd) return null;
     let score = 0;
@@ -394,6 +453,11 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     if (profileImageFile) {
       payload.profileImage = profileImageFile;
     }
+    // An empty string is meaningful: it is how "I removed my logo" is said,
+    // and it has to survive the null/undefined filter below.
+    if (isLogoRemoved && !logoFile) {
+      payload.logo = "";
+    }
     return payload;
   };
 
@@ -429,20 +493,23 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       if (vendor?.id) {
         // Update existing vendor
         let updatedVendor;
-        // If profileImageFile is present, use FormData
-        if (profileImageFile) {
+        // Either picture means the whole save has to go as FormData.
+        if (profileImageFile || logoFile) {
           const formDataObj = new FormData();
-          // Append all fields except profileImage (we'll append the file separately)
+          // Append all fields except the files, which go on separately.
           Object.entries(payload).forEach(([key, value]) => {
-            // Skip null/undefined values and the profileImage key (we handle file separately)
-            if (value === null || value === undefined || key === "profileImage")
+            if (value === null || value === undefined || key === "profileImage" || key === "logo")
               return;
             // Convert numbers to strings for FormData, keep strings as-is (including empty strings)
             const formValue = typeof value === "number" ? String(value) : value;
             formDataObj.append(key, formValue);
           });
-          // Append the file with the correct key
-          formDataObj.append("profileImage", profileImageFile);
+          if (profileImageFile) formDataObj.append("profileImage", profileImageFile);
+          if (logoFile) formDataObj.append("logo", logoFile);
+          // The route reads a file field named logo; an empty string here is
+          // the removal, and the controller keeps the old one if neither is
+          // sent.
+          if (isLogoRemoved && !logoFile) formDataObj.append("logo", "");
           updatedVendor = await vendorsApi.updateVendor(vendor.id, formDataObj);
         } else {
           // Update without file using the vendorsApi.updateVendor endpoint
@@ -739,6 +806,113 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
             <div className="text-danger small mt-2">{profileImageError}</div>
           )}
         </div>
+
+        <div className="mb-3">
+          <label className="form-label fs-16">Business Logo</label>
+          <div className="d-flex align-items-start gap-3">
+            <div className="position-relative" style={{ width: 96, flex: "0 0 96px" }}>
+              {logoPreview ? (
+                <>
+                  <img
+                    src={logoPreview}
+                    alt="Logo preview"
+                    style={{
+                      width: "96px",
+                      height: "96px",
+                      // contain, not cover: a logo cropped to fill a square
+                      // loses the edges of the mark.
+                      objectFit: "contain",
+                      background: "#ffffff",
+                      borderRadius: "12px",
+                      border: "1px solid #fce7f3",
+                      padding: "6px",
+                    }}
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger position-absolute p-0 d-flex align-items-center justify-content-center shadow"
+                    style={{
+                      bottom: "2px",
+                      right: "2px",
+                      width: "24px",
+                      height: "24px",
+                      borderRadius: "50%",
+                      border: "2px solid #ffffff",
+                      fontSize: "11px",
+                      lineHeight: 1,
+                    }}
+                    onClick={handleRemoveLogo}
+                    title="Remove logo"
+                  >
+                    ✕
+                  </button>
+                </>
+              ) : (
+                <div
+                  style={{
+                    width: "96px",
+                    height: "96px",
+                    borderRadius: "12px",
+                    background: "#fff1f6",
+                    color: "#ed1173",
+                    border: "1px dashed #fce7f3",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "0.72rem",
+                    fontWeight: 600,
+                    textAlign: "center",
+                    padding: "6px",
+                  }}
+                >
+                  No logo yet
+                </div>
+              )}
+            </div>
+
+            <div
+              className="border rounded-3 p-3 text-center fs-14 flex-grow-1"
+              style={{
+                borderStyle: "dashed",
+                cursor: "pointer",
+                borderColor: logoError ? "#ef4444" : "#cbd5e1",
+                backgroundColor: "#f8fafc",
+                maxWidth: "400px",
+              }}
+              onClick={() => document.getElementById("logoUpload").click()}
+            >
+              <p className="mb-1 fw-bold text-dark">Upload Business Logo</p>
+              <p className="text-muted small mb-1">
+                Shown on your listing, your quotations and your invoices
+              </p>
+              <span
+                className="badge bg-light text-secondary border px-2 py-1"
+                style={{ fontSize: "0.75rem", fontWeight: "500" }}
+              >
+                Max size: {MAX_FILE_SIZE_MB} MB (JPG, PNG, WEBP)
+              </span>
+              <input
+                type="file"
+                id="logoUpload"
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                className="d-none fs-14"
+                onChange={handleLogoChange}
+              />
+              {logoFile && !logoError && (
+                <p className="small mb-0 mt-2 fw-semibold" style={{ color: "#ed1173" }}>
+                  {logoFile.name} — click Save to upload
+                </p>
+              )}
+              {logoError && (
+                <p className="small text-danger mt-2 mb-0 fw-semibold">⚠️ {logoError}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="mb-3">
           <label className="form-label fs-16">Business Name *</label>
           <input

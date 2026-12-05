@@ -233,8 +233,8 @@ const SubscriptionSettings = () => {
                 free trial
               </strong>
               <div>
-                Nothing has been charged. On {date(sub.trialEndsAt)} we will bill the
-                payment method you saved, unless you cancel before then.
+                No card is saved and nothing will be charged automatically. Choose a paid
+                plan before {date(sub.trialEndsAt)} to keep using your trial features.
               </div>
             </div>
           </div>

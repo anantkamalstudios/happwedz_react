@@ -161,12 +161,12 @@
   border: none;
 }
 
-.modal-content {
+.hw-tpl-location-modal .modal-content {
   border-radius: 15px;
   border: none;
 }
 
-.modal-header {
+.hw-tpl-location-modal .modal-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border-top-left-radius: 15px;
@@ -174,14 +174,14 @@
   padding: 20px 25px;
 }
 
-.modal-header .close {
+.hw-tpl-location-modal .modal-header .close {
   color: white;
   opacity: 1;
   text-shadow: none;
   font-size: 28px;
 }
 
-.modal-body {
+.hw-tpl-location-modal .modal-body {
   padding: 0;
 }
 

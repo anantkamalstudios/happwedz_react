@@ -95,7 +95,7 @@ button.btn:hover {
     }
 }
 
-.modal-dialog{
+.hw-tpl-modal .modal-dialog{
     max-width: 1120px!important;
     margin: 200px auto!important;
 }

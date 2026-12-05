@@ -364,9 +364,9 @@ textarea {
 }
 
 .btn-primary:hover {
-  background-color: #ffffff !important;
-  color: #e91e63 !important;
-  border: 1px solid #000000 !important;
+  background-color: #c2185b !important;
+  color: #ffffff !important;
+  border: 1px solid #c2185b !important;
   transform: translateY(-2px);
 }
 

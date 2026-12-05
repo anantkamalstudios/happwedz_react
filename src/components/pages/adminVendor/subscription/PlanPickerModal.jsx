@@ -28,11 +28,10 @@ const PlanPickerModal = ({ show, onClose, onPurchased }) => {
     error,
     reload,
     storefrontTabs,
-    trialAvailable,
     gst,
   } = useSubscriptionPlans(show);
 
-  const { startCheckout, startTrial, processing, status, activePlanId } =
+  const { startCheckout, processing, status, activePlanId } =
     useRazorpayCheckout({
     onSuccess: async () => {
       onClose?.();
@@ -135,8 +134,6 @@ const PlanPickerModal = ({ show, onClose, onPurchased }) => {
             plans={visiblePlans}
             storefrontTabs={storefrontTabs}
             gst={gst}
-            onStartTrial={startTrial}
-            trialAvailable={trialAvailable}
             cycle={cycle}
             onCycleChange={setCycle}
             showCycleTabs={showCycleTabs}
