@@ -12,6 +12,7 @@ import {
   FaUserFriends,
   FaUser,
   FaCameraRetro,
+  FaGlobe,
 } from "react-icons/fa";
 
 const tabs = [
@@ -79,6 +80,17 @@ const tabs = [
     img: "/images/userDashboard/real-wedding-img1.png",
   },
   {
+    // The couple's own wedding website. It had no entry anywhere in the
+    // product - the only way to reach the list was to know the address and
+    // type it - so a website somebody had made was, to them, gone.
+    // Like Moments+, these pages live outside the dashboard's slug switch.
+    id: "my-website",
+    slug: "my-website",
+    label: "My Website",
+    path: "/my-wedding-websites",
+    icon: <FaGlobe />,
+  },
+  {
     // Movments+ has its own layout and header, so this tab leaves the dashboard
     // instead of rendering through UserDashboardMain's slug switch. `path`
     // takes precedence over `slug` in handleTabClick below.
@@ -110,13 +122,15 @@ const UserDashboardNavbar = () => {
   const [activeTab, setActiveTab] = useState("wedding");
 
   useEffect(() => {
-    const foundTab = tabs.find((tab) => tab.slug === slug);
-    if (foundTab) {
-      setActiveTab(foundTab.id);
-    } else {
-      setActiveTab("wedding");
-    }
-  }, [slug]);
+    // A tab with a `path` lives outside /user-dashboard, so its slug is never
+    // the second segment and it could never light up. Match those on the path
+    // itself - otherwise standing on the wedding website pages highlights
+    // "My Wedding", which is a different screen.
+    const foundTab =
+      tabs.find((tab) => tab.path && pathname.startsWith(tab.path)) ||
+      tabs.find((tab) => tab.slug === slug);
+    setActiveTab(foundTab ? foundTab.id : "wedding");
+  }, [slug, pathname]);
 
   const handleTabClick = (tab) => {
     setActiveTab(tab.id);

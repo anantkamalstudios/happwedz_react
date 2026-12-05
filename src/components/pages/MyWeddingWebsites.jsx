@@ -3,30 +3,41 @@ import { useNavigate } from "react-router-dom";
 import { FiPlus, FiEye, FiEdit, FiTrash2, FiShare, FiCalendar, FiHeart } from "react-icons/fi";
 import Swal from "sweetalert2";
 import { formatDate } from "../../utils/dateFormat";
+import { useSelector } from "react-redux";
+import { weddingWebsiteApi } from "../../services/api/weddingWebsiteApi";
 
 const MyWeddingWebsites = () => {
     const navigate = useNavigate();
+    const { token } = useSelector((state) => state.auth);
     const [websites, setWebsites] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     useEffect(() => {
         fetchUserWebsites();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token]);
 
+    /**
+     * Every call on this page used to be a bare fetch to /api/..., a path on
+     * happywedz.com rather than on the API. The site serves index.html for
+     * any unknown path, so the request came back 200 with a page of HTML in
+     * it, response.ok was true, parsing it as JSON threw, and the catch wrote
+     * to the console. A couple who had just made their website was shown an
+     * empty list and no reason for it.
+     *
+     * weddingWebsiteApi is the same client the form saves through, so the
+     * list and the save can no longer disagree about where the API lives.
+     */
     const fetchUserWebsites = async () => {
+        setLoading(true);
+        setLoadError("");
         try {
-            const response = await fetch('/api/wedding-websites', {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setWebsites(data);
-            }
+            const data = await weddingWebsiteApi.getMyWebsites(token);
+            setWebsites(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error('Error fetching websites:', error);
+            setLoadError("We could not load your wedding websites just now. Please refresh the page.");
         } finally {
             setLoading(false);
         }
@@ -35,23 +46,8 @@ const MyWeddingWebsites = () => {
     const handleDelete = async (id) => {
         if (window.confirm('Are you sure you want to delete this wedding website?')) {
             try {
-                const response = await fetch(`/api/wedding-websites/${id}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Authorization': `Bearer ${localStorage.getItem('token')}`
-                    }
-                });
-
-                if (response.ok) {
-                    setWebsites(websites.filter(website => website.id !== id));
-                } else {
-                    // alert('Failed to delete website');
-                    Swal.fire({
-                        icon:"error",
-                        text:"Failed to delete website",
-                        timer:1500
-                    })
-                }
+                await weddingWebsiteApi.deleteWebsite(id, token);
+                setWebsites(websites.filter(website => website.id !== id));
             } catch (error) {
                 console.error('Error deleting website:', error);
                 // alert('Error deleting website');
@@ -66,32 +62,15 @@ const MyWeddingWebsites = () => {
 
     const handlePublish = async (id) => {
         try {
-            const response = await fetch(`/api/wedding-websites/${id}/publish`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
-
-            if (response.ok) {
-                const result = await response.json();
-                setWebsites(websites.map(website =>
-                    website.id === id ? { ...website, isPublished: true, websiteUrl: result.websiteUrl } : website
-                ));
-                // alert('Website published successfully!');
-                Swal.fire({
-                    icon:"success",
-                    text:"Website published successfully!",
-                    timer:1500
-                })
-            } else {
-                // alert('Failed to publish website');
-                Swal.fire({
-                    icon:"error",
-                    text:"Failed to publish website",
-                    timer:1500
-                })
-            }
+            const result = await weddingWebsiteApi.publishWebsite(id, token);
+            setWebsites(websites.map(website =>
+                website.id === id ? { ...website, isPublished: true, websiteUrl: result.websiteUrl || website.websiteUrl } : website
+            ));
+            Swal.fire({
+                icon: "success",
+                text: "Website published successfully!",
+                timer: 1500
+            })
         } catch (error) {
             console.error('Error publishing website:', error);
             // alert('Error publishing website');
@@ -351,7 +330,19 @@ const MyWeddingWebsites = () => {
                     </button>
                 </div>
 
-                {websites.length === 0 ? (
+                {loadError ? (
+                    /* Not the same thing as having none. Telling a couple who
+                       has three websites that they have none is worse than
+                       telling them the list would not load. */
+                    <div className="empty-state">
+                        <FiHeart className="empty-icon" />
+                        <h3 className="empty-title">Could not load your websites</h3>
+                        <p className="empty-subtitle">{loadError}</p>
+                        <button className="create-btn" onClick={fetchUserWebsites}>
+                            Try again
+                        </button>
+                    </div>
+                ) : websites.length === 0 ? (
                     <div className="empty-state">
                         <FiHeart className="empty-icon" />
                         <h3 className="empty-title">No wedding websites yet</h3>
@@ -408,7 +399,7 @@ const MyWeddingWebsites = () => {
                                             <button
                                                 className="action-btn btn-success-action"
                                                 onClick={() => {
-                                                    navigator.clipboard.writeText(`${window.location.origin}/api/wedding/${website.websiteUrl}`);
+                                                    navigator.clipboard.writeText(weddingWebsiteApi.getPublicUrl(website.websiteUrl));
                                                     // alert('Website link copied to clipboard!');
                                                     Swal.fire({
                                                         text:"Website link copied to clipboard!",
