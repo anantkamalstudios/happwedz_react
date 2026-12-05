@@ -140,6 +140,7 @@ const Storefront = ({ setCompletion }) => {
   );
   const [formData, setFormData] = useState({ attributes: vendor || {} });
   const formDataRef = useRef(formData);
+  const hadSavedMediaRef = useRef(false);
   useEffect(() => {
     formDataRef.current = formData;
   }, [formData]);
@@ -350,6 +351,7 @@ const Storefront = ({ setCompletion }) => {
 
             if (actualData) {
               const attrs = actualData.attributes || {};
+              hadSavedMediaRef.current = gallery.length > 0;
               setFormData((prev) => ({
                 ...prev,
                 ...actualData,
@@ -359,6 +361,7 @@ const Storefront = ({ setCompletion }) => {
                 vendor_subcategory_ids: buildSubcategoryIds(actualData, prev),
                 id: actualData.id ?? prev.id,
                 status: normalizeServiceStatus(actualData.status),
+                statusExplicit: false,
                 availabilityActive: attrs.availability_active !== false,
                 deals: attrs.deals || [],
                 contact: attrs.contact
@@ -710,7 +713,9 @@ const Storefront = ({ setCompletion }) => {
               base?.vendor_subcategory_id || vendor?.vendor_subcategory_id,
             ].filter(Boolean),
         vendor_type_id: base?.vendor_type_id || vendor?.vendor_type_id,
-        status: normalizeServiceStatus(base?.status) || "hide",
+        status:
+          normalizeServiceStatus(base?.status) ||
+          (access.verificationStatus === "approved" ? "publish" : "hide"),
         contact: {
           ...(base?.contact || {}),
           contactName:
@@ -739,7 +744,7 @@ const Storefront = ({ setCompletion }) => {
         },
       };
     },
-    [vendor]
+    [vendor, access.verificationStatus]
   );
 
   const getMissingRequiredStorefrontFields = (data) => {
@@ -1214,9 +1219,6 @@ const Storefront = ({ setCompletion }) => {
     if (subcategoryIds.length) {
       fd.append("vendor_subcategory_id", subcategoryIds.join(","));
     }
-    const normalizedStatus =
-      normalizeServiceStatus(data.status) || "hide";
-    fd.append("status", normalizedStatus);
 
     const attrs = buildAttributes(data);
     // Ensure attributes do not accidentally include a media key
@@ -1229,6 +1231,24 @@ const Storefront = ({ setCompletion }) => {
     const safeMedia = Array.isArray(mediaArray)
       ? mediaArray.filter((u) => typeof u === "string" && u.trim())
       : [];
+
+    const hasImages =
+      safeMedia.length > 0 ||
+      (Array.isArray(photoDrafts) &&
+        photoDrafts.some((p) => p && p.file instanceof File));
+    const isVerified = access.verificationStatus === "approved";
+    const normalizedStatus =
+      isVerified &&
+      hasImages &&
+      !data.statusExplicit &&
+      (!data.id || !hadSavedMediaRef.current)
+        ? "publish"
+        : normalizeServiceStatus(data.status) ||
+          (isVerified ? "publish" : "hide");
+    fd.append("status", normalizedStatus);
+    if (data.statusExplicit) {
+      fd.append("status_explicit", "true");
+    }
 
     fd.append("attributes", JSON.stringify(attrs));
 

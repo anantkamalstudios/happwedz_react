@@ -93,7 +93,7 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
           // subtitle: prev.attributes?.subtitle || "",
           about_us: prev.attributes?.about_us || "",
         },
-        status: normalizeUiStatus(prev.status || vendor.status),
+        ...(prev.status ? { status: normalizeUiStatus(prev.status) } : {}),
       }));
     }
   }, [vendor, setFormData]);
@@ -147,7 +147,11 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
   // Update root-level fields (like status)
   const handleRootChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === "status" ? { statusExplicit: true } : {}),
+    }));
   };
 
   return (
