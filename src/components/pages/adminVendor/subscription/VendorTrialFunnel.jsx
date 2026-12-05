@@ -9,6 +9,7 @@ const VendorTrialFunnel = () => {
   const vendor = useSelector((state) => state.vendorAuth?.vendor);
   const subscription = access.subscription;
   const [showWelcome, setShowWelcome] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!subscription?.isTrial || !subscription.trialEndsAt || !vendor?.id) return;
@@ -16,9 +17,29 @@ const VendorTrialFunnel = () => {
     if (!window.localStorage.getItem(key)) setShowWelcome(true);
   }, [subscription?.isTrial, subscription?.trialEndsAt, vendor?.id]);
 
+  useEffect(() => {
+    if (!subscription?.isTrial || !subscription?.trialEndsAt) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [subscription?.isTrial, subscription?.trialEndsAt]);
+
   if (!subscription?.isTrial) return null;
 
-  const daysLeft = Number(subscription.trialDaysLeft ?? 0);
+  const endsAt = new Date(subscription.trialEndsAt).getTime();
+  const startsAt = new Date(subscription.startsAt || endsAt - 7 * 86400000).getTime();
+  const remainingMs = Math.max(0, endsAt - now);
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const remainingDays = Math.floor(totalSeconds / 86400);
+  const remainingHours = Math.floor((totalSeconds % 86400) / 3600);
+  const remainingMinutes = Math.floor((totalSeconds % 3600) / 60);
+  const daysLeft = Math.max(0, Math.ceil(remainingMs / 86400000));
+  const progress = Math.min(100, Math.max(0, ((now - startsAt) / Math.max(1, endsAt - startsAt)) * 100));
+  const expiryLabel = new Date(endsAt).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const clock = `${remainingDays}d ${String(remainingHours).padStart(2, "0")}h ${String(remainingMinutes).padStart(2, "0")}m`;
   const closeWelcome = () => {
     const key = `happywedz:onboarding-trial-welcome:${vendor?.id}:${subscription.trialEndsAt}`;
     window.localStorage.setItem(key, "seen");
@@ -30,10 +51,11 @@ const VendorTrialFunnel = () => {
       <div className={`hw-trial-banner ${daysLeft <= 4 ? "hw-trial-banner--urgent" : ""}`}>
         <FiClock aria-hidden="true" />
         <div>
-          <strong>
-            {daysLeft} day{daysLeft === 1 ? "" : "s"} left in your free trial
-          </strong>
-          <span>No card or payment is required during your trial.</span>
+          <strong>7-day free trial <em>· {daysLeft} day{daysLeft === 1 ? "" : "s"} remaining</em></strong>
+          <span>Live countdown: {clock} · Ends {expiryLabel}</span>
+          <div className="hw-trial-banner__progress" aria-label={`${Math.round(progress)}% of trial used`}>
+            <span style={{ width: `${progress}%` }} />
+          </div>
         </div>
         <Link className="hw-trial-banner__cta" to="/vendor-dashboard/upgrade/vendor-plan">
           Continue with a plan
@@ -61,7 +83,8 @@ const VendorTrialFunnel = () => {
             </p>
             <div className="hw-trial-modal__points">
               <span><FiCheckCircle /> Your trial is active now</span>
-              <span><FiCheckCircle /> {daysLeft} days remaining</span>
+              <span><FiCheckCircle /> {clock} remaining</span>
+              <span><FiCheckCircle /> Trial ends {expiryLabel}</span>
               <span><FiCheckCircle /> Choose a plan only when you are ready</span>
             </div>
             <div className="hw-trial-modal__actions">
