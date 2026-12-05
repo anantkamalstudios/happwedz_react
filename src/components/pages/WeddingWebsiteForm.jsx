@@ -356,6 +356,19 @@ const WeddingWebsiteForm = () => {
       if (file) formData.append("gallery", file); // backend: gallery
     });
 
+    // Where each uploaded photo belongs: [2] means "the file I just sent is
+    // for the third story". Sent only when there are files, so a save with
+    // no new photos looks exactly as it did before.
+    [
+      ["loveStoryImageIndexes", data.loveStoryImageIndexes],
+      ["weddingPartyImageIndexes", data.weddingPartyImageIndexes],
+      ["whenWhereImageIndexes", data.whenWhereImageIndexes],
+    ].forEach(([field, positions]) => {
+      if (positions && positions.length) {
+        formData.append(field, JSON.stringify(positions));
+      }
+    });
+
     return formData;
   };
 
@@ -397,23 +410,33 @@ const WeddingWebsiteForm = () => {
       };
 
       // Build arrays so items with new files come first to align index-based backends
-      const reorderWithFilesFirst = (items, makeJson, getFile) => {
-        const enriched = items.map((it) => ({
-          json: makeJson(it),
-          file: getFile(it),
-        }));
-        const withFile = enriched.filter((e) => !!e.file);
-        const withoutFile = enriched.filter((e) => !e.file);
-        return {
-          json: [
-            ...withFile.map((e) => e.json),
-            ...withoutFile.map((e) => e.json),
-          ],
-          files: withFile.map((e) => e.file),
-        };
+      // Each section goes up as a list of items plus a separate list of
+      // files, and the two have to be matched back together at the other end.
+      //
+      // This used to sort the items so the ones with a new photo came first,
+      // because the only thing the server could do was pair file 1 with item
+      // 1. It worked, and it quietly rewrote the couple's timeline: pick a
+      // photo for "We got engaged" and that moment jumped above "We met".
+      //
+      // The server now takes the positions outright, so the order the couple
+      // typed is the order that is saved, and a photo lands on the moment it
+      // was chosen for.
+      const buildWithImageIndexes = (items, makeJson, getFile) => {
+        const json = [];
+        const files = [];
+        const indexes = [];
+        items.forEach((it, i) => {
+          json.push(makeJson(it));
+          const file = getFile(it);
+          if (file) {
+            files.push(file);
+            indexes.push(i);
+          }
+        });
+        return { json, files, indexes };
       };
 
-      const loveStoryBuilt = reorderWithFilesFirst(
+      const loveStoryBuilt = buildWithImageIndexes(
         formData.loveStory,
         (s) => {
           const hasDate = s.date || "";
@@ -431,7 +454,7 @@ const WeddingWebsiteForm = () => {
         (s) => s.image
       );
 
-      const weddingPartyBuilt = reorderWithFilesFirst(
+      const weddingPartyBuilt = buildWithImageIndexes(
         formData.weddingParty,
         (m) => ({
           name: m.name || m.title || "",
@@ -447,7 +470,7 @@ const WeddingWebsiteForm = () => {
         (m) => m.image
       );
 
-      const whenWhereBuilt = reorderWithFilesFirst(
+      const whenWhereBuilt = buildWithImageIndexes(
         formData.whenWhere,
         (w) => {
           let dateOnly = w.date || "";
@@ -497,6 +520,10 @@ const WeddingWebsiteForm = () => {
         loveStoryImages: loveStoryBuilt.files,
         weddingPartyImages: weddingPartyBuilt.files,
         whenWhereImages: whenWhereBuilt.files,
+        // Which item each of those files was chosen for.
+        loveStoryImageIndexes: loveStoryBuilt.indexes,
+        weddingPartyImageIndexes: weddingPartyBuilt.indexes,
+        whenWhereImageIndexes: whenWhereBuilt.indexes,
                 galleryImages: formData.gallery.filter((g) => !g.file && g.preview).map((g) => g.preview),
         galleryFiles: formData.gallery.map((g) => g.file).filter(Boolean),
       });
