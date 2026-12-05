@@ -331,8 +331,12 @@ const BulkImportModal = ({
           status: g.status || "Pending",
         };
       });
-      // 1. Try batch bulk endpoint first
+      // The whole list in one request. This endpoint used to be missing, so
+      // every import fell into the catch below and sent one request per
+      // guest - 201 of them for a 200-name list. It worked, slowly, which is
+      // why nobody reported it.
       let successCount = 0;
+      let skippedCount = 0;
       try {
         const bulkRes = await axiosInstance.post(
           "/guestlist/bulk",
@@ -344,10 +348,19 @@ const BulkImportModal = ({
 
         if (bulkRes.data?.success) {
           successCount = bulkRes.data.count || payloadGuests.length;
+          skippedCount = bulkRes.data.skipped || 0;
         }
       } catch (bulkErr) {
-        console.warn("Bulk endpoint failed, falling back to iterative addition...", bulkErr);
-        // Fallback: batch individual calls
+        // A 4xx is the server's considered answer - the list was empty, or
+        // too long, or no row had a name. Retrying the same rows one at a
+        // time would fail the same way, 200 times over, and then report
+        // "Import Failed" anyway. Only retry when the request itself did not
+        // get through: no response at all, or the server broke.
+        const status = bulkErr.response?.status;
+        const worthRetrying = !status || status >= 500;
+        if (!worthRetrying) throw bulkErr;
+
+        console.warn("Bulk import did not get through, adding guests one by one...", bulkErr);
         const results = await Promise.allSettled(
           payloadGuests.map((guestPayload) =>
             axiosInstance.post("/guestlist", {
@@ -366,7 +379,12 @@ const BulkImportModal = ({
         Swal.fire({
           icon: "success",
           title: "Import Successful!",
-          text: `Successfully imported ${successCount} guest${successCount > 1 ? "s" : ""} to your wedding guest list.`,
+          // Say what was left out. Importing 198 of 200 and reporting only
+          // the 198 leaves the couple to notice the two missing names at the
+          // wedding.
+          text:
+            `Successfully imported ${successCount} guest${successCount > 1 ? "s" : ""} to your wedding guest list.` +
+            (skippedCount > 0 ? ` ${skippedCount} row${skippedCount > 1 ? "s were" : " was"} skipped - no name.` : ""),
           confirmButtonColor: "#ed1173",
         });
 
