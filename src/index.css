@@ -215,3 +215,17 @@ html, body {
     padding-right: 12px;
   }
 }
+
+/* SweetAlert2 above every overlay in the app.
+   Its container defaults to z-index 1060, which is below several of our own
+   dialogs - the guest list's Bulk Import overlay alone sits at 99999. So an
+   alert fired from inside one of those opened *behind* it: the "more than
+   2000 guests" refusal, and every other failure message, was invisible until
+   you closed the dialog, which made a refused import look like nothing had
+   happened at all.
+
+   Swal is the thing that interrupts, so it belongs on top of whatever it was
+   fired from. The highest z-index anywhere else in the app is 99999. */
+.swal2-container {
+  z-index: 100000 !important;
+}
