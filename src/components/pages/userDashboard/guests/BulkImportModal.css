@@ -466,3 +466,16 @@
     justify-content: center;
   }
 }
+
+/* "2 rows skipped - they have no name", next to the ready count. Amber: the
+   import is still fine, something was just left out of it. */
+.hw-bulk-dropped-note {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}

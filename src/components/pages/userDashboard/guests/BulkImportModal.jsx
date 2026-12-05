@@ -31,6 +31,12 @@ const BulkImportModal = ({
   const [selectedGlobalGroup, setSelectedGlobalGroup] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  // Rows the file had that this screen could not use. Counted rather than
+  // dropped in silence: a sheet a relative typed has blank lines and subtotal
+  // rows in it, and a couple who sees "48 guests ready" from a 50-row file
+  // deserves to know about the other two before they import, not at the
+  // wedding.
+  const [droppedRows, setDroppedRows] = useState(0);
   const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
@@ -43,9 +49,54 @@ const BulkImportModal = ({
       .replace(/[^a-z0-9]/g, "");
   };
 
+  // Names any column holding the guest's name might be given. The same list
+  // the row reader below uses, kept here because finding the header row means
+  // asking "is there a name column in this row" before any row is read.
+  const NAME_KEYS = ["name", "guestname", "fullname", "firstname", "guest", "attendee"];
+
+  /**
+   * Turn a worksheet into row objects, starting at the row that holds the
+   * headers.
+   *
+   * sheet_to_json assumes the headers are row 1. A guest list rarely opens
+   * that way - it starts with "Our Wedding Guest List" and a blank line, and
+   * every column then came through named __EMPTY, so the file was rejected
+   * with "could not detect any guest names" on a sheet that plainly had them.
+   *
+   * Looks for the first row in the first ten that names a column we know, and
+   * reads from there. Anything above it is a title and is ignored.
+   */
+  const rowsFromSheet = (worksheet) => {
+    const grid = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+    if (!grid.length) return [];
+
+    const limit = Math.min(grid.length, 10);
+    let headerAt = -1;
+    for (let r = 0; r < limit; r++) {
+      const cells = (grid[r] || []).map((c) => normalizeKey(c));
+      if (cells.some((c) => NAME_KEYS.includes(c))) {
+        headerAt = r;
+        break;
+      }
+    }
+    // No column we recognise. Fall back to row 1 so the error the caller
+    // shows is still about the headers, not about an empty file.
+    if (headerAt === -1) headerAt = 0;
+
+    const headers = (grid[headerAt] || []).map((c) => String(c ?? "").trim());
+    return grid.slice(headerAt + 1).map((row) => {
+      const obj = {};
+      headers.forEach((h, i) => {
+        if (h) obj[h] = row?.[i] ?? "";
+      });
+      return obj;
+    });
+  };
+
   // Convert raw row objects into normalized guest objects
   const processRawData = (rows) => {
     setErrorMsg("");
+    setDroppedRows(0);
     if (!Array.isArray(rows) || rows.length === 0) {
       setErrorMsg("No data found in the selected file or text.");
       setParsedGuests([]);
@@ -53,6 +104,7 @@ const BulkImportModal = ({
     }
 
     const processed = [];
+    let dropped = 0;
 
     rows.forEach((row, index) => {
       // Find matching keys
@@ -70,8 +122,11 @@ const BulkImportModal = ({
         return "";
       };
 
-      const name = getVal(["name", "guestname", "fullname", "firstname", "guest", "attendee"]);
-      if (!name) return; // Skip empty rows
+      const name = getVal(NAME_KEYS);
+      if (!name) {
+        dropped += 1;
+        return;
+      }
 
       const email = getVal(["email", "emailaddress", "mail", "gmail", "e-mail"]);
       const phone_number = getVal(["phone", "phonenumber", "mobile", "mobilenumber", "contact", "cell"]);
@@ -144,6 +199,7 @@ const BulkImportModal = ({
       setParsedGuests([]);
     } else {
       setParsedGuests(processed);
+      setDroppedRows(dropped);
     }
   };
 
@@ -160,8 +216,7 @@ const BulkImportModal = ({
         const workbook = XLSX.read(data, { type: "array" });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
-        const json = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-        processRawData(json);
+        processRawData(rowsFromSheet(worksheet));
       } catch (err) {
         console.error("Error reading file:", err);
         setErrorMsg("Failed to read file. Please ensure it is a valid .xlsx, .xls, or .csv file.");
@@ -190,8 +245,7 @@ const BulkImportModal = ({
       const workbook = XLSX.read(rawPastedText, { type: "string" });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const json = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-      processRawData(json);
+      processRawData(rowsFromSheet(worksheet));
     } catch (err) {
       console.error("Error parsing text:", err);
       // Fallback simple line-by-line split
@@ -412,6 +466,7 @@ const BulkImportModal = ({
 
   const handleClose = () => {
     setParsedGuests([]);
+    setDroppedRows(0);
     setFileName("");
     setRawPastedText("");
     setErrorMsg("");
@@ -551,6 +606,12 @@ const BulkImportModal = ({
                   <span className="hw-bulk-count-badge">
                     {parsedGuests.length} Guests Ready
                   </span>
+                  {droppedRows > 0 && (
+                    <span className="hw-bulk-dropped-note">
+                      {droppedRows} row{droppedRows === 1 ? "" : "s"} skipped
+                      {droppedRows === 1 ? " - it has" : " - they have"} no name
+                    </span>
+                  )}
                 </div>
 
                 {availableGroups.length > 0 && (
