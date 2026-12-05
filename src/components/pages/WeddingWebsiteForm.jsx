@@ -15,6 +15,7 @@ import { useSelector } from "react-redux";
 import { weddingWebsiteApi } from "../../services/api/weddingWebsiteApi";
 import Swal from "sweetalert2";
 import NoIndex from "../common/NoIndex";
+import "./WeddingWebsiteForm.css";
 
 
 const WeddingWebsiteForm = () => {
@@ -372,8 +373,44 @@ const WeddingWebsiteForm = () => {
     return formData;
   };
 
+  // Wedding date, bride's name and groom's name carry `required`. On a page
+  // this long the browser's own "please fill out this field" bubble opens on
+  // an input that is several screens away, so pressing the button looks like
+  // it did nothing at all. Name what is missing and go to it.
+  const missingRequired = () => {
+    const missing = [];
+    if (!formData.weddingDate) missing.push("your wedding date");
+    if (!formData.bride.name?.trim()) missing.push("the bride's name");
+    if (!formData.groom.name?.trim()) missing.push("the groom's name");
+    return missing;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const missing = missingRequired();
+    if (missing.length) {
+      Swal.fire({
+        icon: "info",
+        title: "Nearly there",
+        text:
+          missing.length === 1
+            ? `Please add ${missing[0]} before creating the website.`
+            : `Please add ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} before creating the website.`,
+        confirmButtonText: "OK",
+        confirmButtonColor: "#C31162",
+      });
+      // Put them in front of the first empty one.
+      const firstEmpty = document.querySelector(
+        "form input:invalid, form select:invalid, form textarea:invalid"
+      );
+      if (firstEmpty) {
+        firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
+        firstEmpty.focus({ preventScroll: true });
+      }
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -3052,6 +3089,31 @@ const WeddingWebsiteForm = () => {
                       Create Wedding Website
                     </>
                   )}
+                </button>
+              </div>
+
+              {/* The button above sits at the end of a very long page, so
+                  until you have scrolled past the gallery there is no save
+                  button anywhere in sight - which reads as there not being
+                  one. This bar keeps it to hand the whole way down. */}
+              <div className="ww-save-bar">
+                <span className="ww-save-bar__hint">
+                  {missingRequired().length
+                    ? `Still needed: ${missingRequired().join(", ")}`
+                    : existingId
+                    ? "Your changes are not saved yet"
+                    : "Ready when you are"}
+                </span>
+                <button
+                  type="submit"
+                  className="ww-save-bar__button"
+                  disabled={loading}
+                >
+                  {loading
+                    ? "Saving..."
+                    : existingId
+                    ? "Save changes"
+                    : "Create wedding website"}
                 </button>
               </div>
             </form>

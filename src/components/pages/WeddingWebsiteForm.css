@@ -1,0 +1,63 @@
+/* A save button that stays on screen.
+   The form's own "Create Wedding Website" button is at the very bottom of a
+   page with eight sections above it, so until you have scrolled past the
+   gallery there is no save button in sight - which reads as there not being
+   one. This bar sits on the bottom edge of the window the whole way down. */
+.ww-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding: 14px 20px;
+  background: #ffffff;
+  border-top: 1px solid #f1d6e4;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* What is still missing, so the button's refusal is never a surprise. */
+.ww-save-bar__hint {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.ww-save-bar__button {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 32px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ff6b9d 0%, #c2185b 50%, #9c27b0 100%);
+  box-shadow: 0 6px 18px rgba(255, 107, 157, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ww-save-bar__button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(255, 107, 157, 0.45);
+}
+
+.ww-save-bar__button:disabled {
+  background: #cccccc;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (max-width: 575.98px) {
+  .ww-save-bar {
+    justify-content: center;
+    text-align: center;
+  }
+  .ww-save-bar__button {
+    width: 100%;
+  }
+}
