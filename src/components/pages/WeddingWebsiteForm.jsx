@@ -10,10 +10,12 @@ import {
   FiMapPin,
   FiPlus,
   FiCamera,
+  FiArrowLeft,
 } from "react-icons/fi";
 import { useSelector } from "react-redux";
 import { weddingWebsiteApi } from "../../services/api/weddingWebsiteApi";
 import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 import NoIndex from "../common/NoIndex";
 import "./WeddingWebsiteForm.css";
 
@@ -51,6 +53,17 @@ const WeddingWebsiteForm = () => {
   // so "Save as draft" can warn before taking a live website down.
   const [isPublished, setIsPublished] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
+  const existingIdRef = useRef(existingId);
+  existingIdRef.current = existingId;
+  const isPublishedRef = useRef(isPublished);
+  isPublishedRef.current = isPublished;
+  const hasUnsavedChangesRef = useRef(hasUnsavedChanges);
+  hasUnsavedChangesRef.current = hasUnsavedChanges;
+  const guardPushedRef = useRef(false);
+  const leavingRef = useRef(false);
 
   const setFormData = (updater) => {
     setHasUnsavedChanges(true);
@@ -330,7 +343,9 @@ const WeddingWebsiteForm = () => {
     if (data.draft) formData.append("draft", "true");
     formData.append("userId", data.userId);
     formData.append("templateId", data.templateId);
-    formData.append("weddingDate", data.weddingDate);
+    // Omit empty weddingDate so saving an incomplete draft does not send "" to
+    // the DATEONLY column on update.
+    if (data.weddingDate) formData.append("weddingDate", data.weddingDate);
 
     // JSON data
     formData.append("brideData", JSON.stringify(data.brideData || {}));
@@ -398,8 +413,155 @@ const WeddingWebsiteForm = () => {
     return missing;
   };
 
+  const buildSubmissionPayload = (draft = false) => {
+    const current = formDataRef.current;
+    const bridePreview =
+      typeof current.bride.preview === "string" ? current.bride.preview : "";
+    const groomPreview =
+      typeof current.groom.preview === "string" ? current.groom.preview : "";
+
+    const brideDataJson = {
+      name: current.bride.name,
+      title: current.bride.name, // support backend expecting `title`
+      description: current.bride.description,
+      ...(current.bride.image
+        ? {}
+        : bridePreview
+        ? { image: bridePreview, image_url: bridePreview }
+        : {}),
+    };
+
+    const groomDataJson = {
+      name: current.groom.name,
+      title: current.groom.name, // support backend expecting `title`
+      description: current.groom.description,
+      ...(current.groom.image
+        ? {}
+        : groomPreview
+        ? { image: groomPreview, image_url: groomPreview }
+        : {}),
+    };
+
+    // Build arrays so items with new files come first to align index-based backends
+    // Each section goes up as a list of items plus a separate list of
+    // files, and the two have to be matched back together at the other end.
+    //
+    // This used to sort the items so the ones with a new photo came first,
+    // because the only thing the server could do was pair file 1 with item
+    // 1. It worked, and it quietly rewrote the couple's timeline: pick a
+    // photo for "We got engaged" and that moment jumped above "We met".
+    //
+    // The server now takes the positions outright, so the order the couple
+    // typed is the order that is saved, and a photo lands on the moment it
+    // was chosen for.
+    const buildWithImageIndexes = (items, makeJson, getFile) => {
+      const json = [];
+      const files = [];
+      const indexes = [];
+      items.forEach((it, i) => {
+        json.push(makeJson(it));
+        const file = getFile(it);
+        if (file) {
+          files.push(file);
+          indexes.push(i);
+        }
+      });
+      return { json, files, indexes };
+    };
+
+    const loveStoryBuilt = buildWithImageIndexes(
+      current.loveStory,
+      (s) => ({
+        title: s.title,
+        description: s.description,
+        date: s.date || "",
+        ...(s.image
+          ? {}
+          : typeof s.preview === "string" && s.preview
+          ? { image_url: s.preview }
+          : {}),
+      }),
+      (s) => s.image
+    );
+
+    const weddingPartyBuilt = buildWithImageIndexes(
+      current.weddingParty,
+      (m) => ({
+        name: m.name || m.title || "",
+        title: m.name || m.title || "",
+        relation: m.relation || m.role || "",
+        role: m.relation || m.role || "",
+        ...(m.image
+          ? {}
+          : typeof m.preview === "string" && m.preview
+          ? { image_url: m.preview }
+          : {}),
+      }),
+      (m) => m.image
+    );
+
+    const whenWhereBuilt = buildWithImageIndexes(
+      current.whenWhere,
+      (w) => {
+        let dateOnly = w.date || "";
+        let timeOnly = "";
+        if (dateOnly && dateOnly.includes("T")) {
+          const [d, t] = dateOnly.split("T");
+          dateOnly = d;
+          timeOnly = t?.slice(0, 5) || "";
+        }
+        return {
+          title: w.title,
+          location: w.location,
+          // whenWhere is JSONB and the API spreads each item through
+          // unchanged, so this needed no migration and no backend change.
+          dressCode: w.dressCode || "",
+          description: w.description,
+          date: dateOnly,
+          time: w.time || timeOnly || "",
+          ...(w.image
+            ? {}
+            : typeof w.preview === "string" && w.preview
+            ? { image_url: w.preview }
+            : {}),
+        };
+      },
+      (w) => w.image
+    );
+
+    return buildFormData({
+      draft,
+      userId: user?.id,
+      templateId: templateId || "royal",
+      weddingDate: current.weddingDate,
+      brideData: brideDataJson,
+      groomData: groomDataJson,
+      loveStory: loveStoryBuilt.json,
+      weddingParty: weddingPartyBuilt.json,
+      whenWhere: whenWhereBuilt.json,
+      // Preserve existing slider URLs and append only new files
+      sliderImages: current.sliderImages
+        .filter((i) => !i.file && i.preview)
+        .map((i) => i.preview),
+      sliderFiles: current.sliderImages.map((i) => i.file).filter(Boolean),
+      brideImage: current.bride.image,
+      groomImage: current.groom.image,
+      loveStoryImages: loveStoryBuilt.files,
+      weddingPartyImages: weddingPartyBuilt.files,
+      whenWhereImages: whenWhereBuilt.files,
+      // Which item each of those files was chosen for.
+      loveStoryImageIndexes: loveStoryBuilt.indexes,
+      weddingPartyImageIndexes: weddingPartyBuilt.indexes,
+      whenWhereImageIndexes: whenWhereBuilt.indexes,
+      galleryImages: current.gallery
+        .filter((g) => !g.file && g.preview)
+        .map((g) => g.preview),
+      galleryFiles: current.gallery.map((g) => g.file).filter(Boolean),
+    });
+  };
+
   const handleSubmit = async (e, { draft = false } = {}) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
 
     // Saving a live website as a draft takes it off the internet. A guest who
     // already has the link gets a "not found" page, and nothing on this
@@ -417,192 +579,44 @@ const WeddingWebsiteForm = () => {
       if (!confirmed.isConfirmed) return;
     }
 
-    const missing = missingRequired();
-    if (missing.length) {
-      // Put them in front of the first empty one immediately and keep focus
-      // there after the alert closes instead of returning focus to the save bar.
-      const firstEmpty = formRef.current?.querySelector(
-        "input:invalid, select:invalid, textarea:invalid"
-      );
-      if (firstEmpty) {
-        firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      const actionPhrase = existingId
-        ? "before saving your changes."
-        : "before creating the website.";
-      Swal.fire({
-        icon: "info",
-        title: "Nearly there",
-        text:
-          missing.length === 1
-            ? `Please add ${missing[0]} ${actionPhrase}`
-            : `Please add ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} ${actionPhrase}`,
-        confirmButtonText: "OK",
-        confirmButtonColor: "#C31162",
-        returnFocus: false,
-      }).then(() => {
+    if (!draft) {
+      const missing = missingRequired();
+      if (missing.length) {
+        // Put them in front of the first empty one immediately and keep focus
+        // there after the alert closes instead of returning focus to the save bar.
+        const firstEmpty = formRef.current?.querySelector(
+          "input:invalid, select:invalid, textarea:invalid"
+        );
         if (firstEmpty) {
           firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
-          firstEmpty.focus({ preventScroll: true });
         }
-      });
-      return;
+        const actionPhrase = existingId
+          ? "before saving your changes."
+          : "before creating the website.";
+        Swal.fire({
+          icon: "info",
+          title: "Nearly there",
+          text:
+            missing.length === 1
+              ? `Please add ${missing[0]} ${actionPhrase}`
+              : `Please add ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} ${actionPhrase}`,
+          confirmButtonText: "OK",
+          confirmButtonColor: "#C31162",
+          returnFocus: false,
+        }).then(() => {
+          if (firstEmpty) {
+            firstEmpty.scrollIntoView({ behavior: "smooth", block: "center" });
+            firstEmpty.focus({ preventScroll: true });
+          }
+        });
+        return;
+      }
     }
 
     setLoading(true);
 
     try {
-      // Prepare JSON parts, including existing image URLs if no new file
-      const bridePreview =
-        typeof formData.bride.preview === "string"
-          ? formData.bride.preview
-          : "";
-      const groomPreview =
-        typeof formData.groom.preview === "string"
-          ? formData.groom.preview
-          : "";
-
-      const brideDataJson = {
-        name: formData.bride.name,
-        title: formData.bride.name, // support backend expecting `title`
-        description: formData.bride.description,
-        ...(formData.bride.image
-          ? {}
-          : bridePreview
-          ? { image: bridePreview, image_url: bridePreview }
-          : {}),
-      };
-
-      const groomDataJson = {
-        name: formData.groom.name,
-        title: formData.groom.name, // support backend expecting `title`
-        description: formData.groom.description,
-        ...(formData.groom.image
-          ? {}
-          : groomPreview
-          ? { image: groomPreview, image_url: groomPreview }
-          : {}),
-      };
-
-      // Build arrays so items with new files come first to align index-based backends
-      // Each section goes up as a list of items plus a separate list of
-      // files, and the two have to be matched back together at the other end.
-      //
-      // This used to sort the items so the ones with a new photo came first,
-      // because the only thing the server could do was pair file 1 with item
-      // 1. It worked, and it quietly rewrote the couple's timeline: pick a
-      // photo for "We got engaged" and that moment jumped above "We met".
-      //
-      // The server now takes the positions outright, so the order the couple
-      // typed is the order that is saved, and a photo lands on the moment it
-      // was chosen for.
-      const buildWithImageIndexes = (items, makeJson, getFile) => {
-        const json = [];
-        const files = [];
-        const indexes = [];
-        items.forEach((it, i) => {
-          json.push(makeJson(it));
-          const file = getFile(it);
-          if (file) {
-            files.push(file);
-            indexes.push(i);
-          }
-        });
-        return { json, files, indexes };
-      };
-
-      const loveStoryBuilt = buildWithImageIndexes(
-        formData.loveStory,
-        (s) => {
-          const hasDate = s.date || "";
-          return {
-            title: s.title,
-            description: s.description,
-            date: hasDate,
-            ...(s.image
-              ? {}
-              : typeof s.preview === "string" && s.preview
-              ? { image_url: s.preview }
-              : {}),
-          };
-        },
-        (s) => s.image
-      );
-
-      const weddingPartyBuilt = buildWithImageIndexes(
-        formData.weddingParty,
-        (m) => ({
-          name: m.name || m.title || "",
-          title: m.name || m.title || "",
-          relation: m.relation || m.role || "",
-          role: m.relation || m.role || "",
-          ...(m.image
-            ? {}
-            : typeof m.preview === "string" && m.preview
-            ? { image_url: m.preview }
-            : {}),
-        }),
-        (m) => m.image
-      );
-
-      const whenWhereBuilt = buildWithImageIndexes(
-        formData.whenWhere,
-        (w) => {
-          let dateOnly = w.date || "";
-          let timeOnly = "";
-          if (dateOnly && dateOnly.includes("T")) {
-            const [d, t] = dateOnly.split("T");
-            dateOnly = d;
-            timeOnly = t?.slice(0, 5) || "";
-          }
-          return {
-            title: w.title,
-            location: w.location,
-            // whenWhere is JSONB and the API spreads each item through
-            // unchanged, so this needed no migration and no backend change.
-            dressCode: w.dressCode || "",
-            description: w.description,
-            date: dateOnly,
-            time: w.time || timeOnly || "",
-            ...(w.image
-              ? {}
-              : typeof w.preview === "string" && w.preview
-              ? { image_url: w.preview }
-              : {}),
-          };
-        },
-        (w) => w.image
-      );
-
-      // Build FormData from form inputs
-      const formPayload = buildFormData({
-        draft,
-        userId: user?.id,
-        templateId: templateId || "royal",
-        weddingDate: formData.weddingDate,
-        brideData: brideDataJson,
-        groomData: groomDataJson,
-        loveStory: loveStoryBuilt.json,
-        weddingParty: weddingPartyBuilt.json,
-        whenWhere: whenWhereBuilt.json,
-        // Preserve existing slider URLs and append only new files
-        sliderImages: formData.sliderImages
-          //  .filter((i) => typeof i.preview === "string" && i.preview)
-          .filter((i) => !i.file && i.preview)
-          .map((i) => i.preview),
-        sliderFiles: formData.sliderImages.map((i) => i.file).filter(Boolean),
-        brideImage: formData.bride.image,
-        groomImage: formData.groom.image,
-        loveStoryImages: loveStoryBuilt.files,
-        weddingPartyImages: weddingPartyBuilt.files,
-        whenWhereImages: whenWhereBuilt.files,
-        // Which item each of those files was chosen for.
-        loveStoryImageIndexes: loveStoryBuilt.indexes,
-        weddingPartyImageIndexes: weddingPartyBuilt.indexes,
-        whenWhereImageIndexes: whenWhereBuilt.indexes,
-                galleryImages: formData.gallery.filter((g) => !g.file && g.preview).map((g) => g.preview),
-        galleryFiles: formData.gallery.map((g) => g.file).filter(Boolean),
-      });
+      const formPayload = buildSubmissionPayload(draft);
 
       let result;
       if (existingId) {
@@ -611,8 +625,9 @@ const WeddingWebsiteForm = () => {
           formPayload,
           userToken
         );
-        // alert("Wedding website updated successfully!");
-        setIsPublished(!draft);
+        setIsPublished(
+          draft ? false : result?.website?.isPublished ?? isPublished
+        );
         setHasUnsavedChanges(false);
         Swal.fire({
           icon: "success",
@@ -624,7 +639,7 @@ const WeddingWebsiteForm = () => {
         });
       } else {
         result = await weddingWebsiteApi.createWebsite(formPayload, userToken);
-        // alert("Wedding website created successfully!");
+        if (result?.id) setExistingId(result.id);
         setIsPublished(!draft);
         setHasUnsavedChanges(false);
         Swal.fire({
@@ -637,6 +652,7 @@ const WeddingWebsiteForm = () => {
         });
       }
 
+      leavingRef.current = true;
       if (result?.id) {
         navigate(`/wedding-website/${result.id}`);
       } else if (existingId) {
@@ -646,7 +662,6 @@ const WeddingWebsiteForm = () => {
       }
     } catch (err) {
       console.error("Error saving wedding website:", err);
-      //   alert(`Failed to save wedding website: ${err.message}`);
       Swal.fire({
         icon: "error",
         text: `Failed to save wedding website: ${err.message}`,
@@ -657,6 +672,163 @@ const WeddingWebsiteForm = () => {
       setLoading(false);
     }
   };
+
+  const navigateAway = (fromPopstate = false) => {
+    leavingRef.current = true;
+    const stepsBack = !fromPopstate && guardPushedRef.current ? 2 : 1;
+    guardPushedRef.current = false;
+    if (window.history.length > stepsBack) {
+      navigate(-stepsBack);
+    } else {
+      navigate("/user-dashboard/my-wedding");
+    }
+  };
+
+  const handleBack = async ({ fromPopstate = false } = {}) => {
+    if (fromPopstate) {
+      guardPushedRef.current = false;
+    }
+
+    if (!hasUnsavedChangesRef.current) {
+      navigateAway(fromPopstate);
+      return;
+    }
+
+    const currentExistingId = existingIdRef.current;
+    const currentIsPublished = isPublishedRef.current;
+
+    // For a new website or an existing draft, save progress as a draft
+    // automatically so going back never drops what the couple typed.
+    if (!currentExistingId || !currentIsPublished) {
+      setLoading(true);
+      try {
+        const formPayload = buildSubmissionPayload(true);
+        if (currentExistingId) {
+          await weddingWebsiteApi.updateWebsite(
+            currentExistingId,
+            formPayload,
+            userToken
+          );
+        } else {
+          const created = await weddingWebsiteApi.createWebsite(
+            formPayload,
+            userToken
+          );
+          if (created?.id) setExistingId(created.id);
+        }
+        setIsPublished(false);
+        setHasUnsavedChanges(false);
+        toast.success("Saved as a draft");
+        navigateAway(fromPopstate);
+      } catch (err) {
+        console.error("Error auto-saving draft on back:", err);
+        if (fromPopstate && !guardPushedRef.current) {
+          window.history.pushState(
+            { wwDraftGuard: true },
+            "",
+            window.location.href
+          );
+          guardPushedRef.current = true;
+        }
+        Swal.fire({
+          icon: "error",
+          text: `Could not save draft: ${err.message}`,
+          confirmButtonText: "OK",
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // For an already-live site, ask whether to save updates or discard instead
+    // of silently overwriting or taking a published site offline.
+    const choice = await Swal.fire({
+      icon: "question",
+      title: "Save your changes?",
+      text: "You have unsaved edits on your live wedding website.",
+      showCancelButton: true,
+      showDenyButton: true,
+      confirmButtonText: "Save & go back",
+      denyButtonText: "Discard",
+      cancelButtonText: "Keep editing",
+      confirmButtonColor: "#C31162",
+    });
+
+    if (choice.isConfirmed) {
+      setLoading(true);
+      try {
+        const formPayload = buildSubmissionPayload(false);
+        await weddingWebsiteApi.updateWebsite(
+          currentExistingId,
+          formPayload,
+          userToken
+        );
+        setHasUnsavedChanges(false);
+        toast.success("Changes saved");
+        navigateAway(fromPopstate);
+      } catch (err) {
+        console.error("Error saving changes on back:", err);
+        if (fromPopstate && !guardPushedRef.current) {
+          window.history.pushState(
+            { wwDraftGuard: true },
+            "",
+            window.location.href
+          );
+          guardPushedRef.current = true;
+        }
+        Swal.fire({
+          icon: "error",
+          text: `Failed to save changes: ${err.message}`,
+          confirmButtonText: "OK",
+        });
+      } finally {
+        setLoading(false);
+      }
+    } else if (choice.isDenied) {
+      setHasUnsavedChanges(false);
+      navigateAway(fromPopstate);
+    } else if (fromPopstate && !guardPushedRef.current) {
+      window.history.pushState(
+        { wwDraftGuard: true },
+        "",
+        window.location.href
+      );
+      guardPushedRef.current = true;
+    }
+  };
+
+  useEffect(() => {
+    if (hasUnsavedChanges && !guardPushedRef.current) {
+      window.history.pushState(
+        { wwDraftGuard: true },
+        "",
+        window.location.href
+      );
+      guardPushedRef.current = true;
+    }
+  }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e) => {
+      if (!hasUnsavedChangesRef.current || leavingRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onPopState = () => {
+      if (leavingRef.current) return;
+      if (hasUnsavedChangesRef.current) {
+        handleBack({ fromPopstate: true });
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("popstate", onPopState);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userToken]);
 
   useEffect(() => {
     let isMounted = true;
@@ -778,6 +950,21 @@ const WeddingWebsiteForm = () => {
       >
         <div className="row justify-content-center">
           <div className="col-lg-10">
+            <div className="ww-top-bar">
+              <button
+                type="button"
+                className="ww-back-btn"
+                onClick={() => handleBack()}
+                disabled={loading}
+              >
+                <FiArrowLeft />
+                Back
+              </button>
+              {existingId && !isPublished && (
+                <span className="ww-draft-badge">Draft — not published yet</span>
+              )}
+            </div>
+
             {/* Header Section */}
             <div
               style={{
@@ -3160,17 +3347,27 @@ const WeddingWebsiteForm = () => {
                     ? "Your changes are not saved yet"
                     : "Ready when you are"}
                 </span>
-                <button
-                  type="submit"
-                  className="ww-save-bar__button"
-                  disabled={loading}
-                >
-                  {loading
-                    ? "Saving..."
-                    : existingId
-                    ? "Save changes"
-                    : "Create wedding website"}
-                </button>
+                <div className="ww-save-bar__actions">
+                  <button
+                    type="button"
+                    className="ww-save-bar__draft"
+                    disabled={loading}
+                    onClick={(e) => handleSubmit(e, { draft: true })}
+                  >
+                    {loading ? "Saving..." : "Save as draft"}
+                  </button>
+                  <button
+                    type="submit"
+                    className="ww-save-bar__button"
+                    disabled={loading}
+                  >
+                    {loading
+                      ? "Saving..."
+                      : existingId
+                      ? "Save changes"
+                      : "Create wedding website"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

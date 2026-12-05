@@ -33,6 +33,83 @@
   font-weight: 500;
 }
 
+/* Top bar above the form header with Back navigation and draft status. */
+.ww-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ww-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #f1d6e4;
+  background: #ffffff;
+  color: #374151;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ww-back-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #c2185b;
+  color: #c2185b;
+}
+
+.ww-back-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ww-draft-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #856404;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ww-save-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ww-save-bar__draft {
+  border: 1.5px solid #c2185b;
+  border-radius: 999px;
+  padding: 11px 22px;
+  background: #ffffff;
+  color: #c2185b;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.ww-save-bar__draft:hover:not(:disabled) {
+  background: #fff0f6;
+  transform: translateY(-1px);
+}
+
+.ww-save-bar__draft:disabled {
+  border-color: #cccccc;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
 .ww-save-bar__button {
   border: none;
   border-radius: 999px;
@@ -65,8 +142,15 @@
     padding: 12px 16px;
     gap: 10px;
   }
-  .ww-save-bar__button {
+  .ww-save-bar__actions {
     width: 100%;
+    justify-content: center;
+  }
+  .ww-save-bar__draft,
+  .ww-save-bar__button {
+    flex: 1 1 0;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   .ww-form-container {
     padding-bottom: 140px !important;
