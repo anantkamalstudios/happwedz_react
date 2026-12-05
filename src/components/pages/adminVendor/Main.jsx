@@ -20,8 +20,6 @@ import GoogleProfilePage from "./GoogleProfilePage";
 import PlanFeatureNotice from "./PlanFeatureNotice";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import { VendorAccessProvider } from "../../../context/VendorAccessContext";
-import VendorTrialFunnel from "./subscription/VendorTrialFunnel";
-import "./subscription/VendorTrialFunnel.css";
 
 /**
  * A dashboard tool sold with a subscription plan. The tab is hidden when the plan
@@ -123,7 +121,6 @@ const Main = () => {
           column of its own rather than everything below it. */}
       <div className="vendor-shell">
         <Navbar storefrontCompletion={storefrontCompletion} />
-        <VendorTrialFunnel />
         <div className="vendor-shell-main">{renderContent()}</div>
       </div>
     </VendorAccessProvider>

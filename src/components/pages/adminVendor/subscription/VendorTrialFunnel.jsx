@@ -48,18 +48,20 @@ const VendorTrialFunnel = () => {
 
   return (
     <>
-      <div className={`hw-trial-banner ${daysLeft <= 4 ? "hw-trial-banner--urgent" : ""}`}>
-        <FiClock aria-hidden="true" />
-        <div>
-          <strong>7-day free trial <em>· {daysLeft} day{daysLeft === 1 ? "" : "s"} remaining</em></strong>
-          <span>Live countdown: {clock} · Ends {expiryLabel}</span>
-          <div className="hw-trial-banner__progress" aria-label={`${Math.round(progress)}% of trial used`}>
-            <span style={{ width: `${progress}%` }} />
+      <div className="hw-trial-sidebar">
+        <div className={`hw-trial-banner ${daysLeft <= 4 ? "hw-trial-banner--urgent" : ""}`}>
+          <FiClock aria-hidden="true" />
+          <div>
+            <strong>7-day free trial <em>· {daysLeft} day{daysLeft === 1 ? "" : "s"} remaining</em></strong>
+            <span>Live countdown: {clock} · Ends {expiryLabel}</span>
+            <div className="hw-trial-banner__progress" aria-label={`${Math.round(progress)}% of trial used`}>
+              <span style={{ width: `${progress}%` }} />
+            </div>
           </div>
+          <Link className="hw-trial-banner__cta" to="/vendor-dashboard/upgrade/vendor-plan">
+            Continue with a plan
+          </Link>
         </div>
-        <Link className="hw-trial-banner__cta" to="/vendor-dashboard/upgrade/vendor-plan">
-          Continue with a plan
-        </Link>
       </div>
 
       {showWelcome && (

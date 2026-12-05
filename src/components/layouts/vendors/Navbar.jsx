@@ -12,6 +12,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import vendorServicesApi from "../../../services/api/vendorServicesApi";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import { API_BASE_URL, STORE_ORIGIN } from "../../../config/constants";
+import VendorTrialFunnel from "../../pages/adminVendor/subscription/VendorTrialFunnel";
+import "../../pages/adminVendor/subscription/VendorTrialFunnel.css";
 
 const Navbar = () => {
   const { slug } = useParams();
@@ -336,6 +338,8 @@ const Navbar = () => {
           className="vendor-nav-inner d-flex flex-column justify-content-between align-items-start gap-3"
           style={{ minWidth: 0, width: "100%" }}
         >
+          <VendorTrialFunnel />
+
           <div
             // No gap-3: Bootstrap writes `gap: 1rem !important`, which beats
             // the inline value below. Every adjustment made here since

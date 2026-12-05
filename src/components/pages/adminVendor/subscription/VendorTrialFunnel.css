@@ -15,6 +15,19 @@
 .hw-trial-banner strong em { font-style: normal; font-weight: 500; color: #8a526c; }
 .hw-trial-banner__progress { width: min(100%, 280px); height: 5px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #f1dbe5; }
 .hw-trial-banner__progress span { display: block; height: 100%; border-radius: inherit; background: #c2185b; transition: width .4s linear; }
+.hw-trial-sidebar { width: 100%; margin-bottom: 12px; }
+.hw-trial-sidebar .hw-trial-banner { display: grid; grid-template-columns: auto 1fr; gap: 7px 8px; align-items: start; margin: 0; padding: 10px; border-radius: 10px; }
+.hw-trial-sidebar .hw-trial-banner > div { min-width: 0; }
+.hw-trial-sidebar .hw-trial-banner strong { display: block; font-size: .78rem; line-height: 1.25; }
+.hw-trial-sidebar .hw-trial-banner strong em { display: none; }
+.hw-trial-sidebar .hw-trial-banner > div > span { display: none; }
+.hw-trial-sidebar .hw-trial-banner__progress { display: none; }
+.hw-trial-sidebar .hw-trial-banner__cta { grid-column: 1 / -1; width: 100%; padding: 7px 8px; text-align: center; font-size: .72rem; }
+.hw-trial-sidebar:hover .hw-trial-banner strong em,
+.hw-trial-sidebar:hover .hw-trial-banner > div > span,
+.hw-trial-sidebar:hover .hw-trial-banner__progress { display: block; }
+.hw-trial-sidebar:hover .hw-trial-banner strong em { margin-top: 2px; }
+.hw-trial-sidebar:hover .hw-trial-banner__progress { display: block; }
 .hw-trial-banner--urgent { background: #fff4e5; border-color: #f2c98d; color: #7b4d05; }
 .hw-trial-banner__cta, .hw-trial-modal__primary {
   border-radius: 999px; padding: 9px 15px; background: #c2185b; color: #fff;
