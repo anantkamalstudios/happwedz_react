@@ -12,6 +12,7 @@ import {
   FaTrash,
   FaWhatsapp,
   FaFileImport,
+  FaFileExcel,
   FaMapMarkerAlt,
   FaEdit,
 } from "react-icons/fa";
@@ -657,6 +658,59 @@ const Guests = () => {
     );
   }
 
+  /**
+   * The same list as a spreadsheet.
+   *
+   * The PDF beside this is for printing and handing round; it cannot be
+   * edited and it has no email addresses in it. A couple who wants to fix
+   * forty phone numbers at once, or hand the list to a caterer who works in
+   * Excel, needs the file - and because the export's column names are the
+   * ones the import reads, they can change it and bring it straight back in.
+   */
+  const handleDownloadExcel = async () => {
+    try {
+      Swal.fire({
+        title: "Preparing your spreadsheet...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      // responseType matters: without it the .xlsx is decoded as text and the
+      // saved file will not open.
+      const res = await axiosInstance.get("/guestlist/export/excel", {
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      const stamp = new Date().toISOString().slice(0, 10);
+      link.setAttribute("download", `guest-list-${stamp}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      Swal.close();
+      Swal.fire({
+        icon: "success",
+        text: "Guest list downloaded as a spreadsheet.",
+        timer: 2000,
+        confirmButtonText: "OK",
+        confirmButtonColor: "#C31162",
+      });
+    } catch (err) {
+      console.error("Excel export error:", err);
+      Swal.close();
+      Swal.fire({
+        icon: "error",
+        text: "Could not download the spreadsheet.",
+        confirmButtonText: "OK",
+        confirmButtonColor: "#C31162",
+      });
+    }
+  };
+
   const handleDownload = async () => {
     if (guests.length === 0) {
       Swal.fire({
@@ -984,10 +1038,21 @@ const Guests = () => {
               <button
                 className="wgl-button wgl-button-secondary"
                 onClick={handleDownload}
+                title="A printable list, grouped, to hand round"
               >
                 <span className="fs-14 d-flex align-items-center gap-1">
                   {" "}
-                  <FaDownload className="wgl-button-icon" /> Download{" "}
+                  <FaDownload className="wgl-button-icon" /> PDF{" "}
+                </span>
+              </button>
+              <button
+                className="wgl-button wgl-button-secondary"
+                onClick={handleDownloadExcel}
+                title="The list as a spreadsheet - edit it and import it back"
+              >
+                <span className="fs-14 d-flex align-items-center gap-1">
+                  {" "}
+                  <FaFileExcel className="wgl-button-icon" /> Excel{" "}
                 </span>
               </button>
             </div>

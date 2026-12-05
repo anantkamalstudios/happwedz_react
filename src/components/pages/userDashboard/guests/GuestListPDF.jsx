@@ -125,12 +125,16 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: "#1e293b",
   },
-  wGuest: { width: "28%" },
-  wStatus: { width: "16%" },
-  wCompanions: { width: "12%" },
-  wSeat: { width: "12%" },
-  wType: { width: "16%" },
-  wMenu: { width: "16%" },
+  // Adds up to 100. A printed guest list with no phone number on it cannot
+  // be used to chase an RSVP, which is most of what it gets printed for, so
+  // the others give up a little width for it.
+  wGuest: { width: "24%" },
+  wPhone: { width: "16%" },
+  wStatus: { width: "14%" },
+  wCompanions: { width: "11%" },
+  wSeat: { width: "9%" },
+  wType: { width: "12%" },
+  wMenu: { width: "14%" },
   aboutBox: {
     marginTop: 18,
     padding: 10,
@@ -249,6 +253,7 @@ const GuestListPDF = ({ guests = [], meta = {} }) => {
               {/* Table Header */}
               <View style={styles.row}>
                 <Text style={[styles.cellHeader, styles.wGuest]}>Guest</Text>
+                <Text style={[styles.cellHeader, styles.wPhone]}>Phone</Text>
                 <Text style={[styles.cellHeader, styles.wStatus]}>Status</Text>
                 <Text style={[styles.cellHeader, styles.wCompanions]}>
                   Companions
@@ -263,6 +268,9 @@ const GuestListPDF = ({ guests = [], meta = {} }) => {
                 <View key={index} style={styles.row}>
                   <Text style={[styles.cell, styles.wGuest]}>
                     {guest.name || "N/A"}
+                  </Text>
+                  <Text style={[styles.cell, styles.wPhone]}>
+                    {guest.phone_number || "-"}
                   </Text>
                   <Text style={[styles.cell, styles.wStatus]}>
                     {guest.status || "Pending"}
