@@ -5,6 +5,39 @@ import Swal from "sweetalert2";
 import { formatDate } from "../../utils/dateFormat";
 import { useSelector } from "react-redux";
 import { weddingWebsiteApi } from "../../services/api/weddingWebsiteApi";
+import UserDashboardNavbar from "../layouts/UserDashboardNavbar";
+import NoIndex from "../common/NoIndex";
+
+const getCoupleTitle = (website) => {
+    const bride =
+        website?.brideData?.name ||
+        website?.brideData?.title ||
+        website?.bride?.name ||
+        website?.brideName ||
+        "";
+    const groom =
+        website?.groomData?.name ||
+        website?.groomData?.title ||
+        website?.groom?.name ||
+        website?.groomName ||
+        "";
+    if (bride && groom) return `${bride} & ${groom}`;
+    if (bride || groom) return `${bride || groom} — Draft`;
+    return website?.isPublished ? "Wedding Website" : "Untitled Draft";
+};
+
+const getCoverImage = (website) => {
+    const firstSlider = Array.isArray(website?.sliderImages) ? website.sliderImages[0] : null;
+    const firstGallery = Array.isArray(website?.galleryImages) ? website.galleryImages[0] : null;
+    const candidate =
+        firstSlider ||
+        firstGallery ||
+        website?.brideData?.image ||
+        website?.groomData?.image ||
+        null;
+    if (!candidate) return null;
+    return typeof candidate === "string" ? candidate : candidate?.url || candidate?.preview || null;
+};
 
 const MyWeddingWebsites = () => {
     const navigate = useNavigate();
@@ -44,19 +77,33 @@ const MyWeddingWebsites = () => {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this wedding website?')) {
-            try {
-                await weddingWebsiteApi.deleteWebsite(id, token);
-                setWebsites(websites.filter(website => website.id !== id));
-            } catch (error) {
-                console.error('Error deleting website:', error);
-                // alert('Error deleting website');
-                Swal.fire({
-                  icon: "error",
-                  text: "Error deleting website",
-                  timer: 1500,
-                });
-            }
+        const confirmed = await Swal.fire({
+            icon: "warning",
+            title: "Delete wedding website?",
+            text: "This action cannot be undone.",
+            showCancelButton: true,
+            confirmButtonText: "Yes, delete",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#dc3545",
+        });
+        if (!confirmed.isConfirmed) return;
+
+        try {
+            await weddingWebsiteApi.deleteWebsite(id, token);
+            setWebsites((prev) => prev.filter((website) => website.id !== id));
+            Swal.fire({
+                icon: "success",
+                text: "Wedding website deleted.",
+                timer: 1500,
+                showConfirmButton: false,
+            });
+        } catch (error) {
+            console.error('Error deleting website:', error);
+            Swal.fire({
+                icon: "error",
+                text: "Error deleting website",
+                timer: 1500,
+            });
         }
     };
 
@@ -93,227 +140,255 @@ const MyWeddingWebsites = () => {
     }
 
     return (
+        <>
+        <NoIndex />
+        <UserDashboardNavbar />
         <div className="my-wedding-websites">
             <style>{`
                 .my-wedding-websites {
                     background: linear-gradient(135deg, #fdfbfb 0%, #f8f4f1 100%);
                     min-height: 100vh;
-                    padding: 40px 0;
+                    padding: 36px 0 60px;
                 }
                 
-                .websites-header {
+                .my-wedding-websites .websites-header {
                     background: white;
                     border-radius: 20px;
-                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-                    padding: 40px;
+                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+                    padding: 36px 28px;
                     margin-bottom: 30px;
                     text-align: center;
                 }
                 
-                .header-title {
-                    font-size: 2.5rem;
+                .my-wedding-websites .header-title {
+                    font-size: 2.3rem;
                     font-weight: 700;
                     color: #2d2d2d;
-                    margin-bottom: 15px;
+                    margin-bottom: 12px;
                     font-family: 'Georgia', serif;
                 }
                 
-                .header-subtitle {
-                    font-size: 1.1rem;
+                .my-wedding-websites .header-subtitle {
+                    font-size: 1.05rem;
                     color: #666;
-                    margin-bottom: 30px;
+                    margin-bottom: 24px;
                 }
                 
-                .create-btn {
+                .my-wedding-websites .create-btn {
                     background: linear-gradient(135deg, #ff6b9d 0%, #e91e63 100%);
                     border: none;
                     border-radius: 25px;
-                    padding: 12px 30px;
+                    padding: 12px 28px;
                     color: white;
                     font-weight: 600;
-                    font-size: 1.1rem;
-                    transition: all 0.3s ease;
+                    font-size: 1.05rem;
+                    transition: all 0.25s ease;
                     display: inline-flex;
                     align-items: center;
                     gap: 10px;
+                    cursor: pointer;
                 }
                 
-                .create-btn:hover {
+                .my-wedding-websites .create-btn:hover {
                     transform: translateY(-2px);
                     box-shadow: 0 5px 15px rgba(255, 107, 157, 0.4);
                     color: white;
                 }
                 
-                .websites-grid {
+                .my-wedding-websites .websites-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-                    gap: 30px;
+                    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+                    gap: 28px;
                 }
                 
-                .website-card {
+                .my-wedding-websites .website-card {
                     background: white;
                     border-radius: 20px;
-                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+                    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
                     overflow: hidden;
                     transition: all 0.3s ease;
+                    display: flex;
+                    flex-direction: column;
                 }
                 
-                .website-card:hover {
-                    transform: translateY(-5px);
-                    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+                .my-wedding-websites .website-card:hover {
+                    transform: translateY(-4px);
+                    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.13);
                 }
                 
-                .card-image {
-                    height: 200px;
+                .my-wedding-websites .mww-card-cover {
+                    height: 190px;
                     background: linear-gradient(135deg, #ff6b9d 0%, #e91e63 100%);
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     color: white;
                     font-size: 3rem;
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .my-wedding-websites .mww-card-cover img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    display: block;
                 }
                 
-                .card-content {
-                    padding: 25px;
+                .my-wedding-websites .mww-card-content {
+                    padding: 22px;
+                    display: flex;
+                    flex-direction: column;
+                    flex: 1;
                 }
                 
-                .card-title {
-                    font-size: 1.3rem;
+                .my-wedding-websites .mww-card-title {
+                    font-size: 1.25rem;
                     font-weight: 600;
                     color: #2d2d2d;
-                    margin-bottom: 10px;
+                    margin: 0 0 10px;
                     display: flex;
                     align-items: center;
-                    gap: 10px;
+                    gap: 8px;
+                }
+
+                .my-wedding-websites .mww-card-title svg {
+                    flex-shrink: 0;
+                    color: #e91e63;
                 }
                 
-                .card-date {
+                .my-wedding-websites .mww-card-date {
                     color: #666;
-                    font-size: 0.9rem;
-                    margin-bottom: 15px;
+                    font-size: 0.92rem;
+                    margin-bottom: 14px;
                     display: flex;
                     align-items: center;
-                    gap: 5px;
+                    gap: 6px;
                 }
                 
-                .card-status {
+                .my-wedding-websites .mww-card-status {
                     display: flex;
                     align-items: center;
                     gap: 10px;
-                    margin-bottom: 20px;
+                    margin-bottom: 18px;
                 }
                 
-                .status-badge {
+                .my-wedding-websites .mww-status-badge {
+                    display: inline-flex;
+                    align-items: center;
                     padding: 4px 12px;
                     border-radius: 20px;
                     font-size: 12px;
                     font-weight: 600;
                 }
                 
-                .status-published {
+                .my-wedding-websites .mww-status-published {
                     background: #d4edda;
                     color: #155724;
                 }
                 
-                .status-draft {
+                .my-wedding-websites .mww-status-draft {
                     background: #fff3cd;
                     color: #856404;
                 }
                 
-                .card-actions {
+                .my-wedding-websites .mww-card-actions {
                     display: flex;
                     gap: 8px;
                     flex-wrap: wrap;
+                    margin-top: auto;
                 }
                 
-                .action-btn {
+                .my-wedding-websites .mww-action-btn {
+                    width: auto;
+                    height: auto;
                     border: none;
-                    border-radius: 15px;
-                    padding: 8px 12px;
-                    font-size: 0.9rem;
+                    border-radius: 10px;
+                    padding: 8px 13px;
+                    font-size: 0.875rem;
                     font-weight: 600;
-                    transition: all 0.3s ease;
-                    display: flex;
+                    line-height: 1.2;
+                    white-space: nowrap;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    display: inline-flex;
                     align-items: center;
-                    gap: 5px;
+                    justify-content: center;
+                    gap: 6px;
                 }
                 
-                .btn-primary-action {
-                    background: #007bff;
+                .my-wedding-websites .mww-btn-primary {
+                    background: #0d6efd;
                     color: white;
                 }
                 
-                .btn-primary-action:hover {
-                    background: #0056b3;
+                .my-wedding-websites .mww-btn-primary:hover {
+                    background: #0b5ed7;
                     transform: translateY(-1px);
                 }
                 
-                .btn-success-action {
-                    background: #28a745;
+                .my-wedding-websites .mww-btn-success {
+                    background: #198754;
                     color: white;
                 }
                 
-                .btn-success-action:hover {
-                    background: #1e7e34;
+                .my-wedding-websites .mww-btn-success:hover {
+                    background: #157347;
                     transform: translateY(-1px);
                 }
                 
-                .btn-danger-action {
+                .my-wedding-websites .mww-btn-danger {
                     background: #dc3545;
                     color: white;
                 }
                 
-                .btn-danger-action:hover {
-                    background: #c82333;
+                .my-wedding-websites .mww-btn-danger:hover {
+                    background: #bb2d3b;
                     transform: translateY(-1px);
                 }
                 
-                .btn-secondary-action {
+                .my-wedding-websites .mww-btn-secondary {
                     background: #6c757d;
                     color: white;
                 }
                 
-                .btn-secondary-action:hover {
-                    background: #545b62;
+                .my-wedding-websites .mww-btn-secondary:hover {
+                    background: #5c636a;
                     transform: translateY(-1px);
                 }
                 
-                .empty-state {
+                .my-wedding-websites .empty-state {
                     text-align: center;
                     padding: 60px 20px;
                     background: white;
                     border-radius: 20px;
-                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
                 }
                 
-                .empty-icon {
+                .my-wedding-websites .empty-icon {
                     font-size: 4rem;
                     color: #ddd;
                     margin-bottom: 20px;
                 }
                 
-                .empty-title {
+                .my-wedding-websites .empty-title {
                     font-size: 1.5rem;
                     color: #666;
                     margin-bottom: 10px;
                 }
                 
-                .empty-subtitle {
+                .my-wedding-websites .empty-subtitle {
                     color: #999;
                     margin-bottom: 30px;
                 }
                 
                 @media (max-width: 768px) {
-                    .websites-grid {
-                        grid-template-columns: 1fr;
+                    .my-wedding-websites .header-title {
+                        font-size: 1.85rem;
                     }
                     
-                    .header-title {
-                        font-size: 2rem;
-                    }
-                    
-                    .card-actions {
-                        flex-direction: column;
+                    .my-wedding-websites .mww-action-btn {
+                        flex: 1 1 calc(50% - 4px);
                     }
                 }
             `}</style>
@@ -356,62 +431,77 @@ const MyWeddingWebsites = () => {
                     </div>
                 ) : (
                     <div className="websites-grid">
-                        {websites.map(website => (
+                        {websites.map(website => {
+                            const coverImage = getCoverImage(website);
+                            const dateLabel = website.weddingDate
+                                ? formatDate(website.weddingDate)
+                                : "Wedding date not set";
+                            return (
                             <div key={website.id} className="website-card">
-                                <div className="card-image">
-                                    <FiHeart />
-                                </div>
-                                <div className="card-content">
-                                    <h3 className="card-title">
+                                <div className="mww-card-cover">
+                                    {coverImage ? (
+                                        <img src={coverImage} alt={getCoupleTitle(website)} />
+                                    ) : (
                                         <FiHeart />
-                                        {website.brideName} & {website.groomName}
+                                    )}
+                                </div>
+                                <div className="mww-card-content">
+                                    <h3 className="mww-card-title">
+                                        <FiHeart />
+                                        <span>{getCoupleTitle(website)}</span>
                                     </h3>
-                                    <div className="card-date">
+                                    <div className="mww-card-date">
                                         <FiCalendar />
-                                        {formatDate(website.weddingDate)}
+                                        <span>{dateLabel}</span>
                                     </div>
-                                    <div className="card-status">
-                                        <span className={`status-badge ${website.isPublished ? 'status-published' : 'status-draft'}`}>
+                                    <div className="mww-card-status">
+                                        <span className={`mww-status-badge ${website.isPublished ? 'mww-status-published' : 'mww-status-draft'}`}>
                                             {website.isPublished ? 'Published' : 'Draft'}
                                         </span>
                                     </div>
-                                    <div className="card-actions">
+                                    <div className="mww-card-actions">
                                         <button
-                                            className="action-btn btn-primary-action"
+                                            type="button"
+                                            className="mww-action-btn mww-btn-primary"
                                             onClick={() => navigate(`/wedding-website/${website.id}`)}
                                         >
                                             <FiEye /> View
                                         </button>
                                         <button
-                                            className="action-btn btn-secondary-action"
+                                            type="button"
+                                            className="mww-action-btn mww-btn-secondary"
                                             onClick={() => navigate(`/wedding-form/${website.templateId}?edit=${website.id}`)}
                                         >
                                             <FiEdit /> Edit
                                         </button>
                                         {!website.isPublished ? (
                                             <button
-                                                className="action-btn btn-success-action"
+                                                type="button"
+                                                className="mww-action-btn mww-btn-success"
                                                 onClick={() => handlePublish(website.id)}
                                             >
                                                 <FiShare /> Publish
                                             </button>
                                         ) : (
                                             <button
-                                                className="action-btn btn-success-action"
+                                                type="button"
+                                                className="mww-action-btn mww-btn-success"
                                                 onClick={() => {
-                                                    navigator.clipboard.writeText(weddingWebsiteApi.getPublicUrl(website.websiteUrl));
-                                                    // alert('Website link copied to clipboard!');
+                                                    const url = weddingWebsiteApi.getPublicUrl(website.websiteUrl);
+                                                    navigator.clipboard?.writeText(url);
                                                     Swal.fire({
-                                                        text:"Website link copied to clipboard!",
-                                                        timer:1500
-                                                    })
+                                                        icon: "success",
+                                                        text: "Website link copied to clipboard!",
+                                                        timer: 1500,
+                                                    });
                                                 }}
                                             >
                                                 <FiShare /> Share
                                             </button>
                                         )}
                                         <button
-                                            className="action-btn btn-danger-action"
+                                            type="button"
+                                            className="mww-action-btn mww-btn-danger"
                                             onClick={() => handleDelete(website.id)}
                                         >
                                             <FiTrash2 /> Delete
@@ -419,11 +509,12 @@ const MyWeddingWebsites = () => {
                                     </div>
                                 </div>
                             </div>
-                        ))}
+                        );})}
                     </div>
                 )}
             </div>
         </div>
+        </>
     );
 };
 
