@@ -454,12 +454,17 @@ const VideoGallery = ({
       </div>
 
       {/* Save Button */}
-      <div className="d-flex justify-content-end">
+      <div className="d-flex justify-content-center">
         <button
           className="btn btn-primary px-4 py-2 rounded-pill fw-semibold fs-15 d-inline-flex align-items-center gap-2 shadow-sm"
           style={{
             backgroundColor: "#ed1173",
             borderColor: "#ed1173",
+            flex: "0 0 auto",
+            width: "auto",
+            minWidth: "210px",
+            maxWidth: "230px",
+            justifyContent: "center",
             opacity: saving ? 0.7 : 1,
             cursor: saving ? "not-allowed" : "pointer",
           }}
