@@ -31,6 +31,12 @@ const VendorPricing = ({
       : [];
   const essentialExtras = Array.isArray(formData.essentialExtras) ? formData.essentialExtras : [];
   const optionalExtras = Array.isArray(formData.optionalExtras) ? formData.optionalExtras : [];
+  const addButtonStyle = {
+    flex: "0 0 auto",
+    width: "auto",
+    whiteSpace: "nowrap",
+    padding: "6px 12px",
+  };
 
   const updateExtra = (field, index, key, value) => {
     setFormData((prev) => ({
@@ -82,7 +88,7 @@ const VendorPricing = ({
     <div className="col-12 mb-3">
       <div className="d-flex justify-content-between align-items-center mb-2">
         <label className="form-label fs-16 fw-semibold mb-0">{title}</label>
-        <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => addExtra(field)}>
+        <button type="button" className="btn btn-outline-primary btn-sm" style={addButtonStyle} onClick={() => addExtra(field)}>
           + {buttonLabel}
         </button>
       </div>
@@ -293,7 +299,7 @@ const VendorPricing = ({
             <div className="mb-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h5 className="fw-bold mb-0">Packages</h5>
-                <button type="button" className="btn btn-outline-primary btn-sm" onClick={addPackage}>+ Add package</button>
+                <button type="button" className="btn btn-outline-primary btn-sm" style={addButtonStyle} onClick={addPackage}>+ Add package</button>
               </div>
               {packages.length === 0 && <p className="text-muted fs-14">No packages added.</p>}
               {packages.map((item, index) => (
