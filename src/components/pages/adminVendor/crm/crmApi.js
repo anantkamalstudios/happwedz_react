@@ -58,6 +58,13 @@ export const crmApi = {
   createPayment: (clientId, body) => data(axiosInstance.post(`${BASE}/clients/${clientId}/payments`, body)),
   deletePayment: (id) => data(axiosInstance.delete(`${BASE}/payments/${id}`)),
 
+  // Money going the other way: what the vendor pays out on this job to the
+  // people they hired. The client's amount less these is the profit left.
+  vendorPayments: (clientId) => data(axiosInstance.get(`${BASE}/clients/${clientId}/vendor-payments`)),
+  createVendorPayment: (clientId, body) => data(axiosInstance.post(`${BASE}/clients/${clientId}/vendor-payments`, body)),
+  updateVendorPayment: (id, body) => data(axiosInstance.put(`${BASE}/vendor-payments/${id}`, body)),
+  deleteVendorPayment: (id) => data(axiosInstance.delete(`${BASE}/vendor-payments/${id}`)),
+
   addNote: (clientId, body) => data(axiosInstance.post(`${BASE}/clients/${clientId}/notes`, { body })),
   deleteNote: (noteId) => data(axiosInstance.delete(`${BASE}/notes/${noteId}`)),
   sendReminder: (clientId) => data(axiosInstance.post(`${BASE}/clients/${clientId}/reminders`)),

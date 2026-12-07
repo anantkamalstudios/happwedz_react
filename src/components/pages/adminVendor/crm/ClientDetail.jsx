@@ -20,6 +20,7 @@ import ClientFormModal from "./ClientFormModal";
 import QuotationEditor from "./QuotationEditor";
 import InvoiceModal from "./InvoiceModal";
 import PaymentModal from "./PaymentModal";
+import VendorPaymentModal from "./VendorPaymentModal";
 import { ActivityCard, FollowUpBar, WhatsAppIcon, WhatsAppReply } from "./ClientExtras";
 import { useToast } from "../../../layouts/toasts/Toast";
 import { resolveMediaUrl } from "../../../../config/constants";
@@ -29,6 +30,10 @@ const TABS = [
   { id: "quotations", label: "Quotations" },
   { id: "invoices", label: "Invoices" },
   { id: "payments", label: "Payments" },
+  // What this job costs the vendor. Separate from Payments, which is money
+  // coming in from the client; mixing the two in one list is how a total
+  // ends up counting an outgoing as income.
+  { id: "costs", label: "Vendor payments" },
 ];
 
 // Small yes/no dialog with an optional text box.
@@ -279,7 +284,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
   }
   if (!data) return <Spinner />;
 
-  const { client, events, quotations, invoices, payments, files, money, profile, due, lastReminder, activity, owner } = data;
+  const { client, events, quotations, invoices, payments, vendorPayments = [], files, money, profile, due, lastReminder, activity, owner } = data;
   const seller = profile?.legalName || "us";
 
   // Open WhatsApp with a message ready to send. The tab is opened before any
@@ -320,7 +325,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
   const waTitle = waConnected ? "Send on WhatsApp" : "Share on WhatsApp";
 
   const liveInvoices = invoices.filter((i) => i.status !== "cancelled");
-  const counts = { quotations: quotations.length, invoices: invoices.length, payments: payments.length };
+  const counts = { quotations: quotations.length, invoices: invoices.length, payments: payments.length, costs: vendorPayments.length };
 
   const finalNote = { invoice: "from invoices", quotation: "accepted quotation", events: "sum of event prices" }[money.finalSource];
 
@@ -845,6 +850,136 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
             </div>
           )}
         </div>
+      )}
+
+      {tab === "costs" && (
+        <div className="crm-card">
+          <div className="crm-doc-row">
+            <div className="crm-muted">
+              What this job costs you - the people you hire for it. Subtracted
+              from the client's amount to leave your profit.
+            </div>
+            <button className="crm-btn crm-btn-primary crm-btn-sm" onClick={() => setModal({ type: "vendorPayment" })}>
+              <Plus size={14} /> Add payment
+            </button>
+          </div>
+
+          {vendorPayments.length === 0 ? (
+            <div className="crm-empty" style={{ padding: 28 }}>
+              Nothing recorded yet. Add what you are paying out and your profit
+              on this job appears below.
+            </div>
+          ) : (
+            <>
+              <div className="crm-table-wrap">
+                <table className="crm-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Description</th>
+                      <th className="crm-num">Amount</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vendorPayments.map((vp) => (
+                      <tr key={vp.id}>
+                        <td className="crm-strong">{vp.name}</td>
+                        <td className="crm-small" style={{ maxWidth: 320 }}>
+                          {vp.description || <span className="crm-muted">—</span>}
+                        </td>
+                        <td className="crm-num crm-strong">{rupees(vp.amountPaise)}</td>
+                        <td>
+                          <div className="crm-actions" style={{ flexWrap: "nowrap" }}>
+                            <button
+                              className="crm-btn crm-btn-sm"
+                              aria-label={`Edit payment to ${vp.name}`}
+                              onClick={() => setModal({ type: "vendorPayment", vendorPayment: vp })}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="crm-btn crm-btn-sm crm-btn-danger"
+                              aria-label={`Remove payment to ${vp.name}`}
+                              onClick={() =>
+                                setModal({
+                                  type: "confirm",
+                                  title: `Remove the payment to ${vp.name}?`,
+                                  text: `${rupees(vp.amountPaise)} will be removed and your profit on this job recalculated.`,
+                                  confirmLabel: "Remove",
+                                  danger: true,
+                                  onConfirm: run(
+                                    () => crmApi.deleteVendorPayment(vp.id),
+                                    "Could not remove the payment."
+                                  ),
+                                })
+                              }
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* The arithmetic spelled out, so the profit figure is never a
+                  number the vendor has to take on trust. */}
+              <div
+                className="crm-stats"
+                style={{
+                  marginTop: 16,
+                  marginBottom: 0,
+                  // Three tiles, not the four this grid is built for, so they
+                  // read as the sum they are rather than leaving a gap.
+                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                }}
+              >
+                <div>
+                  <div className="crm-stat-label">Client amount</div>
+                  <div className="crm-stat-value">{rupees(money.finalPaise)}</div>
+                  <div className="crm-stat-note">&nbsp;</div>
+                </div>
+                <div>
+                  <div className="crm-stat-label">You are paying out</div>
+                  <div className="crm-stat-value">{rupees(money.vendorPaymentsPaise)}</div>
+                  <div className="crm-stat-note">
+                    {vendorPayments.length} payment{vendorPayments.length === 1 ? "" : "s"}
+                  </div>
+                </div>
+                <div>
+                  <div className="crm-stat-label">Net profit</div>
+                  <div className={`crm-stat-value ${money.netProfitPaise < 0 ? "is-pending" : "is-good"}`}>
+                    {money.netProfitPaise < 0
+                      ? `${rupees(-money.netProfitPaise)} short`
+                      : rupees(money.netProfitPaise)}
+                  </div>
+                  <div className="crm-stat-note">
+                    {money.netProfitPaise < 0
+                      ? "You are paying out more than the client is paying you"
+                      : "Client amount less what you pay out"}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {modal?.type === "vendorPayment" && (
+        <VendorPaymentModal
+          clientId={client.id}
+          payment={modal.vendorPayment}
+          addToast={addToast}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            setTab("costs");
+            load();
+          }}
+        />
       )}
 
       {modal?.type === "edit" && (
