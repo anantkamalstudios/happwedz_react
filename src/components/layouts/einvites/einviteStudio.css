@@ -1493,3 +1493,157 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- WhatsApp invitations, one guest at a time ---------- */
+/* The queue takes over the whole tab while it is open. A couple working down
+   a list of two hundred should see one name, not a table they have to find
+   their place in. */
+.eiv-wa-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.eiv-wa-queue-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.eiv-wa-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #eee;
+  overflow: hidden;
+}
+
+.eiv-wa-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #128c4b;
+  transition: width 0.25s ease;
+}
+
+.eiv-wa-current {
+  padding: 20px;
+  border: 1px solid #e6e6e6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.eiv-wa-who {
+  margin-bottom: 14px;
+}
+
+.eiv-wa-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--eiv-text);
+}
+
+/* A guest who has had this message before. Shown rather than blocked: a
+   reminder is a legitimate thing to send, being unaware you are sending a
+   third one is not. */
+.eiv-wa-warn {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9a6200;
+}
+
+/* The exact text that will arrive. pre, because the line breaks in a WhatsApp
+   message are part of it, and a couple proof-reading their own invitation
+   should see what the guest sees. */
+.eiv-wa-message {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f3f7f4;
+  color: var(--eiv-text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.eiv-wa-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.eiv-primary-btn.is-whatsapp {
+  background: #128c4b;
+}
+
+.eiv-wa-done {
+  text-align: center;
+  padding: 32px 20px;
+}
+
+.eiv-wa-done .eiv-wa-name {
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.eiv-wa-list {
+  border: 1px solid #e6e6e6;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.eiv-wa-list-head {
+  padding: 10px 16px;
+  background: #fafafa;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--eiv-muted);
+}
+
+.eiv-wa-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #f2f2f2;
+  font-size: 14px;
+}
+
+.eiv-wa-list-row:last-child {
+  border-bottom: 0;
+}
+
+/* In the guest table: this one has had their invitation. */
+.eiv-sent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e3f5ea;
+  color: #1a7f4b;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+@media (max-width: 575px) {
+  .eiv-wa-current {
+    padding: 16px;
+  }
+
+  .eiv-wa-actions .eiv-primary-btn {
+    width: 100%;
+  }
+}

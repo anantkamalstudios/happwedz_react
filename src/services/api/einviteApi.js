@@ -45,8 +45,18 @@ export const einviteApi = {
     request(`/share-links/${linkId}`, { method: "DELETE", fallbackMessage: "Failed to delete the link" }),
   createGuestLinks: async (id, { guestIds, pageIds }) =>
     (await request(`/cards/${id}/guest-links`, { method: "POST", body: { guestIds, pageIds }, fallbackMessage: "Failed to create guest links" }))?.data || [],
-  sendGuestEmails: (id, { guestIds, pageIds, message }) =>
-    request(`/cards/${id}/send-emails`, { method: "POST", body: { guestIds, pageIds, message }, fallbackMessage: "Failed to send the emails" }),
+  sendGuestEmails: (id, { guestIds, pageIds, message, eventId }) =>
+    request(`/cards/${id}/send-emails`, { method: "POST", body: { guestIds, pageIds, message, eventId }, fallbackMessage: "Failed to send the emails" }),
+  // The whole WhatsApp list in one request: each guest's link, the message
+  // already written, and whether they have been sent to before.
+  prepareWhatsappSends: async (id, { guestIds, pageIds, message, eventId }) =>
+    (await request(`/cards/${id}/whatsapp-batch`, { method: "POST", body: { guestIds, pageIds, message, eventId }, fallbackMessage: "Failed to prepare the WhatsApp invitations" }))?.data,
+  // Called as the couple works down the list. WhatsApp sends from their own
+  // phone, so this is the only record that a guest has been invited.
+  markInvitesSent: (id, { guestIds, channel, eventId }) =>
+    request(`/cards/${id}/mark-sent`, { method: "POST", body: { guestIds, channel, eventId }, fallbackMessage: "Failed to record the invitations" }),
+  getInviteSends: async (id) =>
+    (await request(`/cards/${id}/sends`, { fallbackMessage: "Failed to load what has been sent" }))?.data || [],
   getRsvps: (id) => request(`/cards/${id}/rsvps`, { fallbackMessage: "Failed to load RSVPs" }),
 
   // ----- Video invitations (owner only) -----

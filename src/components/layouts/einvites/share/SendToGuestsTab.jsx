@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import { FaWhatsapp } from "react-icons/fa";
-import { FiCopy, FiMail, FiSend } from "react-icons/fi";
+import { FiCheck, FiCopy, FiMail, FiSend } from "react-icons/fi";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import { einviteApi } from "../../../../services/api/einviteApi";
 import CardPicker from "./CardPicker";
+import WhatsappQueue from "./WhatsappQueue";
 import { copyText, emailUrl, inviteMessage, openAfter, pickedPageIds, shareLinkUrl, whatsappNumber, whatsappUrl } from "./shareUtils";
 
 const STATUS_CLASS = { Attending: "is-yes", "Not Attending": "is-no", Pending: "is-maybe" };
@@ -23,6 +24,16 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [busyGuestId, setBusyGuestId] = useState(null);
+  // Ceremonies, so a couple can invite the mehendi list without inviting the
+  // reception list. Empty when they have not set any up, and then nothing
+  // about this screen changes.
+  const [events, setEvents] = useState([]);
+  const [ceremony, setCeremony] = useState("");
+  // Who has already had this invitation, by channel. The whole reason the
+  // record exists: a name with a tick beside it is one a couple can skip.
+  const [sends, setSends] = useState([]);
+  const [preparing, setPreparing] = useState(false);
+  const [queueData, setQueueData] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +48,35 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
     };
   }, [userId]);
 
+  const loadSends = useCallback(() => {
+    einviteApi
+      .getInviteSends(card.id)
+      .then((rows) => setSends(Array.isArray(rows) ? rows : []))
+      .catch(() => setSends([]));
+  }, [card.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    axiosInstance
+      .get("/guestlist/events")
+      .then((res) => !cancelled && setEvents(Array.isArray(res.data?.events) ? res.data.events : []))
+      .catch(() => !cancelled && setEvents([]));
+    loadSends();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadSends]);
+
+  // "Has this guest been invited at all", rather than per ceremony: a tick in
+  // the list answers "did I do them?", and the queue is where the ceremony
+  // distinction matters.
+  const sentGuestIds = useMemo(() => new Set(sends.map((row) => row.guestId)), [sends]);
+
+  const selectedEvent = useMemo(
+    () => events.find((event) => String(event.id) === String(ceremony)) || null,
+    [events, ceremony]
+  );
+
   const groups = useMemo(
     () => [...new Set(guests.map((guest) => String(guest.group || "").trim()).filter(Boolean))].sort(),
     [guests]
@@ -44,15 +84,19 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return guests.filter(
-      (guest) =>
+    const eventId = Number(ceremony);
+    return guests.filter((guest) => {
+      const invitedTo = Array.isArray(guest.eventIds) ? guest.eventIds : [];
+      return (
+        (!ceremony || invitedTo.includes(eventId)) &&
         (!group || String(guest.group || "").trim() === group) &&
         (!term ||
           String(guest.name || "").toLowerCase().includes(term) ||
           String(guest.phone_number || "").includes(term) ||
           String(guest.email || "").toLowerCase().includes(term))
-    );
-  }, [guests, group, search]);
+      );
+    });
+  }, [guests, group, ceremony, search]);
 
   const allVisibleChecked = visible.length > 0 && visible.every((guest) => checked.includes(guest.id));
   const toggleAll = () =>
@@ -109,6 +153,41 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
       )
     );
 
+  // Either the guests ticked, or everybody on the chosen ceremony's list.
+  // Not "everybody" by default: sending a wedding invitation to the whole
+  // guest list is not something to do by accidentally leaving a box empty.
+  const startWhatsapp = async () => {
+    if (!ensureCards()) return;
+    if (checked.length === 0 && !ceremony) {
+      Swal.fire({ text: "Tick some guests, or choose a ceremony to invite.", icon: "info" });
+      return;
+    }
+    setPreparing(true);
+    try {
+      const data = await einviteApi.prepareWhatsappSends(card.id, {
+        guestIds: checked,
+        eventId: ceremony || null,
+        pageIds: pickedPageIds(pages, cards),
+        message: message.trim(),
+      });
+      if (!data?.queue?.length) {
+        Swal.fire({
+          icon: "info",
+          title: "No WhatsApp numbers",
+          html: data?.skipped?.length
+            ? `None of those guests have a usable phone number.<br/><small>Add numbers on your guest list and try again.</small>`
+            : "There is nobody to send to.",
+        });
+        return;
+      }
+      setQueueData(data);
+    } catch (err) {
+      Swal.fire({ text: err.message, icon: "error" });
+    } finally {
+      setPreparing(false);
+    }
+  };
+
   const emailSelected = async () => {
     if (!ensureCards()) return;
     const selectedGuests = guests.filter((guest) => checked.includes(guest.id));
@@ -132,6 +211,7 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
         guestIds: selectedGuests.map((guest) => guest.id),
         pageIds: pickedPageIds(pages, cards),
         message: message.trim(),
+        eventId: ceremony || null,
       });
       const skipped = result?.skipped || [];
       Swal.fire({
@@ -141,6 +221,7 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
         }`,
       });
       setChecked([]);
+      loadSends();
     } catch (err) {
       Swal.fire({ text: err.message, icon: "error" });
     } finally {
@@ -161,6 +242,23 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
     );
   }
 
+  if (queueData) {
+    return (
+      <WhatsappQueue
+        cardId={card.id}
+        event={queueData.event}
+        queue={queueData.queue}
+        skipped={queueData.skipped || []}
+        onProgress={loadSends}
+        onClose={() => {
+          setQueueData(null);
+          setChecked([]);
+          loadSends();
+        }}
+      />
+    );
+  }
+
   return (
     <div>
       <p className="eiv-status">
@@ -176,6 +274,24 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
       )}
 
       <div className="d-flex flex-wrap gap-2 mb-3">
+        {events.length > 0 && (
+          <select
+            className="form-select eiv-select"
+            value={ceremony}
+            onChange={(e) => {
+              setCeremony(e.target.value);
+              setChecked([]);
+            }}
+            aria-label="Ceremony"
+          >
+            <option value="">All ceremonies</option>
+            {events.map((event) => (
+              <option key={event.id} value={event.id}>
+                {event.name}
+              </option>
+            ))}
+          </select>
+        )}
         <select className="form-select eiv-select" value={group} onChange={(e) => setGroup(e.target.value)} aria-label="Guest group">
           <option value="">All groups</option>
           {groups.map((name) => (
@@ -206,6 +322,11 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
             <div className="eiv-guest-info">
               <div className="fw-semibold">
                 {guest.name}
+                {sentGuestIds.has(guest.id) && (
+                  <span className="eiv-sent-badge" title="You have already sent this guest their invitation">
+                    <FiCheck size={12} /> Sent
+                  </span>
+                )}
                 {guest.status && <span className={`eiv-rsvp-badge ${STATUS_CLASS[guest.status] || ""}`}>{guest.status}</span>}
               </div>
               <div className="eiv-link-sub">
@@ -238,6 +359,31 @@ const SendToGuestsTab = ({ card, pages, userId }) => {
           </div>
         ))}
         {visible.length === 0 && <div className="eiv-status p-3">No guests match.</div>}
+      </div>
+
+      <div className="eiv-new-link">
+        <h3 className="eiv-subheading">
+          Send on WhatsApp
+          {selectedEvent ? ` - ${selectedEvent.name}` : ""}
+        </h3>
+        <p className="eiv-status mb-2">
+          {checked.length > 0
+            ? `${checked.length} ${checked.length === 1 ? "guest" : "guests"} ticked.`
+            : selectedEvent
+              ? `Everybody invited to your ${selectedEvent.name}.`
+              : "Tick some guests, or choose a ceremony above."}{" "}
+          We line them up one at a time with the message already written, and keep your place as
+          you go - so you can stop halfway and pick it up tomorrow.
+        </p>
+        <button
+          type="button"
+          className="eiv-primary-btn eiv-btn-sm is-whatsapp"
+          disabled={preparing || (checked.length === 0 && !ceremony)}
+          onClick={startWhatsapp}
+        >
+          <FaWhatsapp size={16} />{" "}
+          {preparing ? "Getting the list ready..." : "Start WhatsApp invitations"}
+        </button>
       </div>
 
       <div className="eiv-new-link">
