@@ -1,0 +1,229 @@
+/* The ceremonies panel on the guest list page. */
+
+.wev-wrap {
+  background: #fff;
+  border: 1px solid #f1d7e4;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.wev-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wev-title {
+  margin: 0;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.wev-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+  max-width: 62ch;
+}
+
+.wev-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wev-btn:hover { background: #f8fafc; }
+.wev-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.wev-btn--primary {
+  background: #ed1173;
+  border-color: #ed1173;
+  color: #fff;
+}
+.wev-btn--primary:hover { background: #cf0f65; }
+
+.wev-btn--ghost {
+  background: #fff0f6;
+  border-color: #f9b6d6;
+  color: #ed1173;
+}
+
+/* The add/edit form */
+.wev-form {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed #f9b6d6;
+  border-radius: 12px;
+  background: #fffafc;
+}
+
+.wev-form-grid {
+  display: grid;
+  /* Four fields on a desktop, stacking on their own as the card narrows. */
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.wev-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.wev-input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.wev-input:focus {
+  outline: none;
+  border-color: #ed1173;
+}
+
+.wev-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wev-error {
+  margin: 10px 0 0;
+  color: #a51f18;
+  font-size: 13px;
+}
+
+.wev-empty {
+  margin: 14px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+/* The ceremony cards */
+.wev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.wev-card {
+  border: 1px solid #eef2f7;
+  border-radius: 12px;
+  padding: 14px;
+  background: #fcfdff;
+}
+
+.wev-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.wev-card-name {
+  margin: 0;
+  font-weight: 700;
+  color: #1e293b;
+  /* A long ceremony name must not push the buttons off the card. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wev-card-tools {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.wev-card-tools button {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  font-size: 13px;
+}
+
+.wev-card-tools button:hover { color: #ed1173; }
+
+.wev-card-when {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.wev-card-counts {
+  display: flex;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.wev-card-counts strong {
+  display: block;
+  font-size: 20px;
+  color: #ed1173;
+  line-height: 1.1;
+}
+
+.wev-card-counts span {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.wev-card-action {
+  margin-top: 12px;
+  width: 100%;
+  justify-content: center;
+}
+
+.wev-unassigned {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdf1de;
+  color: #7c4a03;
+  font-size: 13px;
+}
+
+/* The ceremony chips shown against each guest in the table */
+.wev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.wev-chip {
+  background: #fff0f6;
+  color: #b3155c;
+  border: 1px solid #f9d4e6;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.wev-chip--none {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+}

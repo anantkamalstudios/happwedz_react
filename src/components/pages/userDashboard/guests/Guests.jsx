@@ -19,6 +19,7 @@ import {
 import Swal from "sweetalert2";
 import EmailModal from "../../../ui/EmailModal";
 import BulkImportModal from "./BulkImportModal";
+import WeddingEvents from "./WeddingEvents";
 import { pdf } from "@react-pdf/renderer";
 import GuestListPDF from "./GuestListPDF";
 import { useNavigate } from "react-router-dom";
@@ -58,6 +59,14 @@ const Guests = () => {
   const [formError, setFormError] = useState("");
   const [refresh, setRefresh] = useState(false);
   const [availableGroups, setAvailableGroups] = useState([]);
+  // Ceremonies, and the headcount for each. Held here rather than in the
+  // panel because the filter on the left and the chips in the table need
+  // the same list.
+  const [events, setEvents] = useState([]);
+  const [eventTotals, setEventTotals] = useState({ guests: 0, people: 0 });
+  const [unassigned, setUnassigned] = useState({ guests: 0, people: 0 });
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [selectedEvent, setSelectedEvent] = useState("All");
   const [newGroupName, setNewGroupName] = useState("");
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
@@ -167,9 +176,42 @@ const Guests = () => {
     }
   }, [userId]);
 
+  // Ceremony names for one guest, in the order the ceremonies are listed,
+  // so two guests invited to the same set read identically.
+  const eventNamesFor = useCallback(
+    (guest) => {
+      const ids = Array.isArray(guest?.eventIds) ? guest.eventIds : [];
+      if (!ids.length) return [];
+      return events.filter((event) => ids.includes(event.id)).map((e) => e.name);
+    },
+    [events]
+  );
+
+  const fetchEvents = useCallback(async () => {
+    if (!userId) return;
+    setEventsLoading(true);
+    try {
+      const res = await axiosInstance.get("/guestlist/events");
+      if (res.data?.success) {
+        setEvents(Array.isArray(res.data.events) ? res.data.events : []);
+        setEventTotals(res.data.totals || { guests: 0, people: 0 });
+        setUnassigned(res.data.unassigned || { guests: 0, people: 0 });
+      }
+    } catch (err) {
+      console.error("Fetch Ceremonies Error:", err);
+      setEvents([]);
+    } finally {
+      setEventsLoading(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
     fetchGuests();
-  }, [refresh, fetchGuests]);
+    // Together, because every count on a ceremony card is derived from the
+    // guest rows: changing a guest's status or companions moves the
+    // headcount, and a stale card is worse than no card.
+    fetchEvents();
+  }, [refresh, fetchGuests, fetchEvents]);
 
   const fetchGroups = useCallback(async () => {
     if (!userId) {
@@ -227,7 +269,17 @@ const Guests = () => {
       if (!g) return false;
       const guestGroupName = getGuestGroupName(g);
 
+      const invitedTo = Array.isArray(g.eventIds) ? g.eventIds : [];
+      // "none" is a real answer, not the absence of a filter: it is how a
+      // couple finds the guests they have not sorted into a ceremony yet.
+      const matchesEvent =
+        selectedEvent === "All" ||
+        (selectedEvent === "none"
+          ? invitedTo.length === 0
+          : invitedTo.includes(Number(selectedEvent)));
+
       return (
+        matchesEvent &&
         (selectedGroup === "All" ||
           guestGroupName.toLowerCase() === selectedGroup.toLowerCase()) &&
         (selectedStatus === "All" || g.status === selectedStatus) &&
@@ -245,7 +297,7 @@ const Guests = () => {
       acc[groupName].push(guest);
       return acc;
     }, {});
-  }, [guests, selectedGroup, selectedStatus, searchTerm, getGuestGroupName]);
+  }, [guests, selectedGroup, selectedStatus, selectedEvent, searchTerm, getGuestGroupName]);
 
   const toggleGuestSelection = (id) => {
     setSelectedGuestIds((prev) => {
@@ -375,6 +427,7 @@ const Guests = () => {
       menu: guest.menu || "Veg",
       companions: guest.companions ?? 0,
       seat_number: guest.seat_number || "",
+      eventIds: Array.isArray(guest.eventIds) ? [...guest.eventIds] : [],
     });
     setEditFormError("");
   };
@@ -425,6 +478,16 @@ const Guests = () => {
         `/guestlist/${editingGuest.id}`,
         payload
       );
+
+      // Ceremonies live in their own table, so they are a second call. Only
+      // once the guest row itself saved: if that failed there is nothing to
+      // invite to a ceremony, and writing invites anyway would leave the two
+      // tables disagreeing.
+      if (res.data?.success && Array.isArray(editingGuest.eventIds)) {
+        await axiosInstance.put(`/guestlist/${editingGuest.id}/events`, {
+          eventIds: editingGuest.eventIds,
+        });
+      }
 
       if (res.data?.success) {
         Swal.fire({
@@ -809,6 +872,34 @@ const Guests = () => {
       <div className="row">
         <div className="col-md-2">
           <div className="d-flex flex-column gap-3">
+            {events.length > 0 && (
+              <div className="position-relative">
+                <label className="form-label fw-medium text-black mb-1 fs-16 py-3">
+                  Ceremony
+                </label>
+                <select
+                  className="form-select form-select-sm border-2 py-2 primary-text fs-14"
+                  style={{
+                    cursor: "pointer",
+                    borderRadius: "0px",
+                    borderColor: "#ed1173",
+                  }}
+                  value={selectedEvent}
+                  onChange={(e) => {
+                    setSelectedEvent(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <option value="All">All Ceremonies</option>
+                  {events.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.name}
+                    </option>
+                  ))}
+                  <option value="none">Not in any ceremony</option>
+                </select>
+              </div>
+            )}
             <div className="position-relative">
               <label className="form-label fw-medium text-black mb-1 fs-16 py-3">
                 Group
@@ -862,6 +953,14 @@ const Guests = () => {
         </div>
 
         <div className="col-md-10">
+          <WeddingEvents
+            events={events}
+            unassigned={unassigned}
+            totals={eventTotals}
+            loading={eventsLoading}
+            onChanged={() => setRefresh((prev) => !prev)}
+          />
+
           <div className="wgl-header">
             <h4 className="wgl-title">Guest List</h4>
             <div className="wgl-stats-container">
@@ -1379,6 +1478,9 @@ const Guests = () => {
                               <th className="wgl-table-header fs-16">Type</th>
                               <th className="wgl-table-header fs-16">Menu</th>
                               <th className="wgl-table-header fs-16">Phone</th>
+                              {events.length > 0 && (
+                                <th className="wgl-table-header fs-16">Ceremonies</th>
+                              )}
                               <th className="wgl-table-header fs-16">Actions</th>
                             </tr>
                           </thead>
@@ -1447,6 +1549,24 @@ const Guests = () => {
                             <td className="fs-14 text-center">
                               {g.phone_number || "-"}
                             </td>
+
+                            {events.length > 0 && (
+                              <td className="fs-14 text-center">
+                                <div className="wev-chips">
+                                  {eventNamesFor(g).length > 0 ? (
+                                    eventNamesFor(g).map((name) => (
+                                      <span key={name} className="wev-chip">
+                                        {name}
+                                      </span>
+                                    ))
+                                  ) : (
+                                    <span className="wev-chip wev-chip--none">
+                                      Not sorted
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            )}
 
                             <td className="wgl-guest-actions fs-14 text-center">
                               <div className="d-flex align-items-center justify-content-center gap-1">
@@ -1708,6 +1828,46 @@ const Guests = () => {
                         onChange={handleEditChange}
                       />
                     </div>
+
+                    {events.length > 0 && (
+                      <div className="col-12">
+                        <label className="form-label fw-semibold text-dark fs-14">
+                          Invited to
+                        </label>
+                        <div className="d-flex flex-wrap gap-3">
+                          {events.map((event) => {
+                            const checked = (editingGuest.eventIds || []).includes(event.id);
+                            return (
+                              <label
+                                key={event.id}
+                                className="d-flex align-items-center gap-2 mb-0"
+                                style={{ cursor: "pointer" }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="form-check-input mt-0"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setEditingGuest((prev) => {
+                                      const ids = new Set(prev.eventIds || []);
+                                      if (ids.has(event.id)) ids.delete(event.id);
+                                      else ids.add(event.id);
+                                      return { ...prev, eventIds: [...ids] };
+                                    })
+                                  }
+                                />
+                                <span className="fs-14">{event.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <p className="text-muted fs-12 mb-0 mt-2">
+                          Leave them all unticked if you have not decided yet. An
+                          unsorted guest is counted in your total but in no
+                          ceremony, so no headcount is quietly wrong.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
