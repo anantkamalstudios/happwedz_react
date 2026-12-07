@@ -7,7 +7,6 @@ const VendorPricing = ({
   setFormData,
   onSave,
   onShowSuccess,
-  onSubmit,
   vendorTypeName,
 }) => {
   const fileInputRef = useRef(null);
@@ -530,22 +529,13 @@ const VendorPricing = ({
           </div>
         </div>
 
-        <div className="row g-3 mt-3 justify-content-start">
+        <div className="row g-3 mt-3 justify-content-center">
           <div className="col-12 col-sm-6 col-md-4">
             <button
               className="btn btn-primary w-100 py-2 fs-14"
               onClick={handleSave}
             >
               Save Pricing Details
-            </button>
-          </div>
-
-          <div className="col-12 col-sm-6 col-md-4">
-            <button
-              className="btn btn-primary w-100 py-2 fs-14"
-              onClick={onSubmit}
-            >
-              Submit All Details
             </button>
           </div>
         </div>
