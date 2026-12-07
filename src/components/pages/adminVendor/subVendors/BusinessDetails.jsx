@@ -33,6 +33,10 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
   const [profileImagePreview, setProfileImagePreview] = React.useState(null);
   const [isImageRemoved, setIsImageRemoved] = React.useState(false);
   const [profileImageError, setProfileImageError] = React.useState("");
+  // The saved picture would not load. Older uploads point at a hostname that
+  // no longer exists, so the address in the database can be perfectly
+  // well-formed and still fetch nothing.
+  const [profileImageBroken, setProfileImageBroken] = React.useState(false);
   // The business's logo, which is not the same picture as the one above it.
   // profileImage is the person who owns the account; this is the mark that
   // goes on the public listing, the quotations and the invoices. The column
@@ -379,15 +383,11 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
         vendor.picture ||
         null;
 
-      // Normalize URL - fix /src/uploads/ to /uploads/ if present
-      let imageUrl = candidate;
-      if (imageUrl && typeof imageUrl === "string") {
-        imageUrl = imageUrl.replace(/\/src\/uploads\//g, "/src/uploads/");
-      } else {
-        imageUrl = null;
-      }
-
-      setProfileImagePreview(imageUrl);
+      // No rewriting here on purpose. Pictures saved under the old backend
+      // hostname cannot be recovered by pointing them at the new one - the
+      // files were never carried across, so the same name 404s there too.
+      // Those vendors have to upload again.
+      setProfileImagePreview(typeof candidate === "string" && candidate ? candidate : null);
     } else {
       setProfileImagePreview(null);
     }
@@ -395,6 +395,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     return () => {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
+    setProfileImageBroken(false);
   }, [profileImageFile, isImageRemoved, vendor]);
 
   React.useEffect(() => {
@@ -636,7 +637,8 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
             <div className="d-flex flex-column align-items-center" style={{ width: 96, flex: "0 0 96px" }}>
               <div className="position-relative" style={{ width: 96, height: 96 }}>
                 {profileImagePreview &&
-                typeof profileImagePreview === "string" ? (
+                typeof profileImagePreview === "string" &&
+                !profileImageBroken ? (
                   <>
                     <img
                       src={profileImagePreview}
@@ -648,12 +650,17 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
                         borderRadius: "50%",
                         border: "2px solid #fce7f3",
                       }}
-                      onError={(e) => {
+                      // Hiding the image on its own left the ✕ and the
+                      // Remove link floating over an empty circle, which
+                      // reads as "a photo is set" when there is nothing
+                      // there. Fall back to the placeholder instead, so the
+                      // screen says plainly that no picture is showing.
+                      onError={() => {
                         console.error(
                           "Failed to load profile image:",
                           profileImagePreview
                         );
-                        e.target.style.display = "none";
+                        setProfileImageBroken(true);
                       }}
                     />
                     <button
@@ -695,7 +702,15 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
                   </div>
                 )}
               </div>
-              {profileImagePreview && (
+              {profileImageBroken && (
+                <div
+                  className="text-danger small mt-1 text-center fw-semibold"
+                  style={{ fontSize: "0.72rem", lineHeight: 1.25 }}
+                >
+                  Saved photo could not be loaded. Please upload it again.
+                </div>
+              )}
+              {profileImagePreview && !profileImageBroken && (
                 <button
                   type="button"
                   className="btn btn-link text-danger p-0 mt-1 text-decoration-none fw-semibold"
