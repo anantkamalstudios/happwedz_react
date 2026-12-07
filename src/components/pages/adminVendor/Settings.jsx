@@ -23,10 +23,12 @@ import {
   FiSave,
   FiEdit3,
   FiLink,
+  FiDollarSign,
 } from "react-icons/fi";
 import InstagramConnect from "./subVendors/InstagramConnect";
 import WhatsAppConnect from "./crm/WhatsAppConnect";
 import SubscriptionSettings from "./subscription/SubscriptionSettings";
+import PayoutSettings from "./PayoutSettings";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 
 const Settings = () => {
@@ -145,6 +147,17 @@ const Settings = () => {
                     >
                       <FiCreditCard className="me-2" />
                       Payments &amp; Subscription
+                    </Nav.Link>
+                  </Nav.Item>
+                  {/* What a vendor pays HappyWedz is the tab above. This is
+                      the other direction: how couples pay the vendor. */}
+                  <Nav.Item>
+                    <Nav.Link
+                      active={activeTab === "getting-paid"}
+                      onClick={() => setActiveTab("getting-paid")}
+                    >
+                      <FiDollarSign className="me-2" />
+                      Getting Paid
                     </Nav.Link>
                   </Nav.Item>
                   {hasIntegrations && (
@@ -310,6 +323,8 @@ const Settings = () => {
 
             {/* Payments & Subscription */}
             {activeTab === "billing" && <SubscriptionSettings />}
+
+            {activeTab === "getting-paid" && <PayoutSettings />}
 
             {/* Notifications */}
             {activeTab === "notifications" && (

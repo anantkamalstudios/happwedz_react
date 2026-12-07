@@ -18,6 +18,7 @@ import { normalizeStatus, buildStatusFilters } from "../../../../../utils/bookin
 import { QUOTATIONS_URL } from "../useBookingData";
 import BookingCard from "../BookingCard";
 import PriceNegotiationBox from "../PriceNegotiationBox";
+import DealPaymentBox from "../DealPaymentBox";
 import { StatusPills, PanelLoading, PanelEmpty, PanelError } from "./PanelChrome";
 
 /**
@@ -269,6 +270,13 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
                         requestId={requestId}
                         quotePrice={item.quote?.price}
                         status={item.status}
+                        onChanged={onRetry}
+                      />
+                    </div>
+
+                    <div>
+                      <DealPaymentBox
+                        requestId={requestId}
                         onChanged={onRetry}
                       />
                     </div>

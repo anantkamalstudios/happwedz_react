@@ -779,3 +779,34 @@
   margin-top: 0.35rem;
   flex-wrap: wrap;
 }
+
+/* ---------- paying the vendor ---------- */
+.hw-bk-pay-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: flex-start;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f4ebef;
+}
+
+.hw-bk-pay-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.hw-bk-pay-qr {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #f1e3ea;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+/* The UPI deep link is an anchor, so it needs the button's text treatment. */
+a.hw-bk-btn {
+  text-decoration: none;
+}
