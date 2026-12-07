@@ -39,6 +39,8 @@ import {
   FiShoppingBag,
 } from "react-icons/fi";
 import "./HomeAdmin.css";
+import VendorPriceOffers from "./VendorPriceOffers";
+import VendorPaymentClaims from "./VendorPaymentClaims";
 import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -727,6 +729,12 @@ const SparklineWave = ({ color = "#3b82f6" }) => (
           <span>CRM</span>
         </div>
       </div>
+
+      {/* A price offer or a payment is waiting on an answer from this vendor,
+          and both are time sensitive, so they sit on the page a vendor lands
+          on at sign-in. Each renders nothing when there is nothing waiting. */}
+      <VendorPriceOffers vendorToken={vendorToken} />
+      <VendorPaymentClaims vendorToken={vendorToken} />
 
       {/* 3 Symmetrical Admin Stat Cards */}
       <Row className="g-4 mb-4">

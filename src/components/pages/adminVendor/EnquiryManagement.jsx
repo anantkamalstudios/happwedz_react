@@ -21,6 +21,8 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { crmApi, errorMessage } from "./crm/crmApi";
 import QuotationModal from "./QuotationModal";
+import VendorPriceOffers from "./VendorPriceOffers";
+import VendorPaymentClaims from "./VendorPaymentClaims";
 import { useToast } from "../../layouts/toasts/Toast";
 import axiosInstance from "../../../services/api/axiosInstance";
 import { formatDate } from "../../../utils/dateFormat";
@@ -339,6 +341,13 @@ const EnquiryManagement = () => {
             </p>
           </div>
         </div>
+
+        {/* Anything a couple is waiting on an answer to, above the inbox.
+            A price offer and a payment both hang off an enquiry, so this is
+            the page they belong on - and unlike the leads page, it is in the
+            sidebar. Each renders nothing when there is nothing waiting. */}
+        <VendorPriceOffers vendorToken={vendorToken} />
+        <VendorPaymentClaims vendorToken={vendorToken} />
 
         {/* Stats Summary Cards - Unified HappyWedz Theme */}
         <div className="row mb-4 g-3">
