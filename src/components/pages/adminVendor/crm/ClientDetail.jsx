@@ -951,16 +951,32 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
                 </div>
                 <div>
                   <div className="crm-stat-label">Net profit</div>
-                  <div className={`crm-stat-value ${money.netProfitPaise < 0 ? "is-pending" : "is-good"}`}>
-                    {money.netProfitPaise < 0
-                      ? `${rupees(-money.netProfitPaise)} short`
-                      : rupees(money.netProfitPaise)}
-                  </div>
-                  <div className="crm-stat-note">
-                    {money.netProfitPaise < 0
-                      ? "You are paying out more than the client is paying you"
-                      : "Client amount less what you pay out"}
-                  </div>
+                  {/* A lead with nothing quoted yet has a client amount of
+                      zero, so every outgoing reads as a loss. It is not one -
+                      there is no deal to lose on. Saying "short" there would
+                      alarm a vendor who has simply noted a cost early. */}
+                  {money.finalPaise === 0 ? (
+                    <>
+                      <div className="crm-stat-value crm-muted">—</div>
+                      <div className="crm-stat-note">
+                        No client amount yet. Add an event price, a quotation
+                        or an invoice and your profit appears here.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className={`crm-stat-value ${money.netProfitPaise < 0 ? "is-pending" : "is-good"}`}>
+                        {money.netProfitPaise < 0
+                          ? `${rupees(-money.netProfitPaise)} short`
+                          : rupees(money.netProfitPaise)}
+                      </div>
+                      <div className="crm-stat-note">
+                        {money.netProfitPaise < 0
+                          ? "You are paying out more than the client is paying you"
+                          : "Client amount less what you pay out"}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </>
