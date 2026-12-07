@@ -8285,7 +8285,34 @@ const Detailed = () => {
               <div className="venue-info">
                 {/* Title + Location */}
                 <div className="mb-3">
-                  <div className="d-flex">
+                  {/* The business's logo, beside its name.
+                      It has been uploadable and stored on the vendor record
+                      with nothing anywhere showing it - which is the client's
+                      "logo added but still not visible". Hidden entirely when
+                      a vendor has not set one, rather than leaving a broken
+                      image or an empty box on every other listing. */}
+                  <div className="d-flex align-items-center gap-2">
+                    {venueData?.vendor?.logo ? (
+                      <img
+                        src={venueData.vendor.logo}
+                        alt={`${venueData?.vendor?.businessName || "Vendor"} logo`}
+                        style={{
+                          width: 48,
+                          height: 48,
+                          // contain: a logo cropped square loses its edges.
+                          objectFit: "contain",
+                          background: "#ffffff",
+                          border: "1px solid #eee",
+                          borderRadius: 10,
+                          padding: 4,
+                          flex: "0 0 48px",
+                        }}
+                        // A logo that 404s should leave no gap behind it.
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : null}
                     <h1 className="fw-bold fs-22 text-dark m-0">
                       {venueData?.attributes?.name ||
                         venueData?.attributes?.Name ||
