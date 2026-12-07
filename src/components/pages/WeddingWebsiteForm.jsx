@@ -71,11 +71,73 @@ const WeddingWebsiteForm = () => {
   };
 
   // File upload handlers
+  // What the server will actually accept. Kept in step with ALLOWED in
+  // src/middleware/weddingWebsiteUpload.js on the API: a file this list lets
+  // through and the server rejects fails the WHOLE save, every field, over
+  // one picture.
+  const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+  const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+  const PHOTO_INPUT_ACCEPT = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
+
+  /**
+   * Is this a photo we can actually upload?
+   *
+   * Checked by extension as well as MIME type, and deliberately so. Android
+   * file pickers that route through Drive or Files, and in-app browsers,
+   * routinely hand back a type of "" or "application/octet-stream" for an
+   * ordinary JPEG. The old code tested only `type.startsWith("image/")` and
+   * silently dropped those - the couple chose a photo and nothing whatsoever
+   * happened, no preview and no error, which is exactly how this was
+   * reported to us.
+   */
+  const photoProblem = (file) => {
+    const name = String(file?.name || "").toLowerCase();
+    const extension = name.slice(name.lastIndexOf("."));
+    if (PHOTO_EXTENSIONS.includes(extension)) return null;
+    if (PHOTO_TYPES.includes(file?.type)) return null;
+    if (/\.(heic|heif)$/.test(name)) {
+      return `${file.name} is an iPhone HEIC photo, which we can't accept yet. In Settings > Camera > Formats choose "Most Compatible", or share the photo to yourself first to turn it into a JPG.`;
+    }
+    return `${file.name} isn't a JPG, PNG or WEBP, so we can't use it.`;
+  };
+
+  /**
+   * Take the photo off one story, one member of the party, or one event.
+   *
+   * Bride and groom have had this since the start; these three sections were
+   * copied from that block with the button left out, and the empty
+   * position-relative wrapper around their <img> is the giveaway. Without it
+   * there is no way to change a photo at all: the file input only renders
+   * while `preview` is empty, so once a photo is attached - or whenever a
+   * saved website is reopened and preview is filled from the stored URL -
+   * the upload control is not on the page. The only button on the card says
+   * "Remove", and that deletes the whole entry, name and words and all.
+   *
+   * Clearing `preview` also drops the stored photo on the next save, which
+   * is what is wanted: the server keeps the old picture only while the item
+   * still carries an image_url, and the form writes image_url only when
+   * preview is a string.
+   */
+  const clearItemPhoto = (section, index) => {
+    setFormData((prev) => ({
+      ...prev,
+      [section]: prev[section].map((item, i) =>
+        i === index ? { ...item, image: null, preview: null } : item
+      ),
+    }));
+  };
+
   const handleFileUpload = (e, section, index = null) => {
     const files = Array.from(e.target.files);
 
     files.forEach((file) => {
-      if (file.type.startsWith("image/")) {
+      const problem = photoProblem(file);
+      if (problem) {
+        // Said out loud. A rejected file used to vanish without a word.
+        toast.error(problem);
+        return;
+      }
+      {
         const preview = URL.createObjectURL(file);
 
         if (index !== null) {
@@ -354,7 +416,17 @@ const WeddingWebsiteForm = () => {
     formData.append("weddingParty", JSON.stringify(data.weddingParty || []));
     formData.append("whenWhere", JSON.stringify(data.whenWhere || []));
     formData.append("galleryImages", JSON.stringify(data.galleryImages || []));
-    // Preserve existing slider URLs as array items (repeat field)
+    // The slider photos being kept, as one JSON field that is ALWAYS sent -
+    // even when it is empty.
+    //
+    // They used to go as a repeated text field, and an empty list simply
+    // appended nothing. The server could not tell "this couple deleted every
+    // slider photo" from "this client never sent the field", so it had to
+    // assume the latter and keep the old photos. Sending the list explicitly
+    // makes an empty slider expressible.
+    formData.append("sliderImagesKept", JSON.stringify(data.sliderImages || []));
+    // Still sent the old way too, so a server that has not been updated yet
+    // behaves exactly as it did before.
     (data.sliderImages || []).forEach((url) => {
       if (url) formData.append("sliderImages", url);
     });
@@ -1152,7 +1224,7 @@ const WeddingWebsiteForm = () => {
                     type="file"
                     id="slider-upload"
                     multiple
-                    accept="image/*"
+                    accept={PHOTO_INPUT_ACCEPT}
                     onChange={handleSliderImageUpload}
                     style={{ display: "none" }}
                   />
@@ -1517,7 +1589,7 @@ const WeddingWebsiteForm = () => {
                               </span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept={PHOTO_INPUT_ACCEPT}
                                 onChange={(e) => {
                                   const file = e.target.files[0];
                                   if (file) {
@@ -1760,7 +1832,7 @@ const WeddingWebsiteForm = () => {
                               </span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept={PHOTO_INPUT_ACCEPT}
                                 onChange={(e) => {
                                   const file = e.target.files[0];
                                   if (file) {
@@ -2013,6 +2085,28 @@ const WeddingWebsiteForm = () => {
                                 border: "3px solid #f5576c",
                               }}
                             />
+                                                      <button
+                              type="button"
+                              title="Remove this photo"
+                              aria-label="Remove this photo"
+                              onClick={() => clearItemPhoto("loveStory", index)}
+                              style={{
+                                position: "absolute",
+                                top: "-10px",
+                                right: "-10px",
+                                background: "white",
+                                border: "2px solid #f5576c",
+                                borderRadius: "50%",
+                                width: "30px",
+                                height: "30px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <FiX style={{ fontSize: "14px", color: "#f5576c" }} />
+                            </button>
                           </div>
                         ) : (
                           <label
@@ -2047,7 +2141,7 @@ const WeddingWebsiteForm = () => {
                             </span>
                             <input
                               type="file"
-                              accept="image/*"
+                              accept={PHOTO_INPUT_ACCEPT}
                               onChange={(e) =>
                                 handleFileUpload(e, "loveStory", index)
                               }
@@ -2367,6 +2461,28 @@ const WeddingWebsiteForm = () => {
                                   border: "4px solid #667eea",
                                 }}
                               />
+                                                          <button
+                                type="button"
+                                title="Remove this photo"
+                                aria-label="Remove this photo"
+                                onClick={() => clearItemPhoto("weddingParty", index)}
+                                style={{
+                                  position: "absolute",
+                                  top: "-10px",
+                                  right: "-10px",
+                                  background: "white",
+                                  border: "2px solid #667eea",
+                                  borderRadius: "50%",
+                                  width: "30px",
+                                  height: "30px",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <FiX style={{ fontSize: "14px", color: "#667eea" }} />
+                              </button>
                             </div>
                           ) : (
                             <label
@@ -2401,7 +2517,7 @@ const WeddingWebsiteForm = () => {
                               </span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept={PHOTO_INPUT_ACCEPT}
                                 onChange={(e) =>
                                   handleFileUpload(e, "weddingParty", index)
                                 }
@@ -2524,7 +2640,7 @@ const WeddingWebsiteForm = () => {
                           }}
                         >
                           <FiX style={{ marginRight: "5px" }} />
-                          Remove
+                          Remove Member
                         </button>
                       </div>
                     </div>
@@ -2708,6 +2824,28 @@ const WeddingWebsiteForm = () => {
                                 border: "3px solid #43e97b",
                               }}
                             />
+                                                      <button
+                              type="button"
+                              title="Remove this photo"
+                              aria-label="Remove this photo"
+                              onClick={() => clearItemPhoto("whenWhere", index)}
+                              style={{
+                                position: "absolute",
+                                top: "-10px",
+                                right: "-10px",
+                                background: "white",
+                                border: "2px solid #43e97b",
+                                borderRadius: "50%",
+                                width: "30px",
+                                height: "30px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <FiX style={{ fontSize: "14px", color: "#43e97b" }} />
+                            </button>
                           </div>
                         ) : (
                           <label
@@ -2742,7 +2880,7 @@ const WeddingWebsiteForm = () => {
                             </span>
                             <input
                               type="file"
-                              accept="image/*"
+                              accept={PHOTO_INPUT_ACCEPT}
                               onChange={(e) =>
                                 handleFileUpload(e, "whenWhere", index)
                               }
@@ -3159,7 +3297,7 @@ const WeddingWebsiteForm = () => {
                     type="file"
                     id="gallery-upload"
                     multiple
-                    accept="image/*"
+                    accept={PHOTO_INPUT_ACCEPT}
                     onChange={handleGalleryUpload}
                     style={{ display: "none" }}
                   />
