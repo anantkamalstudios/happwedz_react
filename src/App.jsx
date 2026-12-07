@@ -70,9 +70,6 @@ const MatrimonialLayout = lazy(
 );
 const NotFound = lazy(() => import("./components/pages/NotFound"));
 const BlogDetails = lazy(() => import("./components/pages/BlogDetails"));
-const VendorLeadsPage = lazy(
-  () => import("./components/pages/adminVendor/VendorLeadsPage"),
-);
 const InstagramCallback = lazy(
   () => import("./components/pages/adminVendor/InstagramCallback"),
 );
@@ -661,10 +658,6 @@ function App() {
                     <FinalLookPage />
                   </UserPrivateRoute>
                 }
-              />
-              <Route
-                path="/vendor-dashboard/total-leads"
-                element={<VendorLeadsPage />}
               />
               <Route
                 path="/instagram-callback"

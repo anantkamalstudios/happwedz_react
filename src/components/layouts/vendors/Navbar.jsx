@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { FaGift, FaStore, FaEnvelope, FaStar, FaCog } from "react-icons/fa";
 import { LiaHomeSolid } from "react-icons/lia";
 import { FaRegStar } from "react-icons/fa";
-import { PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiWhatsappLogoLight } from "react-icons/pi";
+import { PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiUsersThreeLight, PiWhatsappLogoLight } from "react-icons/pi";
 import { GoMail } from "react-icons/go";
 import { FiLock } from "react-icons/fi";
 import { IoSettingsOutline } from "react-icons/io5";
@@ -218,6 +218,16 @@ const Navbar = () => {
         slug: "vendor-enquiries",
         label: "Enquiries",
         icon: "/images/vendorsDashboard/enquireico.png",
+      },
+      {
+        // The leads page had no entry here at all - it was reachable only by
+        // clicking the Total Leads card on the dashboard, so a vendor working
+        // anywhere else could not get to it, and the price offers waiting on
+        // them sat unseen.
+        id: "leads",
+        slug: "total-leads",
+        label: "Leads",
+        Icon: PiUsersThreeLight,
       },
       {
         id: "message",
