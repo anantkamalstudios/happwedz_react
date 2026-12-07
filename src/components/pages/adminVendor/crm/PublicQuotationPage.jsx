@@ -162,18 +162,32 @@ const PublicQuotationPage = () => {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="crm-actions" style={{ justifyContent: "flex-end" }}>
-                <button className="crm-btn crm-btn-danger" onClick={() => setConfirming("reject")}>Decline</button>
-                <button className="crm-btn crm-btn-primary" onClick={() => setConfirming("accept")}>
-                  <CheckCircle2 size={16} /> Accept quotation
-                </button>
-              </div>
-            )}
+            ) : null}
             {error && <div className="crm-notice crm-notice-warn" style={{ marginTop: 12, marginBottom: 0 }}>{error}</div>}
-            <div style={{ marginTop: 12 }}>
-              <a className="crm-btn crm-btn-sm" href={`${API_BASE_URL}/crm/public/quotations/${token}/pdf`}>
-                <Download size={14} /> Download PDF
+
+            {/* One row, in this order: Decline, Accept, Download. Download had
+                been sitting in its own block underneath, which put it on a
+                second line. Decline and Accept drop out once the client has
+                answered, or while they are confirming; the PDF stays offered
+                either way. */}
+            {/* Only the error notice needs a gap added: it sets its own
+                bottom margin to 0, while .crm-notice otherwise leaves 14px. */}
+            <div
+              className="crm-actions-row"
+              style={{ marginTop: error ? 12 : 0 }}
+            >
+              {!status && !confirming && (
+                <>
+                  <button className="crm-btn crm-btn-danger" onClick={() => setConfirming("reject")}>
+                    Decline
+                  </button>
+                  <button className="crm-btn crm-btn-primary" onClick={() => setConfirming("accept")}>
+                    <CheckCircle2 size={16} /> Accept
+                  </button>
+                </>
+              )}
+              <a className="crm-btn" href={`${API_BASE_URL}/crm/public/quotations/${token}/pdf`}>
+                <Download size={14} /> Download
               </a>
             </div>
           </div>

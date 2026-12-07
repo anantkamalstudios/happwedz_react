@@ -114,6 +114,27 @@
   align-items: center;
 }
 
+/* The Decline / Accept / Download row on a quotation a client opens from a
+   link. Most of those links are opened on a phone, so the three must stay on
+   one line: no wrapping, and on a narrow screen they share the width evenly
+   rather than pushing the last one down. */
+.crm-actions-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+
+@media (max-width: 560px) {
+  .crm-actions-row .crm-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
 /* Buttons */
 .crm-btn {
   display: inline-flex;
