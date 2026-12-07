@@ -232,7 +232,8 @@ const WeddingEvents = ({ events, unassigned, totals, onChanged, loading }) => {
                   <strong>{event.invitedPeople}</strong>
                   <span>
                     people invited
-                    {event.invitedPeople !== event.invited && ` (${event.invited} names)`}
+                    {event.invitedPeople !== event.invited &&
+                      ` (${event.invited} ${event.invited === 1 ? "name" : "names"})`}
                   </span>
                 </div>
                 <div>
