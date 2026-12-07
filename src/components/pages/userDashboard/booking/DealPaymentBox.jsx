@@ -148,6 +148,13 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
   const outstanding = data?.amountDue
     ? Math.max(0, Number(data.amountDue) - confirmedTotal)
     : null;
+  // Everything agreed has been confirmed. Nothing here should offer to take
+  // money again: a Pay button at this point is an invitation to pay twice.
+  const settled = outstanding === 0;
+  // Written out rather than `outstanding || data.amountDue`, which fell back
+  // to the full agreed price in the one case it must not: when outstanding
+  // is 0, i.e. the booking is already paid for.
+  const payNow = outstanding === null ? data?.amountDue : outstanding;
 
   return (
     <div className="hw-bk-negotiate">
@@ -200,16 +207,14 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
                   <span className="hw-bk-negotiate-from">UPI</span>
                   <strong>{details.upiId}</strong>
                   <div className="hw-bk-negotiate-actions">
-                    <a
-                      className="hw-bk-btn hw-bk-btn--primary"
-                      href={upiLink(
-                        details.upiId,
-                        data.vendorName,
-                        outstanding || data.amountDue
-                      )}
-                    >
-                      Pay by UPI
-                    </a>
+                    {!settled && (
+                      <a
+                        className="hw-bk-btn hw-bk-btn--primary"
+                        href={upiLink(details.upiId, data.vendorName, payNow)}
+                      >
+                        Pay {rupees(payNow)} by UPI
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="hw-bk-btn hw-bk-btn--ghost"
@@ -218,14 +223,16 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
                       Copy UPI ID
                     </button>
                   </div>
-                  <p className="hw-bk-negotiate-note">
-                    The Pay button opens your UPI app on a phone. On a computer,
-                    copy the ID into your app.
-                  </p>
+                  {!settled && (
+                    <p className="hw-bk-negotiate-note">
+                      The Pay button opens your UPI app on a phone. On a
+                      computer, copy the ID into your app.
+                    </p>
+                  )}
                 </div>
               )}
 
-              {details.qrImage && !qrBroken && (
+              {details.qrImage && !qrBroken && !settled && (
                 <div className="hw-bk-pay-row">
                   <span className="hw-bk-negotiate-from">Scan to pay</span>
                   <img
