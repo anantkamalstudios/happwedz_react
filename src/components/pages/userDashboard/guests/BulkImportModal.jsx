@@ -11,6 +11,7 @@ import {
   FaCheck,
   FaSpinner,
   FaUsers,
+  FaCamera,
 } from "react-icons/fa";
 import Swal from "sweetalert2";
 import axiosInstance from "../../../../services/api/axiosInstance";
@@ -23,7 +24,7 @@ const BulkImportModal = ({
   availableGroups = [],
   userId,
 }) => {
-  const [activeTab, setActiveTab] = useState("file"); // 'file' | 'paste'
+  const [activeTab, setActiveTab] = useState("file"); // 'file' | 'paste' | 'photo'
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState("");
   const [rawPastedText, setRawPastedText] = useState("");
@@ -38,6 +39,12 @@ const BulkImportModal = ({
   // wedding.
   const [droppedRows, setDroppedRows] = useState(0);
   const fileInputRef = useRef(null);
+  // The photo tab. Separate from fileName so switching tabs does not show a
+  // spreadsheet's name over the photo preview, or the other way round.
+  const [photoName, setPhotoName] = useState("");
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [isReadingPhoto, setIsReadingPhoto] = useState(false);
+  const photoInputRef = useRef(null);
 
   if (!isOpen) return null;
 
@@ -53,6 +60,29 @@ const BulkImportModal = ({
   // the row reader below uses, kept here because finding the header row means
   // asking "is there a name column in this row" before any row is read.
   const NAME_KEYS = ["name", "guestname", "fullname", "firstname", "guest", "attendee"];
+
+  // Mirrors of the server's own value lists (src/services/guestImport.js).
+  // Anything stricter than vegetarian maps to Veg: a vegan served from the
+  // veg counter can leave what they do not eat, a vegan sent to "All" can be
+  // handed paneer cooked in cream.
+  const GUEST_TYPES = {
+    adult: "Adult", adults: "Adult", a: "Adult", grownup: "Adult",
+    child: "Child", children: "Child", kid: "Child", kids: "Child", c: "Child", infant: "Child",
+  };
+  const GUEST_MENUS = {
+    veg: "Veg", vegetarian: "Veg", v: "Veg", pureveg: "Veg", jain: "Veg",
+    vegan: "Veg", pure: "Veg", satvik: "Veg", sattvik: "Veg",
+    eggetarian: "Veg", egg: "Veg", eggitarian: "Veg",
+    nonveg: "NonVeg", nonvegetarian: "NonVeg", nv: "NonVeg", n: "NonVeg", non: "NonVeg",
+    chicken: "NonVeg", meat: "NonVeg",
+    all: "All", both: "All", any: "All", either: "All", nopreference: "All",
+  };
+  const GUEST_STATUSES = {
+    attending: "Attending", yes: "Attending", y: "Attending", confirmed: "Attending", coming: "Attending",
+    notattending: "Not Attending", no: "Not Attending", n: "Not Attending",
+    declined: "Not Attending", notcoming: "Not Attending",
+    pending: "Pending", maybe: "Pending", invited: "Pending", awaiting: "Pending",
+  };
 
   /**
    * Turn a worksheet into row objects, starting at the row that holds the
@@ -138,32 +168,18 @@ const BulkImportModal = ({
       const seat_number = getVal(["seat", "seatnumber", "table", "tablenumber", "seat_number"]);
       const rawStatus = getVal(["status", "rsvp", "attendance"]);
 
-      // Normalize Type
-      let type = "Adult";
-      if (rawType && rawType.toLowerCase().includes("child")) {
-        type = "Child";
-      }
-
-      // Normalize Menu
-      let menu = "Veg";
-      if (rawMenu) {
-        const lm = rawMenu.toLowerCase();
-        if (lm.includes("jain")) menu = "Jain";
-        else if (lm.includes("vegan")) menu = "Vegan";
-        else if (lm.includes("egg")) menu = "Eggetarian";
-        else if (lm.includes("non") || lm.includes("nv")) menu = "NonVeg";
-        else if (lm.includes("all")) menu = "All";
-        else if (lm.includes("veg")) menu = "Veg";
-      }
-
-      // Normalize Status
-      let status = "Pending";
-      if (rawStatus) {
-        const ls = rawStatus.toLowerCase();
-        if (ls.includes("not") || ls.includes("declin")) status = "Not Attending";
-        else if (ls.includes("attend") || ls.includes("yes") || ls.includes("confirm")) status = "Attending";
-        else status = "Pending";
-      }
+      // Type, menu and status, mapped exactly as the server maps them.
+      //
+      // These three used to be guessed differently here and there, so the
+      // preview showed one thing and the saved guest was another: "Jain"
+      // became Veg, a blank menu became Veg here and All on the server, a
+      // bare "no" stayed Pending here and became Not Attending there, and
+      // "kid" stayed Adult. The couple was checking a table that did not
+      // describe what they were about to store, which is the one job the
+      // preview has. The three maps above mirror the server's own lists.
+      const type = GUEST_TYPES[normalizeKey(rawType)] || "Adult";
+      const menu = GUEST_MENUS[normalizeKey(rawMenu)] || "All";
+      const status = GUEST_STATUSES[normalizeKey(rawStatus)] || "Pending";
 
       // Resolve Group ID if group name exists
       let groupId = null;
@@ -273,6 +289,58 @@ const BulkImportModal = ({
       });
 
       processRawData(rows);
+    }
+  };
+
+  /**
+   * Send a photographed list to the server to be read.
+   *
+   * The reading happens there, not here: it needs the AI key, and the rows
+   * come back cleaned by the same code that cleans an uploaded spreadsheet.
+   * Nothing is saved by that call - the names land in the preview below and
+   * the couple presses Import like any other route into this modal.
+   */
+  const handlePhoto = async (file) => {
+    if (!file) return;
+    setErrorMsg("");
+    setParsedGuests([]);
+    setDroppedRows(0);
+    setPhotoName(file.name);
+
+    // Shown beside the names so the couple can check a name against the page
+    // instead of remembering what they photographed.
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(URL.createObjectURL(file));
+
+    const body = new FormData();
+    body.append("photo", file);
+
+    setIsReadingPhoto(true);
+    try {
+      const { data } = await axiosInstance.post("/guestlist/import/photo", body, {
+        // The instance defaults to application/json, which would send the
+        // photo as a JSON string and reach multer as nothing at all.
+        headers: { "Content-Type": "multipart/form-data" },
+        // Reading a full page takes a few seconds and the server waits up to
+        // sixty. The default thirty would have the browser give up first and
+        // report a timeout for a read that was about to succeed.
+        timeout: 90000,
+      });
+      if (!data?.guests?.length) {
+        setErrorMsg(data?.message || "No names could be read from that photo.");
+        return;
+      }
+      // Through the same normaliser the other two tabs use, so a group name
+      // on the page is matched to a real group exactly as it would be from a
+      // spreadsheet.
+      processRawData(data.guests);
+    } catch (err) {
+      setErrorMsg(
+        err.response?.data?.message ||
+          "Could not read that photo. A straight-on picture of the page, in good light, usually works."
+      );
+    } finally {
+      setIsReadingPhoto(false);
     }
   };
 
@@ -468,6 +536,11 @@ const BulkImportModal = ({
     setParsedGuests([]);
     setDroppedRows(0);
     setFileName("");
+    // Released rather than left behind: an object URL holds the whole image
+    // in memory for as long as the page is open.
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview("");
+    setPhotoName("");
     setRawPastedText("");
     setErrorMsg("");
     setSelectedGlobalGroup("");
@@ -513,6 +586,13 @@ const BulkImportModal = ({
                 onClick={() => setActiveTab("paste")}
               >
                 <FaPaste /> Copy-Paste Data
+              </button>
+              <button
+                type="button"
+                className={`hw-bulk-tab ${activeTab === "photo" ? "active" : ""}`}
+                onClick={() => setActiveTab("photo")}
+              >
+                <FaCamera /> Photo of a List
               </button>
             </div>
 
@@ -587,6 +667,65 @@ const BulkImportModal = ({
                   <FaCheck /> Parse Pasted Text
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Tab 3: Photo of a written or printed list */}
+          {activeTab === "photo" && (
+            <div>
+              <div
+                className={`hw-bulk-dropzone ${isReadingPhoto ? "reading" : ""}`}
+                onClick={() => !isReadingPhoto && photoInputRef.current?.click()}
+                style={isReadingPhoto ? { cursor: "wait", opacity: 0.75 } : undefined}
+              >
+                {isReadingPhoto ? (
+                  <>
+                    <FaSpinner className="hw-bulk-drop-icon fa-spin" />
+                    <div className="hw-bulk-drop-title">Reading the names off your photo…</div>
+                    <div className="hw-bulk-drop-sub">This takes a few seconds.</div>
+                  </>
+                ) : (
+                  <>
+                    <FaCamera className="hw-bulk-drop-icon" />
+                    <div className="hw-bulk-drop-title">
+                      {photoName ? `Selected: ${photoName}` : "Photograph your guest list"}
+                    </div>
+                    <div className="hw-bulk-drop-sub">
+                      A diary page, a printed sheet or a screenshot. One page at a time,
+                      straight on and in good light. Up to 4 MB.
+                    </div>
+                    <span className="hw-bulk-browse-btn">
+                      {photoName ? "Use a Different Photo" : "Take or Choose a Photo"}
+                    </span>
+                  </>
+                )}
+                <input
+                  type="file"
+                  ref={photoInputRef}
+                  style={{ display: "none" }}
+                  accept="image/jpeg, image/png, image/webp, image/*"
+                  // Opens the camera straight away on a phone, which is where
+                  // most of these photos are taken.
+                  capture="environment"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) handlePhoto(e.target.files[0]);
+                    // Cleared so choosing the same file twice still fires.
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+
+              <div className="hw-bulk-textarea-hint mt-2">
+                Names read off a photo are a starting point, not the final list — check
+                every spelling and number below before importing. The photo is read by
+                our AI service and is not stored.
+              </div>
+
+              {photoPreview && !isReadingPhoto && (
+                <div className="hw-bulk-photo-preview mt-3">
+                  <img src={photoPreview} alt="The guest list you photographed" />
+                </div>
+              )}
             </div>
           )}
 

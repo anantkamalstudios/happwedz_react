@@ -479,3 +479,31 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* The photographed list, shown beside the names that were read off it so a
+   couple can check a spelling against the page instead of remembering it. */
+.hw-bulk-photo-preview {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 8px;
+  text-align: center;
+  /* Tall enough to read a line of handwriting, capped so the preview table
+     below it is still on the screen. */
+  max-height: 320px;
+  overflow: auto;
+}
+
+.hw-bulk-photo-preview img {
+  max-width: 100%;
+  border-radius: 8px;
+  display: block;
+  margin: 0 auto;
+}
+
+/* No hover highlight while the photo is being read: the zone is not
+   clickable then, and a pink border invites a second click. */
+.hw-bulk-dropzone.reading:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
