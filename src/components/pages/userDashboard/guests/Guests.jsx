@@ -296,7 +296,7 @@ const Guests = () => {
         status: "Pending",
         type: newGuestForm.type,
         menu: newGuestForm.menu,
-        companions: parseInt(newGuestForm.companions, 10) || 0,
+        companions: Math.max(0, parseInt(newGuestForm.companions, 10) || 0),
         seat_number: newGuestForm.seat_number || null,
       };
 
@@ -412,7 +412,7 @@ const Guests = () => {
         status: editingGuest.status || "Pending",
         type: editingGuest.type || "Adult",
         menu: editingGuest.menu || "Veg",
-        companions: parseInt(editingGuest.companions, 10) || 0,
+        companions: Math.max(0, parseInt(editingGuest.companions, 10) || 0),
         seat_number: editingGuest.seat_number ? String(editingGuest.seat_number).trim() : null,
       };
 
@@ -457,6 +457,32 @@ const Guests = () => {
   ).length;
   const adultsCount = guests.filter((g) => g && g.type === "Adult").length;
   const childrenCount = guests.filter((g) => g && g.type === "Child").length;
+
+  // How many people, not how many rows.
+  //
+  // Every count above this line counts entries in the table, and a companion
+  // is not an entry - "Rahul Verma, family of 4" is one row and four people.
+  // A list of nine with seven companions read as nine, so a couple quoting a
+  // venue or ordering plates from this screen was out by seven. The row
+  // counts stay as they are, because invitations go per row; the headcount
+  // sits under them, because catering goes per person.
+  const peopleIn = (rows) =>
+    rows.reduce(
+      // Clamped: a guest cannot bring minus two people, and a negative left
+      // in the column by an older save would report fewer people than there
+      // are rows.
+      (total, g) => total + 1 + Math.max(0, Number(g?.companions) || 0),
+      0
+    );
+
+  const companionsCount = guests.reduce(
+    (total, g) => total + (Number(g?.companions) || 0),
+    0
+  );
+  const headcount = peopleIn(guests);
+  const attendingHeadcount = peopleIn(
+    guests.filter((g) => g && g.status === "Attending")
+  );
 
   const formatGuestListForWhatsApp = () => {
     if (guests.length === 0) {
@@ -842,6 +868,13 @@ const Guests = () => {
               <div className="wgl-stat-card">
                 <h2 className="wgl-stat-number">{guests.length}</h2>
                 <p className="wgl-stat-label">Guests</p>
+                {/* Only when there are any: "9 with companions" under a 9
+                    tells the couple nothing and makes them read twice. */}
+                {companionsCount > 0 && (
+                  <p className="wgl-stat-sublabel">
+                    {headcount} with companions
+                  </p>
+                )}
               </div>
 
               <div className="wgl-stat-card">
@@ -859,6 +892,13 @@ const Guests = () => {
                   <span className="wgl-status-sublabel">
                     Not Attending: {declinedCount}
                   </span>
+                  {/* The number that orders the food: everyone who said yes,
+                      plus the people they are bringing. */}
+                  {attendingHeadcount > attendingCount && (
+                    <span className="wgl-status-sublabel">
+                      {attendingHeadcount} with companions
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1130,6 +1170,7 @@ const Guests = () => {
                     <input
                       name="companions"
                       type="number"
+                      min="0"
                       className="form-control"
                       placeholder="e.g., 2"
                       value={newGuestForm.companions}
