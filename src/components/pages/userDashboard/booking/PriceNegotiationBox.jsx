@@ -60,7 +60,10 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
   }, [load]);
 
   const openOffer = rounds.find((round) => round.status === "proposed");
-  const closed = ["cancelled", "declined", "paid", "booked"].includes(status);
+  // "accepted" and "plan_selected" belong here as much as the rest: once a
+  // price is agreed there is nothing left to negotiate, and leaving the
+  // button up invited the couple into a round the server would refuse.
+  const closed = ["cancelled", "declined", "paid", "booked", "accepted", "plan_selected"].includes(status);
   const canOffer = !!quotePrice && !openOffer && !closed;
 
   const handleSend = async (event) => {
