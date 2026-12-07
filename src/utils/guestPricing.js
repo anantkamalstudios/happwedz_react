@@ -22,9 +22,13 @@ export const slabLabel = (guests) =>
 export const readAmount = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const text = String(value).trim();
-  // A minus sign would be stripped below and turn -5 into 5, so refuse it here.
+  // A minus sign would be dropped below and turn -5 into 5, so refuse it here.
   if (text.includes("-")) return null;
-  const n = Number(text.replace(/[^0-9.]/g, ""));
+  // Pick out the first number rather than stripping the other characters:
+  // stripping turns "Rs. 45000" into ".45000", which reads as 45 paise.
+  const match = text.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const n = Number(match[0]);
   if (!Number.isFinite(n) || n <= 0) return null;
   return n;
 };

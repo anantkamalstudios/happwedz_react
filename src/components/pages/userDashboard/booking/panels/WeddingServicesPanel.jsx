@@ -9,12 +9,15 @@ import {
   FaChevronDown,
   FaChevronUp,
   FaStore,
+  FaCheck,
 } from "react-icons/fa";
 import Swal from "sweetalert2";
 import axiosInstance from "../../../../../services/api/axiosInstance";
+import { API_BASE_URL } from "../../../../../config/constants";
 import { normalizeStatus, buildStatusFilters } from "../../../../../utils/bookingStatus";
 import { QUOTATIONS_URL } from "../useBookingData";
 import BookingCard from "../BookingCard";
+import PriceNegotiationBox from "../PriceNegotiationBox";
 import { StatusPills, PanelLoading, PanelEmpty, PanelError } from "./PanelChrome";
 
 /**
@@ -25,6 +28,7 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
   const [filter, setFilter] = useState("all");
   const [expanded, setExpanded] = useState({});
   const [cancelling, setCancelling] = useState({});
+  const [accepting, setAccepting] = useState({});
 
   const statusOf = useCallback((item) => normalizeStatus(item.status, "quotation"), []);
 
@@ -81,6 +85,55 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
     }
   };
 
+  /**
+   * Confirm the vendor's quote. The endpoint has always been there; there was
+   * no button for it, so a couple who had a quote in hand had no way to say
+   * yes without ringing the vendor.
+   */
+  const handleAccept = async (requestId, price) => {
+    const confirmed = await Swal.fire({
+      title: "Confirm this booking?",
+      text: price
+        ? `You are accepting ₹${Math.round(Number(price)).toLocaleString(
+            "en-IN"
+          )} with this vendor.`
+        : "You are accepting this vendor's quotation.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Yes, confirm",
+      cancelButtonText: "Not yet",
+    });
+    if (!confirmed.isConfirmed) return;
+
+    setAccepting((prev) => ({ ...prev, [requestId]: true }));
+    try {
+      const res = await axiosInstance.post(
+        `${API_BASE_URL}/request-pricing/accept/${requestId}`
+      );
+      onUpdate?.((current) =>
+        current.map((item) =>
+          (item.requestId || item.id) === requestId
+            ? { ...item, status: "accepted" }
+            : item
+        )
+      );
+      Swal.fire(
+        "Confirmed!",
+        res.data?.message || "The vendor has been told. They will be in touch about payment.",
+        "success"
+      );
+    } catch (err) {
+      Swal.fire(
+        "Could not confirm",
+        err.response?.data?.message ||
+          "Something went wrong confirming this booking. Please try again.",
+        "error"
+      );
+    } finally {
+      setAccepting((prev) => ({ ...prev, [requestId]: false }));
+    }
+  };
+
   if (loading) return <PanelLoading label="Loading your service bookings…" />;
 
   return (
@@ -105,6 +158,14 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
             const requestId = item.requestId || item.id;
             const isOpen = !!expanded[item.id];
             const busy = !!cancelling[requestId];
+            const confirming = !!accepting[requestId];
+            // Only a quote that exists and has not already been settled or
+            // called off can be confirmed.
+            const canAccept =
+              !!item.quote?.price &&
+              !["accepted", "cancelled", "declined", "paid", "booked"].includes(
+                item.status
+              );
 
             return (
               <BookingCard
@@ -137,6 +198,17 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
                       {isOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
                       {isOpen ? "Show Less" : "Show More"}
                     </button>
+                    {canAccept && (
+                      <button
+                        type="button"
+                        className="hw-bk-btn hw-bk-btn--primary"
+                        onClick={() => handleAccept(requestId, item.quote?.price)}
+                        disabled={confirming}
+                      >
+                        <FaCheck size={12} />
+                        {confirming ? "Confirming…" : "Accept & Confirm"}
+                      </button>
+                    )}
                     {status.key !== "cancelled" && (
                       <button
                         type="button"
@@ -190,6 +262,15 @@ export default function WeddingServicesPanel({ rows, loading, error, onRetry, on
                           <p className="hw-bk-quote-msg">{item.quote.message}</p>
                         )}
                       </dl>
+                    </div>
+
+                    <div>
+                      <PriceNegotiationBox
+                        requestId={requestId}
+                        quotePrice={item.quote?.price}
+                        status={item.status}
+                        onChanged={onRetry}
+                      />
                     </div>
                   </div>
                 )}

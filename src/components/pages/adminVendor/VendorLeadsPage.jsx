@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useToast } from "../../layouts/toasts/Toast";
 import QuotationModal from "./QuotationModal";
+import VendorPriceOffers from "./VendorPriceOffers";
 import axiosInstance from "../../../services/api/axiosInstance";
 import { formatDate } from "../../../utils/dateFormat";
 import { PiUsersLight } from "react-icons/pi";
@@ -650,6 +651,9 @@ export default function VendorLeadsPage() {
       `}</style>
 
       <div className="vendor-leads-container">
+        {/* Price offers a couple is waiting on an answer to */}
+        <VendorPriceOffers vendorToken={vendorToken} />
+
         {/* Stats Cards */}
         <div className="stats-grid">
           <div className="stat-card">
