@@ -23,6 +23,94 @@ const VendorPricing = ({
     }));
   };
 
+  const pricingModel = formData.pricingModel || "";
+  const packages = Array.isArray(formData.packages)
+    ? formData.packages
+    : formData.packageDetails && Object.keys(formData.packageDetails).length
+      ? [formData.packageDetails]
+      : [];
+  const essentialExtras = Array.isArray(formData.essentialExtras) ? formData.essentialExtras : [];
+  const optionalExtras = Array.isArray(formData.optionalExtras) ? formData.optionalExtras : [];
+
+  const updateExtra = (field, index, key, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: (prev[field] || []).map((item, itemIndex) =>
+        itemIndex === index ? { ...item, [key]: value } : item
+      ),
+    }));
+  };
+
+  const addExtra = (field) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: [...(prev[field] || []), { name: "", description: "", amount: "" }],
+    }));
+  };
+
+  const removeExtra = (field, index) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: (prev[field] || []).filter((_, itemIndex) => itemIndex !== index),
+    }));
+  };
+
+  const addPackage = () => {
+    setFormData((prev) => ({
+      ...prev,
+      packages: [...(prev.packages || []), { name: "", price: "", description: "" }],
+    }));
+  };
+
+  const updatePackage = (index, key, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      packages: (prev.packages || []).map((item, itemIndex) =>
+        itemIndex === index ? { ...item, [key]: value } : item
+      ),
+    }));
+  };
+
+  const removePackage = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      packages: (prev.packages || []).filter((_, itemIndex) => itemIndex !== index),
+    }));
+  };
+
+  const renderExtras = (field, title, items, buttonLabel) => (
+    <div className="col-12 mb-3">
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        <label className="form-label fs-16 fw-semibold mb-0">{title}</label>
+        <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => addExtra(field)}>
+          + {buttonLabel}
+        </button>
+      </div>
+      {items.length === 0 && <p className="text-muted fs-14">No items added.</p>}
+      {items.map((item, index) => (
+        <div className="border rounded p-3 mb-2" key={`${field}-${index}`}>
+          <div className="row g-2 align-items-end">
+            <div className="col-md-4">
+              <label className="form-label fs-14">Name</label>
+              <input className="form-control fs-14" value={item.name || ""} onChange={(e) => updateExtra(field, index, "name", e.target.value)} placeholder="e.g. Extra hour" />
+            </div>
+            <div className="col-md-5">
+              <label className="form-label fs-14">Description</label>
+              <input className="form-control fs-14" value={item.description || ""} onChange={(e) => updateExtra(field, index, "description", e.target.value)} placeholder="Describe this charge" />
+            </div>
+            <div className="col-md-2">
+              <label className="form-label fs-14">Amount</label>
+              <input type="number" min="0" className="form-control fs-14" value={item.amount || ""} onChange={(e) => updateExtra(field, index, "amount", e.target.value)} placeholder="INR" />
+            </div>
+            <div className="col-md-1">
+              <button type="button" className="btn btn-outline-danger btn-sm w-100" onClick={() => removeExtra(field, index)} aria-label={`Remove ${title.toLowerCase()} item`}>×</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   // Compress an image File using canvas → returns base64 JPEG (≤ ~80 KB)
   const compressImage = (file) =>
     new Promise((resolve) => {
@@ -118,6 +206,19 @@ const VendorPricing = ({
             />
           </div>
 
+          <div className="col-md-4 mb-3">
+            <label className="form-label fs-16 fw-semibold">How is pricing decided?</label>
+            <select
+              className="form-select fs-14"
+              value={pricingModel}
+              onChange={(e) => setFormData((prev) => ({ ...prev, pricingModel: e.target.value }))}
+            >
+              <option value="">Select pricing type</option>
+              <option value="fixed">Fixed Price</option>
+              <option value="variable">Variable Price</option>
+            </select>
+          </div>
+
           {/* Price Range */}
           <div className="col-md-6 mb-3">
             <label className="form-label fs-16 fw-semibold">Price Range</label>
@@ -189,6 +290,36 @@ const VendorPricing = ({
 
           {/* ─── Pricing Description ─── */}
           <div className="col-12 mb-3">
+            <div className="mb-4">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="fw-bold mb-0">Packages</h5>
+                <button type="button" className="btn btn-outline-primary btn-sm" onClick={addPackage}>+ Add package</button>
+              </div>
+              {packages.length === 0 && <p className="text-muted fs-14">No packages added.</p>}
+              {packages.map((item, index) => (
+                <div className="border rounded p-3 mb-3" key={`package-${index}`}>
+                  <div className="row g-3 align-items-end">
+                    <div className="col-md-4">
+                      <label className="form-label fs-14">Package Name</label>
+                      <input className="form-control fs-14" value={item.name || ""} onChange={(e) => updatePackage(index, "name", e.target.value)} placeholder="e.g. Gold Package" />
+                    </div>
+                    <div className="col-md-4">
+                      <label className="form-label fs-14">Package Price</label>
+                      <input type="number" min="0" className="form-control fs-14" value={item.price || ""} onChange={(e) => updatePackage(index, "price", e.target.value)} placeholder="Enter package price" />
+                    </div>
+                    <div className="col-md-4 text-md-end">
+                      <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => removePackage(index)}>Remove package</button>
+                    </div>
+                    <div className="col-12">
+                      <label className="form-label fs-14">Package Description / Inclusions</label>
+                      <textarea className="form-control fs-14" rows={3} value={item.description || ""} onChange={(e) => updatePackage(index, "description", e.target.value)} placeholder="Describe what this package includes" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {renderExtras("essentialExtras", "Essential Extras", essentialExtras, "Add essential extra")}
+            {renderExtras("optionalExtras", "Optional Extras", optionalExtras, "Add optional extra")}
             <label className="form-label fs-16 fw-semibold">
               Pricing Description
             </label>
@@ -203,6 +334,14 @@ const VendorPricing = ({
                 }))
               }
               placeholder="Describe your packages, inclusions, taxes, payment terms, cancellation policy, etc."
+            />
+            <label className="form-label fs-16 fw-semibold mt-3">Exclusions</label>
+            <textarea
+              className="form-control fs-14"
+              rows={3}
+              value={formData.exclusions || ""}
+              onChange={(e) => setFormData((prev) => ({ ...prev, exclusions: e.target.value }))}
+              placeholder="Mention what is not included in the package"
             />
           </div>
 

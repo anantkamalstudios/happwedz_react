@@ -402,6 +402,15 @@ const Storefront = ({ setCompletion }) => {
                 },
                 PriceRange: attrs.PriceRange || "",
                 pricingDescription: attrs.pricing_description || "",
+                pricingModel: attrs.pricing_model || "",
+                packages: Array.isArray(attrs.packages)
+                  ? attrs.packages
+                  : attrs.package_details && typeof attrs.package_details === "object"
+                    ? [attrs.package_details]
+                    : [],
+                essentialExtras: Array.isArray(attrs.essential_extras) ? attrs.essential_extras : [],
+                optionalExtras: Array.isArray(attrs.optional_extras) ? attrs.optional_extras : [],
+                exclusions: attrs.exclusions || "",
                 pricingBrochureUrl: attrs.pricing_brochure_url || null,
                 // base64 brochure (images only — PDFs skip base64 due to DB size limits)
                 pricingBrochureBase64: attrs.pricing_brochure_base64 || null,
@@ -1038,6 +1047,11 @@ const Storefront = ({ setCompletion }) => {
         ? Number(data.startingPrice)
         : undefined,
       pricing_description: data.pricingDescription || undefined,
+      pricing_model: data.pricingModel || undefined,
+      packages: Array.isArray(data.packages) ? data.packages : [],
+      essential_extras: Array.isArray(data.essentialExtras) ? data.essentialExtras : [],
+      optional_extras: Array.isArray(data.optionalExtras) ? data.optionalExtras : [],
+      exclusions: data.exclusions || undefined,
       pricing_brochure_base64: data.pricingBrochureBase64 || undefined,
       pricing_brochure_name: data.pricingFileName || undefined,
       available_slots: Array.isArray(data.availableSlots)
