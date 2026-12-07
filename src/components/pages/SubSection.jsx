@@ -16,6 +16,7 @@ import LoadingState from "../LoadingState";
 import ErrorState from "../ErrorState";
 import Loader from "../ui/Loader";
 import SEO from "../common/SEO";
+import Breadcrumbs from "../common/Breadcrumbs";
 const toTitleCase = (str) =>
   str.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 
@@ -29,6 +30,31 @@ const normalizeServiceStatus = (value) => {
   )
     return "hide";
   return "hide";
+};
+
+/**
+ * Home > category > city, with every step but the last a link.
+ *
+ * A vendor's own page has carried this trail all along; the category pages
+ * that lead to it had nothing. On a phone, where the header collapses to a
+ * burger, that left a couple several taps deep in "Photographers in Nashik"
+ * with no visible way back to where they started - the client's "no option to
+ * come back to home page".
+ */
+const CategoryBreadcrumbs = ({ section, title, city }) => {
+  const items = [{ label: "Home", url: "/" }];
+  if (section && title) {
+    // The category is a link only when there is a city below it; as the last
+    // step it is where you already are.
+    items.push({ label: title, url: city ? `/${section}/${encodeURIComponent((title || "").toLowerCase().replace(/\s+/g, "-"))}` : undefined });
+  }
+  if (city) items.push({ label: city });
+  if (items.length < 2) return null;
+  return (
+    <div className="container px-0">
+      <Breadcrumbs items={items} />
+    </div>
+  );
 };
 
 const SubSection = () => {
@@ -286,6 +312,7 @@ const SubSection = () => {
     return (
       <div className="container-fluid">
         <SEO title={displayTitle} description={displayDescription} />
+        <CategoryBreadcrumbs section={section} title={title} city={selectedCity} />
         <MainSearch
           title={title}
           onSearch={handleSearch}
@@ -324,6 +351,7 @@ const SubSection = () => {
   return (
     <div className="container-fluid">
       <SEO title={displayTitle} description={displayDescription} />
+      <CategoryBreadcrumbs section={section} title={title} city={selectedCity} />
       <MainSearch
         title={title}
         onSearch={handleSearch}
