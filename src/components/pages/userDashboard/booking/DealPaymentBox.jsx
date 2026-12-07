@@ -155,6 +155,17 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
   // to the full agreed price in the one case it must not: when outstanding
   // is 0, i.e. the booking is already paid for.
   const payNow = outstanding === null ? data?.amountDue : outstanding;
+  // Only a phone has a UPI app registered against the upi:// scheme. On a
+  // computer the browser has nothing to hand the link to, so it does
+  // nothing at all - no app, no error, no message - and the couple is left
+  // clicking a button that looks broken. A coarse pointer is the honest
+  // test for "this is a phone or tablet"; where it cannot be answered we
+  // assume a phone, because a working link is a better wrong guess than a
+  // dead one.
+  const onPhone =
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function" ||
+    window.matchMedia("(pointer: coarse)").matches;
 
   return (
     <div className="hw-bk-negotiate">
@@ -207,7 +218,7 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
                   <span className="hw-bk-negotiate-from">UPI</span>
                   <strong>{details.upiId}</strong>
                   <div className="hw-bk-negotiate-actions">
-                    {!settled && (
+                    {!settled && onPhone && (
                       <a
                         className="hw-bk-btn hw-bk-btn--primary"
                         href={upiLink(details.upiId, data.vendorName, payNow)}
@@ -217,7 +228,11 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
                     )}
                     <button
                       type="button"
-                      className="hw-bk-btn hw-bk-btn--ghost"
+                      className={
+                        !settled && onPhone
+                          ? "hw-bk-btn hw-bk-btn--ghost"
+                          : "hw-bk-btn hw-bk-btn--primary"
+                      }
                       onClick={() => copy(details.upiId, "UPI ID")}
                     >
                       Copy UPI ID
@@ -225,8 +240,9 @@ const DealPaymentBox = ({ requestId, onChanged }) => {
                   </div>
                   {!settled && (
                     <p className="hw-bk-negotiate-note">
-                      The Pay button opens your UPI app on a phone. On a
-                      computer, copy the ID into your app.
+                      {onPhone
+                        ? "The Pay button opens your UPI app with the amount already filled in."
+                        : "UPI apps run on a phone, so there is nothing here for a computer to open. Copy the ID into your UPI app, or scan the QR below with your phone."}
                     </p>
                   )}
                 </div>
