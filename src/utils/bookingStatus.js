@@ -17,6 +17,12 @@ export const STATUS_META = {
   // state rather than "Confirmed": a confirmed order and one already in your
   // hands are not the same news.
   delivered: { label: "Delivered", tone: "ok" },
+  // Paying the vendor directly, outside Razorpay. Green, like the other
+  // states where the money question is settled.
+  paid: { label: "Paid", tone: "ok" },
+  // Agreed, a plan chosen, nothing paid yet - between accepted and paid, so
+  // neither green nor a warning.
+  plan_selected: { label: "Plan Selected", tone: "info" },
   pending: { label: "Pending", tone: "warn" },
   processing: { label: "Processing", tone: "info" },
   hold: { label: "On Hold", tone: "info" },
@@ -32,6 +38,13 @@ const MAPS = {
     REPLIED: "replied",
     BOOKED: "booked",
     ACCEPTED: "booked",
+    // These three reach the dashboard and were in none of the lists, so they
+    // fell through to "unknown" and drew a grey pill. A couple who had just
+    // paid a vendor saw the same muted chip as a booking in an unknown
+    // state.
+    PAID: "paid",
+    PLAN_SELECTED: "plan_selected",
+    DECLINED: "cancelled",
     CANCELLED: "cancelled",
     CANCELED: "cancelled",
     REJECTED: "cancelled",
@@ -100,6 +113,12 @@ const MAPS = {
 
 // Where the generic display label loses information the user needs.
 const LABEL_OVERRIDES = {
+  quotation: {
+    // Shares the cancelled pill, because both are the end of the enquiry,
+    // but a couple turning a quote down is not the booking being called off
+    // and should not be told it was.
+    DECLINED: "Declined",
+  },
   hotel: {
     PAYMENT_SUCCESS: "Awaiting Voucher",
     BOOK_FAILED_AFTER_PAYMENT: "Failed After Payment",
