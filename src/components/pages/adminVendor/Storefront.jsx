@@ -9,6 +9,10 @@ import {
   CiLocationOn,
   CiShoppingTag,
 } from "react-icons/ci";
+import {
+  serialiseGuestPricing,
+  serialiseOffers,
+} from "../../../utils/guestPricing";
 import BusinessDetails from "./subVendors/BusinessDetails";
 import PromoForm from "./subVendors/PromoForm";
 import PhotoGallery from "./subVendors/PhotoGallery";
@@ -411,6 +415,10 @@ const Storefront = ({ setCompletion }) => {
                 essentialExtras: Array.isArray(attrs.essential_extras) ? attrs.essential_extras : [],
                 optionalExtras: Array.isArray(attrs.optional_extras) ? attrs.optional_extras : [],
                 exclusions: attrs.exclusions || "",
+                guestPricing: attrs.guest_pricing || null,
+                discountOffers: Array.isArray(attrs.discount_offers)
+                  ? attrs.discount_offers
+                  : [],
                 pricingBrochureUrl: attrs.pricing_brochure_url || null,
                 // base64 brochure (images only — PDFs skip base64 due to DB size limits)
                 pricingBrochureBase64: attrs.pricing_brochure_base64 || null,
@@ -1052,6 +1060,8 @@ const Storefront = ({ setCompletion }) => {
       essential_extras: Array.isArray(data.essentialExtras) ? data.essentialExtras : [],
       optional_extras: Array.isArray(data.optionalExtras) ? data.optionalExtras : [],
       exclusions: data.exclusions || undefined,
+      guest_pricing: serialiseGuestPricing(data.guestPricing),
+      discount_offers: serialiseOffers(data.discountOffers),
       pricing_brochure_base64: data.pricingBrochureBase64 || undefined,
       pricing_brochure_name: data.pricingFileName || undefined,
       available_slots: Array.isArray(data.availableSlots)

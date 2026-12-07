@@ -1,6 +1,15 @@
 import React, { useRef, useState } from "react";
 import { BsFiletypePdf, BsImage, BsXCircleFill } from "react-icons/bs";
 import { MdOutlineUploadFile } from "react-icons/md";
+import {
+  MAX_EVENT_DAYS,
+  emptyGuestPricing,
+  formatRupees,
+  hasGuestPricing,
+  normaliseGuestPricing,
+  quoteForGuests,
+  slabLabel,
+} from "../../../../utils/guestPricing";
 
 const VendorPricing = ({
   formData,
@@ -11,6 +20,8 @@ const VendorPricing = ({
 }) => {
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
+  const [previewGuests, setPreviewGuests] = useState("200");
+  const [previewDays, setPreviewDays] = useState("1");
 
   const handleNestedInputChange = (subSection, field, value) => {
     setFormData((prev) => ({
@@ -82,6 +93,72 @@ const VendorPricing = ({
       packages: (prev.packages || []).filter((_, itemIndex) => itemIndex !== index),
     }));
   };
+
+  // ─── Guest-count packages ───
+  const guestPricing = normaliseGuestPricing(formData.guestPricing);
+  const discountOffers = Array.isArray(formData.discountOffers)
+    ? formData.discountOffers
+    : [];
+
+  const setGuestPricing = (key, value) =>
+    setFormData((prev) => ({
+      ...prev,
+      guestPricing: {
+        ...normaliseGuestPricing(prev.guestPricing),
+        [key]: value,
+      },
+    }));
+
+  const setTierPrice = (guests, value) =>
+    setFormData((prev) => {
+      const current = normaliseGuestPricing(prev.guestPricing);
+      return {
+        ...prev,
+        guestPricing: {
+          ...current,
+          tiers: current.tiers.map((tier) =>
+            Number(tier.guests) === Number(guests)
+              ? { ...tier, price: value }
+              : tier
+          ),
+        },
+      };
+    });
+
+  const clearGuestPricing = () =>
+    setFormData((prev) => ({ ...prev, guestPricing: emptyGuestPricing() }));
+
+  const addOffer = () =>
+    setFormData((prev) => ({
+      ...prev,
+      discountOffers: [
+        ...(Array.isArray(prev.discountOffers) ? prev.discountOffers : []),
+        { label: "", type: "percent", value: "", minGuests: "", minDays: "" },
+      ],
+    }));
+
+  const updateOffer = (index, key, value) =>
+    setFormData((prev) => ({
+      ...prev,
+      discountOffers: (Array.isArray(prev.discountOffers)
+        ? prev.discountOffers
+        : []
+      ).map((offer, i) => (i === index ? { ...offer, [key]: value } : offer)),
+    }));
+
+  const removeOffer = (index) =>
+    setFormData((prev) => ({
+      ...prev,
+      discountOffers: (Array.isArray(prev.discountOffers)
+        ? prev.discountOffers
+        : []
+      ).filter((_, i) => i !== index),
+    }));
+
+  // Live preview of what a couple would be quoted
+  const previewQuote = hasGuestPricing(guestPricing)
+    ? quoteForGuests(guestPricing, discountOffers, previewGuests, previewDays)
+    : null;
 
   const renderExtras = (field, title, items, buttonLabel) => (
     <div className="col-12 mb-3">
@@ -292,6 +369,332 @@ const VendorPricing = ({
               </div>
             </>
           )}
+
+          {/* ─── Price by guest count ─── */}
+          <div className="col-12 mb-4">
+            <div className="border rounded p-3">
+              <div className="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                <div>
+                  <h5 className="fw-bold mb-1">Price by guest count</h5>
+                  <p className="text-muted fs-13 mb-0">
+                    Fill in only the guest counts you cater for. Leave the rest
+                    blank. Couples see the price for the slab that fits their
+                    guest list.
+                  </p>
+                </div>
+                {hasGuestPricing(guestPricing) && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    style={addButtonStyle}
+                    onClick={clearGuestPricing}
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              <div className="row g-3 mb-3">
+                <div className="col-md-4">
+                  <label className="form-label fs-14">
+                    What does the price below mean?
+                  </label>
+                  <select
+                    className="form-select fs-14"
+                    value={guestPricing.mode}
+                    onChange={(e) => setGuestPricing("mode", e.target.value)}
+                  >
+                    <option value="per_plate">
+                      Price per guest (per plate)
+                    </option>
+                    <option value="package">
+                      One package price for the whole slab
+                    </option>
+                  </select>
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fs-14">
+                    How many days / shifts can you cover?
+                  </label>
+                  <select
+                    className="form-select fs-14"
+                    value={String(guestPricing.maxDays)}
+                    onChange={(e) =>
+                      setGuestPricing("maxDays", Number(e.target.value))
+                    }
+                  >
+                    {Array.from({ length: MAX_EVENT_DAYS }, (_, i) => i + 1).map(
+                      (n) => (
+                        <option key={`days-${n}`} value={String(n)}>
+                          {n === 1 ? "1 day / shift" : `Up to ${n} days / shifts`}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fs-14">
+                    Discount on each extra day (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    className="form-control fs-14"
+                    value={guestPricing.extraDayDiscountPercent}
+                    onChange={(e) =>
+                      setGuestPricing("extraDayDiscountPercent", e.target.value)
+                    }
+                    placeholder="e.g. 10 — leave blank for none"
+                  />
+                </div>
+                <div className="col-12">
+                  <div className="form-check">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      id="guest-pricing-multiply-days"
+                      checked={guestPricing.multiplyByDays}
+                      onChange={(e) =>
+                        setGuestPricing("multiplyByDays", e.target.checked)
+                      }
+                    />
+                    <label
+                      className="form-check-label fs-14"
+                      htmlFor="guest-pricing-multiply-days"
+                    >
+                      The price above is for one day / shift — charge again for
+                      each extra day
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="row g-2">
+                {guestPricing.tiers.map((tier) => (
+                  <div className="col-md-6 col-lg-4" key={`slab-${tier.guests}`}>
+                    <label className="form-label fs-14 mb-1">
+                      {slabLabel(tier.guests)}
+                    </label>
+                    <div className="input-group">
+                      <span className="input-group-text fs-14">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control fs-14"
+                        value={tier.price}
+                        onChange={(e) =>
+                          setTierPrice(tier.guests, e.target.value)
+                        }
+                        placeholder={
+                          guestPricing.mode === "per_plate"
+                            ? "per guest"
+                            : "total for this slab"
+                        }
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3">
+                <label className="form-label fs-14">
+                  Anything couples should know about these prices
+                </label>
+                <textarea
+                  className="form-control fs-14"
+                  rows={2}
+                  value={guestPricing.note}
+                  onChange={(e) => setGuestPricing("note", e.target.value)}
+                  placeholder="e.g. Prices include GST. Final guest count to be confirmed 7 days before the event."
+                />
+              </div>
+
+              {/* ─── Discount offers ─── */}
+              <div className="mt-4">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div>
+                    <label className="form-label fs-16 fw-semibold mb-0">
+                      Discount offers
+                    </label>
+                    <p className="text-muted fs-13 mb-0">
+                      Couples automatically see the best offer they qualify for.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary btn-sm"
+                    style={addButtonStyle}
+                    onClick={addOffer}
+                  >
+                    + Add offer
+                  </button>
+                </div>
+                {discountOffers.length === 0 && (
+                  <p className="text-muted fs-14 mb-0">No offers added.</p>
+                )}
+                {discountOffers.map((offer, index) => (
+                  <div className="border rounded p-3 mb-2" key={`offer-${index}`}>
+                    <div className="row g-2 align-items-end">
+                      <div className="col-md-4">
+                        <label className="form-label fs-14">Offer name</label>
+                        <input
+                          className="form-control fs-14"
+                          value={offer.label || ""}
+                          onChange={(e) =>
+                            updateOffer(index, "label", e.target.value)
+                          }
+                          placeholder="e.g. Early bird offer"
+                        />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fs-14">Discount type</label>
+                        <select
+                          className="form-select fs-14"
+                          value={offer.type === "flat" ? "flat" : "percent"}
+                          onChange={(e) =>
+                            updateOffer(index, "type", e.target.value)
+                          }
+                        >
+                          <option value="percent">Percent off</option>
+                          <option value="flat">Flat amount off</option>
+                        </select>
+                      </div>
+                      <div className="col-md-2">
+                        <label className="form-label fs-14">
+                          {offer.type === "flat" ? "₹ off" : "% off"}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control fs-14"
+                          value={offer.value || ""}
+                          onChange={(e) =>
+                            updateOffer(index, "value", e.target.value)
+                          }
+                          placeholder={offer.type === "flat" ? "5000" : "10"}
+                        />
+                      </div>
+                      <div className="col-md-2">
+                        <label className="form-label fs-14">Min guests</label>
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control fs-14"
+                          value={offer.minGuests || ""}
+                          onChange={(e) =>
+                            updateOffer(index, "minGuests", e.target.value)
+                          }
+                          placeholder="Any"
+                        />
+                      </div>
+                      <div className="col-md-1">
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm w-100"
+                          onClick={() => removeOffer(index)}
+                          aria-label="Remove offer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fs-14">
+                          Min days / shifts
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max={MAX_EVENT_DAYS}
+                          className="form-control fs-14"
+                          value={offer.minDays || ""}
+                          onChange={(e) =>
+                            updateOffer(index, "minDays", e.target.value)
+                          }
+                          placeholder="Any"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* ─── Live preview ─── */}
+              {previewQuote && (
+                <div
+                  className="mt-4 p-3 rounded"
+                  style={{ background: "#fff8fb", border: "1px solid #fce7f3" }}
+                >
+                  <h6 className="fw-bold mb-2">
+                    What a couple will see
+                  </h6>
+                  <div className="row g-2 align-items-end mb-3">
+                    <div className="col-6 col-md-3">
+                      <label className="form-label fs-14 mb-1">Guests</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-control fs-14"
+                        value={previewGuests}
+                        onChange={(e) => setPreviewGuests(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <label className="form-label fs-14 mb-1">
+                        Days / shifts
+                      </label>
+                      <select
+                        className="form-select fs-14"
+                        value={previewDays}
+                        onChange={(e) => setPreviewDays(e.target.value)}
+                        disabled={!guestPricing.multiplyByDays}
+                      >
+                        {Array.from(
+                          { length: guestPricing.maxDays },
+                          (_, i) => i + 1
+                        ).map((n) => (
+                          <option key={`preview-days-${n}`} value={String(n)}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <p className="fs-14 mb-1">
+                    Slab used: <strong>{slabLabel(previewQuote.tier.guests)}</strong>
+                    {guestPricing.mode === "per_plate" && (
+                      <>
+                        {" "}
+                        — {formatRupees(previewQuote.tier.price)} ×{" "}
+                        {previewQuote.guestCount} guests
+                      </>
+                    )}
+                  </p>
+                  <p className="fs-14 mb-1">
+                    One day / shift: {formatRupees(previewQuote.perDay)}
+                  </p>
+                  {previewQuote.extraDays > 0 && (
+                    <p className="fs-14 mb-1">
+                      {previewQuote.extraDays} extra day
+                      {previewQuote.extraDays > 1 ? "s" : ""}:{" "}
+                      {formatRupees(previewQuote.extraDaysTotal)}
+                      {previewQuote.extraDayDiscount > 0 &&
+                        ` (${previewQuote.extraDayDiscount}% off)`}
+                    </p>
+                  )}
+                  {previewQuote.discount > 0 && (
+                    <p className="fs-14 mb-1 text-success">
+                      {previewQuote.offer?.label || "Discount"}: −
+                      {formatRupees(previewQuote.discount)}
+                    </p>
+                  )}
+                  <p className="fs-18 fw-bold mb-0" style={{ color: "#ed1173" }}>
+                    Total: {formatRupees(previewQuote.total)}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* ─── Pricing Description ─── */}
           <div className="col-12 mb-3">

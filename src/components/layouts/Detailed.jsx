@@ -11,6 +11,11 @@ import WishlistBubble from "../common/WishlistBubble";
 import "swiper/css";
 import "swiper/css/autoplay";
 import PricingModal from "./PricingModal";
+import GuestPackagePricing from "./GuestPackagePricing";
+import {
+  hasGuestPricing,
+  normaliseGuestPricing,
+} from "../../utils/guestPricing";
 import BusinessClaimForm from "../pages/BusinessClaimForm";
 import DOMPurify from "dompurify";
 import "../pages/adminVendor/subVendors/VendorAvailability.css";
@@ -6857,7 +6862,24 @@ const Detailed = () => {
       ? brochureBase64
       : brochureUrl || null;
 
-    const hasAny = !!(desc || imageSrc || brochureName || startingPrice);
+    // The whole section is hidden unless something below is filled in, so the
+    // guest-count table, packages and extras have to count towards it too.
+    const attrs = venueData?.attributes || {};
+    const hasPackageDetail = !!(
+      hasGuestPricing(normaliseGuestPricing(attrs.guest_pricing)) ||
+      (Array.isArray(attrs.packages) && attrs.packages.length) ||
+      (Array.isArray(attrs.essential_extras) && attrs.essential_extras.length) ||
+      (Array.isArray(attrs.optional_extras) && attrs.optional_extras.length) ||
+      (typeof attrs.exclusions === "string" && attrs.exclusions.trim())
+    );
+
+    const hasAny = !!(
+      desc ||
+      imageSrc ||
+      brochureName ||
+      startingPrice ||
+      hasPackageDetail
+    );
 
     return {
       hasAny,
@@ -8066,6 +8088,9 @@ const Detailed = () => {
                     </Row>
                   </div>
                 </div>
+
+                {/* Guest-count prices, packages, extras and exclusions */}
+                <GuestPackagePricing attributes={venueData?.attributes} />
               </div>
             )}
 
