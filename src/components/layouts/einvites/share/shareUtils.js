@@ -1,12 +1,28 @@
 // Links and messages used when a couple shares their invitation.
 
 import { pageTitle } from "../design/einviteDesign";
+import { API_BASE_URL } from "../../../../config/constants";
 
 export const siteOrigin = () => (typeof window === "undefined" ? "https://happywedz.com" : window.location.origin);
 
 // The card's plain link shows every card; share links show a chosen set.
 export const cardViewUrl = (cardId) => `${siteOrigin()}/einvites/view/${cardId}`;
-export const shareLinkUrl = (token) => `${siteOrigin()}/einvites/i/${token}`;
+
+// What a guest receives goes through the API, not straight to the SPA.
+//
+// Pasted into WhatsApp, the old /einvites/i/<token> link showed a bare blue
+// URL: chat apps build their preview card from Open Graph tags read by a
+// crawler that does not run JavaScript, and this site renders entirely in the
+// browser, so there was nothing for it to read. The API serves the same link
+// as real HTML carrying the invitation's own artwork and then sends the
+// browser on to the page below, so the guest lands in exactly the same place
+// having seen a picture of the invitation in their chat first.
+export const shareLinkUrl = (token) =>
+  `${String(API_BASE_URL || "https://api.happywedz.com").replace(/\/+$/, "")}/i/${token}`;
+
+// Where that link ends up, for anywhere the app needs the page itself rather
+// than the shareable address.
+export const inviteViewUrl = (token) => `${siteOrigin()}/einvites/i/${token}`;
 
 export const inviteMessage = ({ cardName, url, guestName }) =>
   `${guestName ? `Dear ${guestName},\n\n` : ""}You're invited! 💌\nPlease view ${cardName || "our invitation"} and let us know if you can come:\n${url}`;
