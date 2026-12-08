@@ -225,6 +225,9 @@ export default function CabSearchResults() {
 
   const [loading, setLoading] = useState(Boolean(payload));
   const [data, setData] = useState(null);
+  // Largest seat count the route offers at all, looked up only when the
+  // traveller's own search came back empty. See the probe below.
+  const [routeMaxSeats, setRouteMaxSeats] = useState(null);
   const [error, setError] = useState("");
   const [policyQuote, setPolicyQuote] = useState(null);
   // Agent markup per quote, keyed by the quotation ids the card is drawn from.
@@ -288,8 +291,32 @@ export default function CabSearchResults() {
     setLoading(true);
     setError("");
 
+    setRouteMaxSeats(null);
+
     fetchCabQuotes(payload, { signal: controller.signal })
-      .then((result) => setData(result))
+      .then((result) => {
+        setData(result);
+        // TripJack filters on the passenger count we send, so a party larger
+        // than anything on the route gets an empty list and no reason why.
+        // One extra call for a single passenger asks what the route does
+        // offer, purely so the screen can say "the largest takes 5". These
+        // quotes are never shown or booked.
+        const empty = !(result?.quotesInfo || []).length;
+        if (!empty || Number(payload.passengers) <= 1) return;
+        return fetchCabQuotes(
+          { ...payload, passengers: 1, bags: 0 },
+          { signal: controller.signal },
+        )
+          .then((probe) => {
+            const seats = flattenCabQuotes(probe?.quotesInfo)
+              .map((q) => cabSeats(q))
+              .filter((n) => Number.isFinite(n));
+            if (seats.length) setRouteMaxSeats(Math.max(...seats));
+          })
+          .catch(() => {
+            // The probe is a nicety; its failure must not replace the results.
+          });
+      })
       .catch((err) => {
         if (err?.code === "ERR_CANCELED" || err?.name === "CanceledError") return;
         // Upstream failures arrive as HTTP 200 with status:false, so prefer the
@@ -520,7 +547,18 @@ export default function CabSearchResults() {
           ) : error ? (
             <div className="cabx-state cabx-state--error">{error}</div>
           ) : quotes.length === 0 ? (
-            <div className="cabx-state">No cabs available for this route.</div>
+            <div className="cabx-state">
+              {routeMaxSeats !== null && routeMaxSeats < searchedPax ? (
+                <>
+                  No single cab on this route seats {searchedPax}. The largest
+                  available takes {routeMaxSeats}
+                  {routeMaxSeats === 1 ? " passenger" : " passengers"} — book two
+                  cars, or lower the group size to see what is on offer.
+                </>
+              ) : (
+                "No cabs available for this route."
+              )}
+            </div>
           ) : groups.length === 0 ? (
             <div className="cabx-state">
               {largest !== null && largest < searchedPax ? (
