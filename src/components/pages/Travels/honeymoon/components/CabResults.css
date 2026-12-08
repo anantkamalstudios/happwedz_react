@@ -238,6 +238,11 @@
 
 .cabx-count strong { color: #1a1f36; font-weight: 700; }
 
+/* The note that follows the count can be a full sentence, so the row
+   wraps rather than pushing the route off a narrow screen. */
+.cabx-count { flex-wrap: wrap; }
+.cabx-count-note { color: #6b7280; font-size: 13px; }
+
 .cabx-list { display: flex; flex-direction: column; gap: 14px; }
 
 .cabx-state {

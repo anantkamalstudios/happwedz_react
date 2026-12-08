@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import {
   buildCabBookingPayload,
+  cabBags,
+  cabSeats,
   createCabBooking,
   createCabPaymentOrder,
   fetchCabBookingDetails,
@@ -511,8 +513,8 @@ export default function CabBookingPage() {
             <div className="cbk-veh-main">
               <h3>{quote.label || quote.vehicleType}</h3>
               <div className="cbk-veh-chips">
-                <span><Users size={13} /> {quote.paxCapacity ?? quote.paxCount ?? "-"} Seats</span>
-                <span><Briefcase size={13} /> {quote.luggageCapacity ?? quote.luggageCount ?? "-"} Bags</span>
+                <span><Users size={13} /> {cabSeats(quote) ?? "-"} Seats</span>
+                <span><Briefcase size={13} /> {cabBags(quote) ?? "-"} Bags</span>
               </div>
               <button type="button" className="cbk-policies" onClick={() => setPolicyOpen(true)}>
                 View policies

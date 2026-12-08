@@ -484,7 +484,10 @@ function LocationAutocomplete({ value, onChange, onSelect, placeholder }) {
     const timeoutId = setTimeout(async () => {
       try {
         setLoading(true);
-        const response = await fetchHotelCityRegions({ keyword: query, limit: 500, countryName: "INDIA" });
+        // No countryName: the city-region cache the backend serves is global, so
+        // leaving it out lets couples search honeymoon destinations abroad
+        // (Paris, Dubai, Bali) and not just Indian cities.
+        const response = await fetchHotelCityRegions({ keyword: query, limit: 200 });
         const rawSuggestions = extractSuggestionList(response);
         const normalized = rawSuggestions
           .map((item) => normalizeHotelSuggestion(item))

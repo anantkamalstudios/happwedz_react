@@ -314,6 +314,43 @@ export const buildCabBookingPayload = ({
   vendorId: quote.vendorId,
 });
 
+/**
+ * TripJack reports two capacities per option and they disagree. The group's
+ * paxCapacity/luggageCapacity are the vehicle class's generic catalogue
+ * figures; the quote's own paxCount/luggageCount are the vendor's actual
+ * vehicle, and those are what the supplier filters and sells on. paxCount
+ * counts the driver, so a quote with paxCount 3 seats 2 travellers — which is
+ * why a Standard Sedan advertising "3 seats" used to disappear the moment
+ * someone searched for 3 passengers. These two helpers return the figures the
+ * traveller can actually book, so the card and the filter agree.
+ *
+ * Verified against live Mumbai-Pune quotes: the supplier returns an option
+ * only when quote.paxCount > requested pax and quote.luggageCount >= requested
+ * bags.
+ */
+export const cabSeats = (quote) => {
+  const fromQuote = Number(quote?.paxCount);
+  if (Number.isFinite(fromQuote) && fromQuote > 1) return fromQuote - 1;
+  const fromGroup = Number(quote?.paxCapacity);
+  return Number.isFinite(fromGroup) ? fromGroup : null;
+};
+
+export const cabBags = (quote) => {
+  const fromQuote = Number(quote?.luggageCount);
+  if (Number.isFinite(fromQuote)) return fromQuote;
+  const fromGroup = Number(quote?.luggageCapacity);
+  return Number.isFinite(fromGroup) ? fromGroup : null;
+};
+
+/** True when the option can carry the group the traveller searched for. */
+export const cabFits = (quote, { passengers = 1, bags = 0 } = {}) => {
+  const seats = cabSeats(quote);
+  const boot = cabBags(quote);
+  if (seats !== null && seats < Number(passengers || 1)) return false;
+  if (boot !== null && boot < Number(bags || 0)) return false;
+  return true;
+};
+
 /** Flattens quotesInfo groups into one sorted list of bookable options. */
 export const flattenCabQuotes = (quotesInfo) => {
   if (!Array.isArray(quotesInfo)) return [];

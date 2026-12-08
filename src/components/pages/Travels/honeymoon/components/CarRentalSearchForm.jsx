@@ -129,10 +129,12 @@ export default function CarRentalSearchForm() {
         journeyType,
         tripType,
         passengers: Number(passengers) || 1,
-        quoteFilter: {
-          paxCount: Number(passengers) || 1,
-          ...(journeyType === "outstation" ? { luggageCount: Number(luggage) || 1 } : {}),
-        },
+        bags: Number(luggage) || 0,
+        // No quoteFilter: handing the supplier paxCount/luggageCount made it
+        // drop every option that did not exceed the group size, so a search
+        // for 5 people came back completely empty even though a 5-seat
+        // minivan was on offer. The results screen filters on the capacities
+        // it displays instead, and can say why something does not fit.
       };
 
       navigate("/honeymoon/cabs", { state: { payload } });

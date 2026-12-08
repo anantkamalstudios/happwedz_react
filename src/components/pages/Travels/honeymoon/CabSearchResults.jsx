@@ -15,7 +15,13 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { fetchCabQuotes, flattenCabQuotes } from "../../../../services/api/cabApi";
+import {
+  fetchCabQuotes,
+  flattenCabQuotes,
+  cabSeats,
+  cabBags,
+  cabFits,
+} from "../../../../services/api/cabApi";
 import {
   saveBookingDraft,
   readBookingDraft,
@@ -103,10 +109,10 @@ function QuoteCard({
 
         <div className="cabx-chips">
           <span className="cabx-chip">
-            <Users size={12} /> {quote.paxCapacity ?? quote.paxCount ?? "-"} seats
+            <Users size={12} /> {cabSeats(quote) ?? "-"} seats
           </span>
           <span className="cabx-chip">
-            <Briefcase size={12} /> {quote.luggageCapacity ?? quote.luggageCount ?? "-"} bags
+            <Briefcase size={12} /> {cabBags(quote) ?? "-"} bags
           </span>
         </div>
 
@@ -242,7 +248,9 @@ export default function CabSearchResults() {
   );
   const [editPax, setEditPax] = useState(payload?.passengers || 1);
   const isRoundTrip = String(payload?.tripType || "") === "roundtrip";
-  const [editBags, setEditBags] = useState(payload?.quoteFilter?.luggageCount || 1);
+  const [editBags, setEditBags] = useState(
+    payload?.bags ?? payload?.quoteFilter?.luggageCount ?? 1,
+  );
 
   /**
    * Re-run the search in place. Origin and destination are only replaced when a
@@ -264,7 +272,10 @@ export default function CabSearchResults() {
             : { returnDate: undefined }),
           tripType: isRound ? "roundtrip" : "oneway",
           passengers: editPax,
-          quoteFilter: { ...payload.quoteFilter, paxCount: editPax, luggageCount: editBags },
+          bags: editBags,
+          // Deliberately no quoteFilter — see CarRentalSearchForm. The group
+          // size is applied to the results below, not at the supplier.
+          quoteFilter: undefined,
         },
       },
     });
@@ -306,7 +317,7 @@ export default function CabSearchResults() {
    * cards. Regrouped here so each class gets a single card with the cheaper
    * quote on it and the rest behind Compare, as the portal does.
    */
-  const groups = useMemo(() => {
+  const allGroups = useMemo(() => {
     const byClass = new Map();
     for (const q of quotes) {
       const key = `${q.vehicleType || ""}|${q.vehicleCategory || ""}|${q.label || ""}`;
@@ -317,6 +328,30 @@ export default function CabSearchResults() {
       .map((list) => list.slice().sort((a, b) => a.grossFare - b.grossFare))
       .sort((a, b) => a[0].grossFare - b[0].grossFare);
   }, [quotes]);
+
+  /**
+   * The group size is applied here rather than at the supplier, so a party too
+   * large for anything on the route gets told the biggest car available
+   * instead of a blank page.
+   */
+  const searchedPax = Number(payload?.passengers) || 1;
+  const searchedBags = Number(payload?.bags ?? payload?.quoteFilter?.luggageCount ?? 0) || 0;
+
+  const groups = useMemo(
+    () => allGroups.filter((group) => cabFits(group[0], { passengers: searchedPax, bags: searchedBags })),
+    [allGroups, searchedPax, searchedBags],
+  );
+
+  const largest = useMemo(() => {
+    let best = null;
+    for (const group of allGroups) {
+      const seats = cabSeats(group[0]);
+      if (seats !== null && (best === null || seats > best)) best = seats;
+    }
+    return best;
+  }, [allGroups]);
+
+  const hiddenCount = allGroups.length - groups.length;
   const journeyInfo = data?.journeyInfo;
   const route = data?.routeDetails;
 
@@ -486,12 +521,38 @@ export default function CabSearchResults() {
             <div className="cabx-state cabx-state--error">{error}</div>
           ) : quotes.length === 0 ? (
             <div className="cabx-state">No cabs available for this route.</div>
+          ) : groups.length === 0 ? (
+            <div className="cabx-state">
+              {largest !== null && largest < searchedPax ? (
+                <>
+                  No single cab on this route seats {searchedPax}. The largest
+                  available takes {largest}
+                  {largest === 1 ? " passenger" : " passengers"} — book two cars,
+                  or lower the group size to see what is on offer.
+                </>
+              ) : (
+                <>
+                  None of the {allGroups.length} cab
+                  {allGroups.length === 1 ? "" : "s"} on this route has room for{" "}
+                  {searchedPax} with {searchedBags} bag
+                  {searchedBags === 1 ? "" : "s"}. Try fewer bags or a second car.
+                </>
+              )}
+            </div>
           ) : (
             <>
               <div className="cabx-count">
                 Showing {groups.length} cab{groups.length > 1 ? "s" : ""} from{" "}
                 <strong>{route?.origin?.city || payload.origin.displayAddress}</strong> to{" "}
                 <strong>{route?.destination?.city || payload.destination.displayAddress}</strong>
+                {hiddenCount > 0 ? (
+                  <span className="cabx-count-note">
+                    {" "}
+                    &middot; {hiddenCount} smaller option{hiddenCount === 1 ? "" : "s"} hidden,
+                    too little room for {searchedPax}
+                    {searchedBags > 0 ? ` and ${searchedBags} bag${searchedBags === 1 ? "" : "s"}` : ""}
+                  </span>
+                ) : null}
               </div>
               <div className="cabx-list">
                 {groups.map((group) => {

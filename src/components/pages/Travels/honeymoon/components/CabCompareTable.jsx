@@ -1,4 +1,5 @@
 import { Users, Briefcase, Car, CalendarCheck, Clock, Tag, Check, Info } from 'lucide-react';
+import { cabSeats, cabBags } from '../../../../../services/api/cabApi';
 
 /**
  * The portal's inline Compare panel: the quotes that share a vehicle class,
@@ -25,9 +26,9 @@ const meetAndGreet = (quote) =>
 
 const ROWS = [
   { key: 'pax', Icon: Users, label: 'Passenger capacity',
-    value: (q) => `${q.paxCapacity ?? q.paxCount ?? '-'} pax` },
+    value: (q) => `${cabSeats(q) ?? '-'} pax` },
   { key: 'bags', Icon: Briefcase, label: 'Luggage capacity',
-    value: (q) => `${q.luggageCapacity ?? q.luggageCount ?? '-'} bags` },
+    value: (q) => `${cabBags(q) ?? '-'} bags` },
   { key: 'type', Icon: Car, label: 'Vehicle type',
     value: (q) => q.model || q.similarType || '-' },
   { key: 'cancel', Icon: CalendarCheck, label: 'Free cancellation', value: freeCancellation },
