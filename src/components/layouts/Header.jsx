@@ -449,6 +449,17 @@ const Header = () => {
 
               {/* Menu Items */}
               <ul className="list-unstyled mb-0">
+                {/* Home. The drawer had no labelled way back to the home page -- only
+                    the logo above it, which nobody reads as a Home link. */}
+                <li className="mb-2">
+                  <Link
+                    to="/"
+                    onClick={handleMobileLinkClick}
+                    className="btn w-100 text-start d-flex align-items-center p-3 border-0 bg-light text-decoration-none"
+                  >
+                    <span className="fw-semibold">Home</span>
+                  </Link>
+                </li>
                 {/* Planning Tools */}
                 <li className="mb-2">
                   <button

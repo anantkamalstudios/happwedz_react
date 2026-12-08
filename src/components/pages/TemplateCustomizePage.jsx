@@ -1,3 +1,4 @@
+import BackHome from "../common/BackHome";
 import React from "react";
 import { useParams } from "react-router-dom";
 import { TEMPLATE_LIST } from "../../templates";
@@ -29,6 +30,7 @@ export default function TemplateCustomizePage() {
     return (
         <div className="">
             <NoIndex />
+            <BackHome variant="button" sticky />
             <div className="border rounded-md overflow-hidden">
                 <Component />
             </div>

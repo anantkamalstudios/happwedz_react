@@ -3,11 +3,9 @@ import { useNavigate } from "react-router-dom";
 import EinviteHeroSection from "../layouts/einvites/EinviteHeroSection";
 import ChooseTemplate from "./ChooseTemplate";
 import FaqsSection from "../layouts/Main/FaqsSection";
-import { useToast } from "../layouts/toasts/Toast";
 
 const EinviteHomePage = () => {
   const navigate = useNavigate();
-  const { addToast } = useToast();
 
   const categories = [
     {
@@ -22,7 +20,7 @@ const EinviteHomePage = () => {
       title: "Video Invitations",
       description: "Dynamic video invitation templates",
       color: "#6366f1",
-      image: "./images/commingsoon.jpg",
+      image: "./images/einvite/video-templet.jpg",
     },
     {
       id: "save_the_date",
@@ -39,11 +37,11 @@ const EinviteHomePage = () => {
 
   // Browsing designs is open to everyone; login is asked for only when a guest
   // chooses "Customise the card".
+  //
+  // Video used to show a "coming soon" toast and go nowhere, even though video designs
+  // are live, payable and renderable, and the category was already reachable from the
+  // catalogue tabs and by URL. The tile was the only thing still saying otherwise.
   const handleCategoryClick = (categoryId) => {
-    if (categoryId === "video") {
-      addToast("Video invitations coming soon!", "info");
-      return;
-    }
     openCategory(categoryId);
   };
 

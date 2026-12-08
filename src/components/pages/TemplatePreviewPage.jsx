@@ -1,3 +1,4 @@
+import BackHome from "../common/BackHome";
 import React from "react";
 import { useParams } from "react-router-dom";
 import { TEMPLATE_LIST } from "../../templates";
@@ -29,6 +30,7 @@ export default function TemplatePreviewPage() {
     return (
         <div className="min-h-screen bg-white">
             <NoIndex />
+            <BackHome variant="button" sticky />
             <Component />
         </div>
     );

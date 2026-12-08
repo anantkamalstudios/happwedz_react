@@ -1,3 +1,4 @@
+import BackHome from "../../common/BackHome";
 import React, { useEffect } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -41,6 +42,7 @@ const UserDashboardMain = () => {
 
   return (
     <div>
+      <BackHome trail={[{ label: "My Planning" }]} />
       <UserDashboardNavbar user={user} />
       {currentSlug === "my-wedding" && <Wedding user={user} token={token} />}
       {currentSlug === "checklist" && <Check user={user} token={token} />}

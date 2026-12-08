@@ -280,7 +280,7 @@ const EinviteCatalog = ({ cardType, onCardTypeChange, showBreadcrumb = true }) =
           </div>
         ) : cards.length === 0 ? (
           <div className="eiv-empty">
-            <h3>{cardType === "video" ? "Video invitations are coming soon" : "No designs match these filters"}</h3>
+            <h3>No designs match these filters</h3>
             <p>
               {culture || theme
                 ? "Try a different culture or theme."

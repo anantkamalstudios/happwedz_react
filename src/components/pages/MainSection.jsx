@@ -1,3 +1,4 @@
+import BackHome from "../common/BackHome";
 import React, { useContext, useEffect, useState } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
@@ -256,6 +257,7 @@ const MainSection = () => {
     return (
       <>
         <SEO title={displayTitle} description={displayDescription} />
+        <BackHome trail={[{ label: "Wedding Venues" }]} />
         <MainSearch />
         {!reduxLocation && <MainByRegion type="Venues" />}
 
@@ -349,6 +351,7 @@ const MainSection = () => {
     return (
       <>
         <SEO title={displayTitle} description={displayDescription} />
+        <BackHome trail={[{ label: "Wedding Vendors" }]} />
         <MainSearch title="Wedding Vendor" />
         {!reduxLocation && <MainByRegion type="vendors" />}
         <AllCategories />
