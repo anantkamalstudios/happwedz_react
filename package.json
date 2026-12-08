@@ -41,6 +41,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.541.0",
     "pannellum": "^2.5.7",
+    "qrcode.react": "^4.2.0",
     "randomcolor": "^0.6.2",
     "react": "^19.1.0",
     "react-anchor-link-smooth-scroll": "^1.0.0",

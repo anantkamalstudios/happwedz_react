@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiPlus, FiEye, FiEdit, FiTrash2, FiShare, FiCalendar, FiHeart } from "react-icons/fi";
+import { FiPlus, FiEye, FiEdit, FiTrash2, FiShare, FiCalendar, FiHeart, FiCamera } from "react-icons/fi";
 import Swal from "sweetalert2";
 import { formatDate } from "../../utils/dateFormat";
 import { useSelector } from "react-redux";
@@ -322,6 +322,17 @@ const MyWeddingWebsites = () => {
                     color: white;
                 }
                 
+                .my-wedding-websites .mww-btn-guest-photos {
+                    background: #fff0f5;
+                    color: #e91e63;
+                    border: 1px solid #f7c6d8;
+                }
+                
+                .my-wedding-websites .mww-btn-guest-photos:hover {
+                    background: #ffe3ed;
+                    transform: translateY(-1px);
+                }
+                
                 .my-wedding-websites .mww-btn-primary:hover {
                     background: #0b5ed7;
                     transform: translateY(-1px);
@@ -499,6 +510,18 @@ const MyWeddingWebsites = () => {
                                                 <FiShare /> Share
                                             </button>
                                         )}
+                                        {/* Where the printable QR code and the
+                                            approval queue live. On the card
+                                            rather than inside the website
+                                            editor, because a couple comes back
+                                            to this after the website is done. */}
+                                        <button
+                                            type="button"
+                                            className="mww-action-btn mww-btn-guest-photos"
+                                            onClick={() => navigate(`/my-wedding-websites/${website.id}/guest-photos`)}
+                                        >
+                                            <FiCamera /> Guest photos
+                                        </button>
                                         <button
                                             type="button"
                                             className="mww-action-btn mww-btn-danger"

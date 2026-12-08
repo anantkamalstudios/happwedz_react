@@ -236,6 +236,10 @@ const GuestAlbumUpload = lazy(
   () => import("./components/pages/album/GuestAlbumUpload"),
 );
 
+const WeddingAlbumDashboard = lazy(
+  () => import("./components/pages/album/WeddingAlbumDashboard"),
+);
+
 // Virtual Try-On (Design Studio) disabled — see the commented "Try Flow" routes below.
 // const BrideMakeupChoose = lazy(
 //   () => import("./components/pages/designStudio/BrideMakeupChoose"),
@@ -748,6 +752,14 @@ function App() {
                 element={
                   <UserPrivateRoute>
                     <MyWeddingWebsites />
+                  </UserPrivateRoute>
+                }
+              />
+              <Route
+                path="/my-wedding-websites/:websiteId/guest-photos"
+                element={
+                  <UserPrivateRoute>
+                    <WeddingAlbumDashboard />
                   </UserPrivateRoute>
                 }
               />
