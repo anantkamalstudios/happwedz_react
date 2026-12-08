@@ -156,8 +156,14 @@ const VendorPricing = ({
     }));
 
   // Live preview of what a couple would be quoted
+  // Essential extras are part of the figure, so the vendor's own preview has
+  // to include them - otherwise they price against a number no couple is ever
+  // shown and are surprised by the gap later.
   const previewQuote = hasGuestPricing(guestPricing)
-    ? quoteForGuests(guestPricing, discountOffers, previewGuests, previewDays)
+    ? quoteForGuests(guestPricing, discountOffers, previewGuests, previewDays, {
+        essential: essentialExtras,
+        optional: optionalExtras,
+      })
     : null;
 
   const renderExtras = (field, title, items, buttonLabel) => (
@@ -682,6 +688,17 @@ const VendorPricing = ({
                         ` (${previewQuote.extraDayDiscount}% off)`}
                     </p>
                   )}
+                  {previewQuote.essentialExtras.map((extra, i) => (
+                    <p className="fs-14 mb-1" key={`pv-ee-${i}`}>
+                      {extra.name || "Essential extra"}:{" "}
+                      {formatRupees(extra.amount)}
+                    </p>
+                  ))}
+                  {previewQuote.essentialExtrasTotal > 0 && (
+                    <p className="fs-14 mb-1 pt-1 border-top">
+                      Net price: {formatRupees(previewQuote.netSubtotal)}
+                    </p>
+                  )}
                   {previewQuote.discount > 0 && (
                     <p className="fs-14 mb-1 text-success">
                       {previewQuote.offer?.label || "Discount"}: −
@@ -689,8 +706,15 @@ const VendorPricing = ({
                     </p>
                   )}
                   <p className="fs-18 fw-bold mb-0" style={{ color: "#ed1173" }}>
-                    Total: {formatRupees(previewQuote.total)}
+                    {previewQuote.discount > 0 ? "Couple pays" : "Net price"}:{" "}
+                    {formatRupees(previewQuote.total)}
                   </p>
+                  {previewQuote.optionalExtras.length > 0 && (
+                    <p className="fs-12 text-muted mt-1 mb-0">
+                      Optional add-ons are offered on top and are not in this
+                      figure.
+                    </p>
+                  )}
                 </div>
               )}
             </div>

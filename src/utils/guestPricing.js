@@ -119,7 +119,26 @@ const offerAmount = (offer, subtotal) => {
  * Work out a quote. Returns null when the vendor has not priced any slab.
  * `offers` is optional; the single best-value offer that applies is used.
  */
-export const quoteForGuests = (pricing, offers, guests, days) => {
+/**
+ * Essential and optional extras, as the vendor editor stores them.
+ *
+ * Shape is { name, description, amount }. An extra with neither a name nor a
+ * figure is a blank row the vendor never filled in, and is dropped rather
+ * than shown to a couple as an unnamed charge.
+ */
+export const normaliseExtras = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .map((extra) => ({
+      name: String(extra?.name || "").trim(),
+      description: String(extra?.description || "").trim(),
+      amount: readAmount(extra?.amount) || 0,
+    }))
+    .filter((extra) => extra.name || extra.amount);
+
+export const extrasTotal = (extras) =>
+  normaliseExtras(extras).reduce((sum, extra) => sum + extra.amount, 0);
+
+export const quoteForGuests = (pricing, offers, guests, days, extras) => {
   const tier = tierForGuests(pricing, guests);
   if (!tier) return null;
 
@@ -144,13 +163,31 @@ export const quoteForGuests = (pricing, offers, guests, days) => {
   );
   const subtotal = perDay + extraDaysTotal;
 
+  // Net Pricing: what the couple actually owes before any discount.
+  //
+  // The client's words were "Fixed pricing + Essential Extras = Net Pricing".
+  // Essential extras are the ones there is no choosing about - a caterer's
+  // service charge, a venue's cleaning fee - so leaving them out of the
+  // headline produced a figure nobody could ever pay. They used to render as
+  // a decorative list beside a total that ignored them.
+  //
+  // Optional extras stay OUT of the figure and are returned separately, to be
+  // offered as add-ons. The client's formula names only essential ones.
+  const essentialExtras = normaliseExtras(extras?.essential);
+  const essentialExtrasTotal = essentialExtras.reduce((sum, e) => sum + e.amount, 0);
+  const netSubtotal = subtotal + essentialExtrasTotal;
+
+  // Offers come off the net figure, not the bare base. "10% off" against a
+  // number the couple never sees would be a smaller discount than the words
+  // promise. With no essential extras netSubtotal equals subtotal, so every
+  // vendor priced before today keeps exactly the total they had.
   const applicable = normaliseOffers(offers).filter((o) =>
     offerApplies(o, guestCount, dayCount)
   );
   let bestOffer = null;
   let discount = 0;
   applicable.forEach((offer) => {
-    const amount = offerAmount(offer, subtotal);
+    const amount = offerAmount(offer, netSubtotal);
     if (amount > discount) {
       discount = amount;
       bestOffer = offer;
@@ -166,9 +203,13 @@ export const quoteForGuests = (pricing, offers, guests, days) => {
     extraDaysTotal,
     extraDayDiscount,
     subtotal,
+    essentialExtras,
+    essentialExtrasTotal,
+    netSubtotal,
+    optionalExtras: normaliseExtras(extras?.optional),
     discount,
     offer: bestOffer,
-    total: Math.max(0, subtotal - discount),
+    total: Math.max(0, netSubtotal - discount),
   };
 };
 

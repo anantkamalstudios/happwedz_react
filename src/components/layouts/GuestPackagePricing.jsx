@@ -45,8 +45,14 @@ const GuestPackagePricing = ({ attributes }) => {
   );
   const [days, setDays] = useState("1");
 
+  // Essential extras belong IN the figure - they are the charges a couple has
+  // no choice about. Optional ones are passed through so they can be shown
+  // beside the total as add-ons rather than folded into it.
   const quote = hasGuestPricing(pricing)
-    ? quoteForGuests(pricing, offers, guests, days)
+    ? quoteForGuests(pricing, offers, guests, days, {
+        essential: essentialExtras,
+        optional: optionalExtras,
+      })
     : null;
 
   const dayChoices = Array.from(
@@ -235,6 +241,17 @@ const GuestPackagePricing = ({ attributes }) => {
                       ` (${quote.extraDayDiscount}% off)`}
                   </p>
                 )}
+                {quote.essentialExtras.map((extra, i) => (
+                  <p className="fs-14 mb-1" key={`ee-${i}`}>
+                    {extra.name || "Essential extra"}:{" "}
+                    {formatRupees(extra.amount)}
+                  </p>
+                ))}
+                {quote.essentialExtrasTotal > 0 && (
+                  <p className="fs-14 mb-1 pt-1 border-top">
+                    Net price: {formatRupees(quote.netSubtotal)}
+                  </p>
+                )}
                 {quote.discount > 0 && (
                   <p className="fs-14 mb-1" style={{ color: "#1b7a43" }}>
                     {quote.offer?.label || "Discount"}: −
@@ -245,8 +262,17 @@ const GuestPackagePricing = ({ attributes }) => {
                   className="fs-20 fw-bold mb-1"
                   style={{ color: "#ed1173" }}
                 >
-                  Estimated total: {formatRupees(quote.total)}
+                  {quote.discount > 0 ? "You pay" : "Net price"}:{" "}
+                  {formatRupees(quote.total)}
                 </p>
+                {quote.optionalExtras.length > 0 && (
+                  <p className="fs-12 text-muted mb-1">
+                    Add-ons available on top:{" "}
+                    {quote.optionalExtras
+                      .map((e) => `${e.name} ${formatRupees(e.amount)}`)
+                      .join(", ")}
+                  </p>
+                )}
                 <p className="fs-12 text-muted mb-0">
                   An estimate, not a final quote. Send an enquiry to confirm.
                 </p>
