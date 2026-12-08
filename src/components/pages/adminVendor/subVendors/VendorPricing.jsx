@@ -229,14 +229,17 @@ const VendorPricing = ({
     if (!isImage && !isPdf) return;
 
     if (isPdf) {
-      // PDFs are too large for base64 in DB — store filename only for display
+      // A PDF is too big to squeeze into base64 in the attributes blob the way images
+      // are, so it is kept as a real File and uploaded with the save. It used to be
+      // dropped here - the filename was shown, the file was discarded, and nothing
+      // told the vendor their rate card had never been stored.
       setFormData((prev) => ({
         ...prev,
-        pricingBrochureBase64: null,   // not stored in DB
+        pricingBrochureBase64: null,
         pricingFilePreview: null,
         pricingFileType: "pdf",
         pricingFileName: file.name,
-        pricingFile: null,
+        pricingFile: file,
       }));
       return;
     }

@@ -1064,6 +1064,10 @@ const Storefront = ({ setCompletion }) => {
       discount_offers: serialiseOffers(data.discountOffers),
       pricing_brochure_base64: data.pricingBrochureBase64 || undefined,
       pricing_brochure_name: data.pricingFileName || undefined,
+      // Send the stored URL back so a vendor editing their prices keeps the brochure
+      // they uploaded earlier. Clearing it with Remove sends null, which the server
+      // treats as a deliberate removal rather than "no change".
+      pricing_brochure_url: data.pricingBrochureUrl || null,
       available_slots: Array.isArray(data.availableSlots)
         ? data.availableSlots.map((s) => ({
           date: s.date,
@@ -1305,6 +1309,12 @@ const Storefront = ({ setCompletion }) => {
 
     // Send `media` as a flat array of URL strings as requested by the frontend contract
     fd.append("media", JSON.stringify(safeMedia));
+
+    // The pricing brochure. "brochurePdf" has been an accepted upload field on this
+    // route all along; nothing ever sent a file to it.
+    if (data.pricingFile instanceof File) {
+      fd.append("brochurePdf", data.pricingFile, data.pricingFile.name || "brochure.pdf");
+    }
 
     // Append media files so backend can store actual uploads
     if (Array.isArray(photoDrafts)) {
