@@ -369,6 +369,716 @@ const Header = () => {
         />
       )}
 
+      {/* Mobile Side Drawer.
+          It lives out here, a sibling of the backdrop, and MUST stay out here.
+          Inside <nav> it was trapped: .hw-site-header is position sticky with
+          z-index 1040, which makes the nav its own stacking context, so the
+          drawer's z-index 1050 only ranked it against the nav's own children.
+          Against the page the whole nav sat at 1040, under the 1049 backdrop -
+          so the backdrop covered the menu, greyed it out, and swallowed every
+          tap on a link, closing the menu instead of following it. */}
+      <div
+        className={`position-fixed top-0 start-0 h-100 bg-white shadow-lg d-lg-none ${
+          mobileMenuOpen ? "mobile-drawer-open" : ""
+        }`}
+        style={{
+          width: "85%",
+          maxWidth: "400px",
+          zIndex: 1050,
+          transform: mobileMenuOpen ? "translateX(0)" : "translateX(-100%)",
+          transition: "transform 0.3s ease-in-out",
+          overflowY: "auto",
+          // Scrolling to the end of the menu must not start scrolling the
+          // page underneath it.
+          overscrollBehavior: "contain",
+          WebkitOverflowScrolling: "touch",
+        }}
+      >
+        {/* Drawer Header */}
+        <div className="d-flex justify-content-between align-items-center p-3 primary-bg">
+          <Link to="/" onClick={handleMobileLinkClick}>
+            <img src="/images/logo-sm-300.webp" alt="HappyWedz" width="120" height="30" />
+          </Link>
+          <button
+            className="btn border-0 p-0"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+            style={{ textAlign: "end" }}
+          >
+            <IoClose color="white" size={30} />
+          </button>
+        </div>
+
+        {/* Drawer Content */}
+        <div className="p-3">
+          {/* Location Selector */}
+          <div className="mb-3 d-flex align-items-center justify-content-between">
+            <LocationModalWithCategories />
+            {/* Design Studio (virtual try-on) entry point — disabled.
+
+            <div>
+              <Link
+                to="/try"
+                state={{ title: "Try" }}
+                onClick={handleMobileLinkClick}
+              >
+                <img
+                  src="/images/header/tryimg.png"
+                  alt="Design Studio"
+                  width="40"
+                  height="40"
+                  className="img-fluid"
+                  loading="lazy"
+                  decoding="async"
+                  style={{
+                    height: "40px",
+                    width: "40px",
+                    objectFit: "contain",
+                    cursor: "pointer",
+                  }}
+                />
+              </Link>
+            </div>
+            */}
+          </div>
+
+          {/* Menu Items */}
+          <ul className="list-unstyled mb-0">
+            {/* Home. The drawer had no labelled way back to the home page -- only
+                the logo above it, which nobody reads as a Home link. */}
+            <li className="mb-2">
+              <Link
+                to="/"
+                onClick={handleMobileLinkClick}
+                className="btn w-100 text-start d-flex align-items-center p-3 border-0 bg-light text-decoration-none"
+              >
+                <span className="fw-semibold">Home</span>
+              </Link>
+            </li>
+            {/* Planning Tools */}
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                onClick={() => toggleMobileSubmenu("planning")}
+              >
+                <span className="fw-semibold">Planning Tools</span>
+                {mobileSubmenu === "planning" ? (
+                  <FaChevronUp />
+                ) : (
+                  <FaChevronDown />
+                )}
+              </button>
+              {mobileSubmenu === "planning" && (
+                <div className="ps-3 mt-2">
+                  {tabs.map((tab) => (
+                    <Link
+                      key={tab.id}
+                      to={`/user-dashboard/${tab.slug}`}
+                      className="d-flex align-items-center py-2 text-decoration-none text-dark"
+                      onClick={handleMobileLinkClick}
+                    >
+                      <div
+                        className="d-flex align-items-center justify-content-center me-2"
+                        style={{
+                          width: "35px",
+                          height: "35px",
+                          borderRadius: "50%",
+                          backgroundColor: "#ed1173",
+                        }}
+                      >
+                        <img
+                          src={tab.img}
+                          alt=""
+                          style={{
+                            height: "25px",
+                            width: "25px",
+                            objectFit: "contain",
+                          }}
+                        />
+                      </div>
+                      <span className="small">{tab.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </li>
+
+            {/* Venues */}
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                // onClick={() => toggleMobileSubmenu("venues")}
+              >
+                <span
+                  className="fw-semibold"
+                  onClick={() => navigate("/venues")}
+                >
+                  Venues
+                </span>
+                {mobileSubmenu === "venues" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("venues")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("venues")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "venues" && (
+                <div className="ps-3 mt-2">
+                  <h6 className="fw-bold small text-uppercase primary-text mb-2">
+                    By Type
+                  </h6>
+                  {(venueSubcategories.length > 0
+                    ? [
+                        ...venueSubcategories.map((s) => s.name),
+                        "View All Venues",
+                      ]
+                    : [
+                        "Banquet Halls",
+                        "Marriage Garden / Lawns",
+                        "Wedding Resorts",
+                        "Small Function / Party Halls",
+                        "Destination Wedding Venues",
+                        "Kalyana Mandapams",
+                        "4 Star & Above Wedding Hotels",
+                        "Venue Concierge Services",
+                        "View All Venues",
+                      ]
+                  ).map((item, i) => {
+                    const isShowMore = item === "View All Venues";
+                    const cleanSlug = item
+                      .toLowerCase()
+                      .replace(/&/g, "and")
+                      .replace(/[^a-z0-9\s-]/g, "")
+                      .replace(/\s+/g, "-")
+                      .replace(/-+/g, "-")
+                      .replace(/^-+|-+$/g, "");
+                    const path = isShowMore ? "/venues" : `/venues/${cleanSlug}`;
+                    return (
+                      <Link
+                        key={i}
+                        to={path}
+                        className="d-block py-2 text-decoration-none text-dark small"
+                        onClick={handleMobileLinkClick}
+                      >
+                        {item}
+                      </Link>
+                    );
+                  })}
+
+                  <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
+                    By City
+                  </h6>
+                  {[
+                    "Mumbai",
+                    "Bangalore",
+                    "Pune",
+                    "Kolkata",
+                    "Jaipur",
+                    "Lucknow",
+                    "Hyderabad",
+                    "More",
+                  ].map((city, i) => {
+                    const isMore = city === "More";
+                    const path = isMore
+                      ? "/venues"
+                      : `/wedding-venues/${city.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")}`;
+                    return (
+                      <Link
+                        key={i}
+                        to={path}
+                        onClick={() => {
+                          if (!isMore) {
+                            dispatch(setLocation(city));
+                          }
+                          handleMobileLinkClick();
+                        }}
+                        className="d-block py-2 text-decoration-none text-dark small"
+                      >
+                        {city}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </li>
+
+            {/* Vendors */}
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                // onClick={() => toggleMobileSubmenu("vendors")}
+              >
+                <span
+                  className="fw-semibold"
+                  role="button"
+                  onClick={() => navigate("/vendors")}
+                >
+                  Vendors
+                </span>
+                {mobileSubmenu === "vendors" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("vendors")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("vendors")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "vendors" && (
+                <div
+                  className="ps-3 mt-2"
+                  style={{ maxHeight: "400px", overflowY: "auto" }}
+                >
+                  {vendorCategories.length > 0 &&
+                    vendorCategories.map((cat, i) => (
+                      <div key={cat.id || i} className="mb-3">
+                        <h6 className="fw-bold small text-uppercase primary-text mb-2">
+                          {cat.name}
+                        </h6>
+                        {Array.isArray(cat.subcategories) &&
+                          cat.subcategories.length > 0 && (
+                            <div>
+                              {cat.subcategories.map((sub, j) => (
+                                <Link
+                                  key={sub.id || j}
+                                  to={`/vendors/${toSlug(sub.name)}/${
+                                    reduxLocation
+                                      ? reduxLocation.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")
+                                      : "all"
+                                  }`}
+                                  className="d-block py-2 text-decoration-none text-dark small"
+                                  onClick={handleMobileLinkClick}
+                                >
+                                  {formatName(sub.name)}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                      </div>
+                    ))}
+                </div>
+              )}
+            </li>
+
+            {/* Wedding Inspiration */}
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                // onClick={() => toggleMobileSubmenu("photography")}
+              >
+                <span
+                  className="fw-semibold"
+                  role="button"
+                  onClick={() => navigate("/photography")}
+                >
+                  Wedding Inspiration
+                </span>
+                {mobileSubmenu === "photography" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("photography")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("photography")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "photography" && (
+                <div
+                  className="ps-3 mt-2"
+                  style={{ maxHeight: "400px", overflowY: "auto" }}
+                >
+                  {photography.length > 0 &&
+                    photography.map((cat, i) => (
+                      <div key={cat.id || i} className="mb-3">
+                        <h6 className="fw-bold small text-uppercase primary-text mb-2">
+                          {cat.name}
+                        </h6>
+                        {Array.isArray(cat.categories) &&
+                          cat.categories.length > 0 && (
+                            <div>
+                              {cat.categories.map((sub, j) => (
+                                <Link
+                                  key={sub.id || j}
+                                  to={`/photography/${toSlug(sub.name)}/${
+                                    reduxLocation
+                                      ? reduxLocation.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")
+                                      : "all"
+                                  }`}
+                                  className="d-block py-2 text-decoration-none text-dark small"
+                                  onClick={handleMobileLinkClick}
+                                >
+                                  {formatName(sub.name)}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                      </div>
+                    ))}
+                </div>
+              )}
+            </li>
+
+            {/* Moment + (formerly Photography) */}
+            <li className="mb-2">
+              <Link
+                to="/movment-plus/home"
+                className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                onClick={(e) => {
+                  handleMobileLinkClick(e);
+                  window.dispatchEvent(
+                    new CustomEvent("open-movment-sidebar")
+                  );
+                }}
+              >
+                Moment +
+              </Link>
+            </li>
+
+            {/* E-Invites */}
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                // onClick={() => toggleMobileSubmenu("einvites")}
+              >
+                <span
+                  className="fw-semibold"
+                  role="button"
+                  onClick={() => navigate("/einvites")}
+                >
+                  E-Invites
+                </span>
+                {mobileSubmenu === "einvites" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("einvites")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("einvites")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "einvites" && (
+                <div className="ps-3 mt-2">
+                  {einviteCategories.map((sub, j) => (
+                    <Link
+                      key={sub.cardType || j}
+                      to={`/einvites/category/${sub.cardType}`}
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={handleMobileLinkClick}
+                    >
+                      {formatName(sub.title)}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </li>
+
+            {/* Shop */}
+            <li className="mb-2">
+              <a
+                href={`${STORE_ORIGIN}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                onClick={handleMobileLinkClick}
+              >
+                Shop
+              </a>
+            </li>
+
+            {/* Blog is hidden on mobile so the drawer carries the same
+                sections as the desktop bar, where this entry is also commented
+                out. Restore here and in the desktop nav together. */}
+            {/*
+            <li className="mb-2">
+              <button
+                className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
+                // onClick={() => toggleMobileSubmenu("blog")}
+              >
+                <span
+                  className="fw-semibold"
+                  role="button"
+                  onClick={() => navigate("/blog")}
+                >
+                  Blog
+                </span>
+                {mobileSubmenu === "blog" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("blog")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("blog")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "blog" && (
+                <div
+                  className="ps-3 mt-2"
+                  style={{ maxHeight: "400px", overflowY: "auto" }}
+                >
+                  <h6 className="fw-bold small text-uppercase primary-text mb-2">
+                    Browse by Category
+                  </h6>
+                  {browseByCategory.map((topic, index) => (
+                    <Link
+                      key={index}
+                      to="/blog"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={handleMobileLinkClick}
+                    >
+                      {topic}
+                    </Link>
+                  ))}
+
+                  <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
+                    Popular Sections
+                  </h6>
+                  {popularSections.map((category, index) => (
+                    <Link
+                      key={index}
+                      to="/blog"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={handleMobileLinkClick}
+                    >
+                      {category}
+                    </Link>
+                  ))}
+
+                  <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
+                    Most Searched Blogs
+                  </h6>
+                  {mostSearchedBlogs.map((idea, index) => (
+                    <Link
+                      key={index}
+                      to="/blog"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={handleMobileLinkClick}
+                    >
+                      {idea}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </li>
+            */}
+
+            {/* Genie */}
+            <li className="mb-2">
+              <Link
+                to="/shaadi-ai"
+                className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                onClick={handleMobileLinkClick}
+              >
+                ShaadiAI
+              </Link>
+            </li>
+
+            {/* Honeymoon */}
+            <li className="mb-2">
+              <Link
+                to="/honeymoon"
+                className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                onClick={handleMobileLinkClick}
+              >
+                Honeymoon
+              </Link>
+            </li>
+
+            {/* Real Wedding is hidden on mobile so the drawer carries the same
+                sections as the desktop bar, where this entry is also commented
+                out. Restore here and in the desktop nav together. */}
+            {/*
+            <li className="mb-2">
+              <button className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light">
+                <span
+                  className="fw-semibold"
+                  role="button"
+                  onClick={() => navigate("real-wedding")}
+                >
+                  Real Wedding
+                </span>
+                {mobileSubmenu === "real-wedding" ? (
+                  <FaChevronUp
+                    onClick={() => toggleMobileSubmenu("real-wedding")}
+                  />
+                ) : (
+                  <FaChevronDown
+                    onClick={() => toggleMobileSubmenu("real-wedding")}
+                  />
+                )}
+              </button>
+              {mobileSubmenu === "real-wedding" && (
+                <div className="ps-3 mt-2">
+                  <h6 className="fw-bold small text-uppercase primary-text mb-2">
+                    By City
+                  </h6>
+                  {byCity.map((city, index) => (
+                    <Link
+                      key={index}
+                      to="/real-wedding"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={() => {
+                        setSelectCity(city);
+                        setSelectedCulture("All Cultures");
+                        setSelectedTheme("All Themes");
+                        navigate("/real-wedding");
+                        handleMobileLinkClick();
+                      }}
+                    >
+                      {city}
+                    </Link>
+                  ))}
+
+                  <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
+                    By Culture
+                  </h6>
+                  {cultures.map((culture, index) => (
+                    <Link
+                      key={index}
+                      to="/real-wedding"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={() => {
+                        setSelectedCulture(culture?.name || culture);
+                        setSelectCity("All Cities");
+                        setSelectedTheme("All Themes");
+                        navigate("/real-wedding");
+                        handleMobileLinkClick();
+                      }}
+                    >
+                      {culture?.name || String(culture)}
+                    </Link>
+                  ))}
+
+                  <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
+                    By Theme
+                  </h6>
+                  {themes.map((theme, index) => (
+                    <Link
+                      key={index}
+                      to="/real-wedding"
+                      className="d-block py-2 text-decoration-none text-dark small"
+                      onClick={() => {
+                        setSelectedTheme(theme);
+                        setSelectCity("All Cities");
+                        setSelectedCulture("All Cultures");
+                        navigate("/real-wedding");
+                        handleMobileLinkClick();
+                      }}
+                    >
+                      {theme}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </li>
+            */}
+
+            {/* Auth Links */}
+            <li className="mb-2">
+              {isUserLoggedIn ? (
+                <Link
+                  to="/user-dashboard"
+                  className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                  onClick={handleMobileLinkClick}
+                >
+                  User Dashboard
+                </Link>
+              ) : isVendorLoggedIn ? (
+                <Link
+                  to="/vendor-dashboard"
+                  className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                  onClick={handleMobileLinkClick}
+                >
+                  Vendor Dashboard
+                </Link>
+              ) : (
+                <Link
+                  to="/customer-login"
+                  className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
+                  onClick={handleMobileLinkClick}
+                >
+                  Login
+                </Link>
+              )}
+            </li>
+
+            {isLoggedIn && (
+              <li className="mb-2">
+                <button
+                  onClick={handleLogout}
+                  className="btn w-100 text-start p-3 border-0 bg-danger text-white fw-semibold"
+                >
+                  Logout
+                </button>
+              </li>
+            )}
+          </ul>
+
+          {/* App Download Section - Mobile */}
+          <div className="mt-4 pt-3 border-top">
+            <div
+              style={{
+                background: "#e83581",
+                borderRadius: "8px",
+                padding: "10px 16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "14px",
+              }}
+            >
+              <a
+                href="https://play.google.com/store/apps/details?id=com.happy.happy_wedz&pcampaignid=web_share"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "7px",
+                  color: "#fff",
+                  textDecoration: "none",
+                  fontWeight: "600",
+                  fontSize: "13px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 20.5v-17c0-.83.94-1.3 1.6-.8l14 8.5c.67.4.67 1.4 0 1.8l-14 8.5c-.66.5-1.6.03-1.6-.8z"/>
+                </svg>
+                Play Store
+              </a>
+              <div style={{ width: "1px", height: "18px", backgroundColor: "rgba(255,255,255,0.4)" }} />
+              <a
+                href="https://apps.apple.com/in/app/happy-wedz/id6756042192"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "7px",
+                  color: "#fff",
+                  textDecoration: "none",
+                  fontWeight: "600",
+                  fontSize: "13px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.32c.62-.75 1.04-1.8 0.93-2.85-.9.04-2 .61-2.65 1.37-.58.67-1.09 1.75-.95 2.78 1.01.08 2.05-.55 2.67-1.3"/>
+                </svg>
+                Apple Store
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <nav className="navbar navbar-expand-lg navbar-light shadow-sm primary-bg p-0 hw-site-header">
         <div className="container-fluid p-0">
           <div className="d-flex d-lg-none justify-content-between align-items-center w-100 py-2 px-3">
@@ -390,709 +1100,6 @@ const Header = () => {
                 <RiMenuFill color="white" size={35} />
               </button>
             )}
-          </div>
-
-          {/* Mobile Side Drawer */}
-          <div
-            className={`position-fixed top-0 start-0 h-100 bg-white shadow-lg d-lg-none ${
-              mobileMenuOpen ? "mobile-drawer-open" : ""
-            }`}
-            style={{
-              width: "85%",
-              maxWidth: "400px",
-              zIndex: 1050,
-              transform: mobileMenuOpen ? "translateX(0)" : "translateX(-100%)",
-              transition: "transform 0.3s ease-in-out",
-              overflowY: "auto",
-              // Scrolling to the end of the menu must not start scrolling the
-              // page underneath it.
-              overscrollBehavior: "contain",
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
-            {/* Drawer Header */}
-            <div className="d-flex justify-content-between align-items-center p-3 primary-bg">
-              <Link to="/" onClick={handleMobileLinkClick}>
-                <img src="/images/logo-sm-300.webp" alt="HappyWedz" width="120" height="30" />
-              </Link>
-              <button
-                className="btn border-0 p-0"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close menu"
-                style={{ textAlign: "end" }}
-              >
-                <IoClose color="white" size={30} />
-              </button>
-            </div>
-
-            {/* Drawer Content */}
-            <div className="p-3">
-              {/* Location Selector */}
-              <div className="mb-3 d-flex align-items-center justify-content-between">
-                <LocationModalWithCategories />
-                {/* Design Studio (virtual try-on) entry point — disabled.
-
-                <div>
-                  <Link
-                    to="/try"
-                    state={{ title: "Try" }}
-                    onClick={handleMobileLinkClick}
-                  >
-                    <img
-                      src="/images/header/tryimg.png"
-                      alt="Design Studio"
-                      width="40"
-                      height="40"
-                      className="img-fluid"
-                      loading="lazy"
-                      decoding="async"
-                      style={{
-                        height: "40px",
-                        width: "40px",
-                        objectFit: "contain",
-                        cursor: "pointer",
-                      }}
-                    />
-                  </Link>
-                </div>
-                */}
-              </div>
-
-              {/* Menu Items */}
-              <ul className="list-unstyled mb-0">
-                {/* Home. The drawer had no labelled way back to the home page -- only
-                    the logo above it, which nobody reads as a Home link. */}
-                <li className="mb-2">
-                  <Link
-                    to="/"
-                    onClick={handleMobileLinkClick}
-                    className="btn w-100 text-start d-flex align-items-center p-3 border-0 bg-light text-decoration-none"
-                  >
-                    <span className="fw-semibold">Home</span>
-                  </Link>
-                </li>
-                {/* Planning Tools */}
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    onClick={() => toggleMobileSubmenu("planning")}
-                  >
-                    <span className="fw-semibold">Planning Tools</span>
-                    {mobileSubmenu === "planning" ? (
-                      <FaChevronUp />
-                    ) : (
-                      <FaChevronDown />
-                    )}
-                  </button>
-                  {mobileSubmenu === "planning" && (
-                    <div className="ps-3 mt-2">
-                      {tabs.map((tab) => (
-                        <Link
-                          key={tab.id}
-                          to={`/user-dashboard/${tab.slug}`}
-                          className="d-flex align-items-center py-2 text-decoration-none text-dark"
-                          onClick={handleMobileLinkClick}
-                        >
-                          <div
-                            className="d-flex align-items-center justify-content-center me-2"
-                            style={{
-                              width: "35px",
-                              height: "35px",
-                              borderRadius: "50%",
-                              backgroundColor: "#ed1173",
-                            }}
-                          >
-                            <img
-                              src={tab.img}
-                              alt=""
-                              style={{
-                                height: "25px",
-                                width: "25px",
-                                objectFit: "contain",
-                              }}
-                            />
-                          </div>
-                          <span className="small">{tab.label}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-
-                {/* Venues */}
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    // onClick={() => toggleMobileSubmenu("venues")}
-                  >
-                    <span
-                      className="fw-semibold"
-                      onClick={() => navigate("/venues")}
-                    >
-                      Venues
-                    </span>
-                    {mobileSubmenu === "venues" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("venues")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("venues")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "venues" && (
-                    <div className="ps-3 mt-2">
-                      <h6 className="fw-bold small text-uppercase primary-text mb-2">
-                        By Type
-                      </h6>
-                      {(venueSubcategories.length > 0
-                        ? [
-                            ...venueSubcategories.map((s) => s.name),
-                            "View All Venues",
-                          ]
-                        : [
-                            "Banquet Halls",
-                            "Marriage Garden / Lawns",
-                            "Wedding Resorts",
-                            "Small Function / Party Halls",
-                            "Destination Wedding Venues",
-                            "Kalyana Mandapams",
-                            "4 Star & Above Wedding Hotels",
-                            "Venue Concierge Services",
-                            "View All Venues",
-                          ]
-                      ).map((item, i) => {
-                        const isShowMore = item === "View All Venues";
-                        const cleanSlug = item
-                          .toLowerCase()
-                          .replace(/&/g, "and")
-                          .replace(/[^a-z0-9\s-]/g, "")
-                          .replace(/\s+/g, "-")
-                          .replace(/-+/g, "-")
-                          .replace(/^-+|-+$/g, "");
-                        const path = isShowMore ? "/venues" : `/venues/${cleanSlug}`;
-                        return (
-                          <Link
-                            key={i}
-                            to={path}
-                            className="d-block py-2 text-decoration-none text-dark small"
-                            onClick={handleMobileLinkClick}
-                          >
-                            {item}
-                          </Link>
-                        );
-                      })}
-
-                      <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
-                        By City
-                      </h6>
-                      {[
-                        "Mumbai",
-                        "Bangalore",
-                        "Pune",
-                        "Kolkata",
-                        "Jaipur",
-                        "Lucknow",
-                        "Hyderabad",
-                        "More",
-                      ].map((city, i) => {
-                        const isMore = city === "More";
-                        const path = isMore
-                          ? "/venues"
-                          : `/wedding-venues/${city.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")}`;
-                        return (
-                          <Link
-                            key={i}
-                            to={path}
-                            onClick={() => {
-                              if (!isMore) {
-                                dispatch(setLocation(city));
-                              }
-                              handleMobileLinkClick();
-                            }}
-                            className="d-block py-2 text-decoration-none text-dark small"
-                          >
-                            {city}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </li>
-
-                {/* Vendors */}
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    // onClick={() => toggleMobileSubmenu("vendors")}
-                  >
-                    <span
-                      className="fw-semibold"
-                      role="button"
-                      onClick={() => navigate("/vendors")}
-                    >
-                      Vendors
-                    </span>
-                    {mobileSubmenu === "vendors" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("vendors")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("vendors")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "vendors" && (
-                    <div
-                      className="ps-3 mt-2"
-                      style={{ maxHeight: "400px", overflowY: "auto" }}
-                    >
-                      {vendorCategories.length > 0 &&
-                        vendorCategories.map((cat, i) => (
-                          <div key={cat.id || i} className="mb-3">
-                            <h6 className="fw-bold small text-uppercase primary-text mb-2">
-                              {cat.name}
-                            </h6>
-                            {Array.isArray(cat.subcategories) &&
-                              cat.subcategories.length > 0 && (
-                                <div>
-                                  {cat.subcategories.map((sub, j) => (
-                                    <Link
-                                      key={sub.id || j}
-                                      to={`/vendors/${toSlug(sub.name)}/${
-                                        reduxLocation
-                                          ? reduxLocation.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")
-                                          : "all"
-                                      }`}
-                                      className="d-block py-2 text-decoration-none text-dark small"
-                                      onClick={handleMobileLinkClick}
-                                    >
-                                      {formatName(sub.name)}
-                                    </Link>
-                                  ))}
-                                </div>
-                              )}
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </li>
-
-                {/* Wedding Inspiration */}
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    // onClick={() => toggleMobileSubmenu("photography")}
-                  >
-                    <span
-                      className="fw-semibold"
-                      role="button"
-                      onClick={() => navigate("/photography")}
-                    >
-                      Wedding Inspiration
-                    </span>
-                    {mobileSubmenu === "photography" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("photography")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("photography")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "photography" && (
-                    <div
-                      className="ps-3 mt-2"
-                      style={{ maxHeight: "400px", overflowY: "auto" }}
-                    >
-                      {photography.length > 0 &&
-                        photography.map((cat, i) => (
-                          <div key={cat.id || i} className="mb-3">
-                            <h6 className="fw-bold small text-uppercase primary-text mb-2">
-                              {cat.name}
-                            </h6>
-                            {Array.isArray(cat.categories) &&
-                              cat.categories.length > 0 && (
-                                <div>
-                                  {cat.categories.map((sub, j) => (
-                                    <Link
-                                      key={sub.id || j}
-                                      to={`/photography/${toSlug(sub.name)}/${
-                                        reduxLocation
-                                          ? reduxLocation.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "")
-                                          : "all"
-                                      }`}
-                                      className="d-block py-2 text-decoration-none text-dark small"
-                                      onClick={handleMobileLinkClick}
-                                    >
-                                      {formatName(sub.name)}
-                                    </Link>
-                                  ))}
-                                </div>
-                              )}
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </li>
-
-                {/* Moment + (formerly Photography) */}
-                <li className="mb-2">
-                  <Link
-                    to="/movment-plus/home"
-                    className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                    onClick={(e) => {
-                      handleMobileLinkClick(e);
-                      window.dispatchEvent(
-                        new CustomEvent("open-movment-sidebar")
-                      );
-                    }}
-                  >
-                    Moment +
-                  </Link>
-                </li>
-
-                {/* E-Invites */}
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    // onClick={() => toggleMobileSubmenu("einvites")}
-                  >
-                    <span
-                      className="fw-semibold"
-                      role="button"
-                      onClick={() => navigate("/einvites")}
-                    >
-                      E-Invites
-                    </span>
-                    {mobileSubmenu === "einvites" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("einvites")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("einvites")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "einvites" && (
-                    <div className="ps-3 mt-2">
-                      {einviteCategories.map((sub, j) => (
-                        <Link
-                          key={sub.cardType || j}
-                          to={`/einvites/category/${sub.cardType}`}
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={handleMobileLinkClick}
-                        >
-                          {formatName(sub.title)}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-
-                {/* Shop */}
-                <li className="mb-2">
-                  <a
-                    href={`${STORE_ORIGIN}/`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                    onClick={handleMobileLinkClick}
-                  >
-                    Shop
-                  </a>
-                </li>
-
-                {/* Blog is hidden on mobile so the drawer carries the same
-                    sections as the desktop bar, where this entry is also commented
-                    out. Restore here and in the desktop nav together. */}
-                {/*
-                <li className="mb-2">
-                  <button
-                    className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light"
-                    // onClick={() => toggleMobileSubmenu("blog")}
-                  >
-                    <span
-                      className="fw-semibold"
-                      role="button"
-                      onClick={() => navigate("/blog")}
-                    >
-                      Blog
-                    </span>
-                    {mobileSubmenu === "blog" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("blog")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("blog")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "blog" && (
-                    <div
-                      className="ps-3 mt-2"
-                      style={{ maxHeight: "400px", overflowY: "auto" }}
-                    >
-                      <h6 className="fw-bold small text-uppercase primary-text mb-2">
-                        Browse by Category
-                      </h6>
-                      {browseByCategory.map((topic, index) => (
-                        <Link
-                          key={index}
-                          to="/blog"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={handleMobileLinkClick}
-                        >
-                          {topic}
-                        </Link>
-                      ))}
-
-                      <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
-                        Popular Sections
-                      </h6>
-                      {popularSections.map((category, index) => (
-                        <Link
-                          key={index}
-                          to="/blog"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={handleMobileLinkClick}
-                        >
-                          {category}
-                        </Link>
-                      ))}
-
-                      <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
-                        Most Searched Blogs
-                      </h6>
-                      {mostSearchedBlogs.map((idea, index) => (
-                        <Link
-                          key={index}
-                          to="/blog"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={handleMobileLinkClick}
-                        >
-                          {idea}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-                */}
-
-                {/* Genie */}
-                <li className="mb-2">
-                  <Link
-                    to="/shaadi-ai"
-                    className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                    onClick={handleMobileLinkClick}
-                  >
-                    ShaadiAI
-                  </Link>
-                </li>
-
-                {/* Honeymoon */}
-                <li className="mb-2">
-                  <Link
-                    to="/honeymoon"
-                    className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                    onClick={handleMobileLinkClick}
-                  >
-                    Honeymoon
-                  </Link>
-                </li>
-
-                {/* Real Wedding is hidden on mobile so the drawer carries the same
-                    sections as the desktop bar, where this entry is also commented
-                    out. Restore here and in the desktop nav together. */}
-                {/*
-                <li className="mb-2">
-                  <button className="btn w-100 text-start d-flex justify-content-between align-items-center p-3 border-0 bg-light">
-                    <span
-                      className="fw-semibold"
-                      role="button"
-                      onClick={() => navigate("real-wedding")}
-                    >
-                      Real Wedding
-                    </span>
-                    {mobileSubmenu === "real-wedding" ? (
-                      <FaChevronUp
-                        onClick={() => toggleMobileSubmenu("real-wedding")}
-                      />
-                    ) : (
-                      <FaChevronDown
-                        onClick={() => toggleMobileSubmenu("real-wedding")}
-                      />
-                    )}
-                  </button>
-                  {mobileSubmenu === "real-wedding" && (
-                    <div className="ps-3 mt-2">
-                      <h6 className="fw-bold small text-uppercase primary-text mb-2">
-                        By City
-                      </h6>
-                      {byCity.map((city, index) => (
-                        <Link
-                          key={index}
-                          to="/real-wedding"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={() => {
-                            setSelectCity(city);
-                            setSelectedCulture("All Cultures");
-                            setSelectedTheme("All Themes");
-                            navigate("/real-wedding");
-                            handleMobileLinkClick();
-                          }}
-                        >
-                          {city}
-                        </Link>
-                      ))}
-
-                      <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
-                        By Culture
-                      </h6>
-                      {cultures.map((culture, index) => (
-                        <Link
-                          key={index}
-                          to="/real-wedding"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={() => {
-                            setSelectedCulture(culture?.name || culture);
-                            setSelectCity("All Cities");
-                            setSelectedTheme("All Themes");
-                            navigate("/real-wedding");
-                            handleMobileLinkClick();
-                          }}
-                        >
-                          {culture?.name || String(culture)}
-                        </Link>
-                      ))}
-
-                      <h6 className="fw-bold small text-uppercase primary-text mt-3 mb-2">
-                        By Theme
-                      </h6>
-                      {themes.map((theme, index) => (
-                        <Link
-                          key={index}
-                          to="/real-wedding"
-                          className="d-block py-2 text-decoration-none text-dark small"
-                          onClick={() => {
-                            setSelectedTheme(theme);
-                            setSelectCity("All Cities");
-                            setSelectedCulture("All Cultures");
-                            navigate("/real-wedding");
-                            handleMobileLinkClick();
-                          }}
-                        >
-                          {theme}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-                */}
-
-                {/* Auth Links */}
-                <li className="mb-2">
-                  {isUserLoggedIn ? (
-                    <Link
-                      to="/user-dashboard"
-                      className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                      onClick={handleMobileLinkClick}
-                    >
-                      User Dashboard
-                    </Link>
-                  ) : isVendorLoggedIn ? (
-                    <Link
-                      to="/vendor-dashboard"
-                      className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                      onClick={handleMobileLinkClick}
-                    >
-                      Vendor Dashboard
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/customer-login"
-                      className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
-                      onClick={handleMobileLinkClick}
-                    >
-                      Login
-                    </Link>
-                  )}
-                </li>
-
-                {isLoggedIn && (
-                  <li className="mb-2">
-                    <button
-                      onClick={handleLogout}
-                      className="btn w-100 text-start p-3 border-0 bg-danger text-white fw-semibold"
-                    >
-                      Logout
-                    </button>
-                  </li>
-                )}
-              </ul>
-
-              {/* App Download Section - Mobile */}
-              <div className="mt-4 pt-3 border-top">
-                <div
-                  style={{
-                    background: "#e83581",
-                    borderRadius: "8px",
-                    padding: "10px 16px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "14px",
-                  }}
-                >
-                  <a
-                    href="https://play.google.com/store/apps/details?id=com.happy.happy_wedz&pcampaignid=web_share"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "7px",
-                      color: "#fff",
-                      textDecoration: "none",
-                      fontWeight: "600",
-                      fontSize: "13px",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M3 20.5v-17c0-.83.94-1.3 1.6-.8l14 8.5c.67.4.67 1.4 0 1.8l-14 8.5c-.66.5-1.6.03-1.6-.8z"/>
-                    </svg>
-                    Play Store
-                  </a>
-                  <div style={{ width: "1px", height: "18px", backgroundColor: "rgba(255,255,255,0.4)" }} />
-                  <a
-                    href="https://apps.apple.com/in/app/happy-wedz/id6756042192"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "7px",
-                      color: "#fff",
-                      textDecoration: "none",
-                      fontWeight: "600",
-                      fontSize: "13px",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.32c.62-.75 1.04-1.8 0.93-2.85-.9.04-2 .61-2.65 1.37-.58.67-1.09 1.75-.95 2.78 1.01.08 2.05-.55 2.67-1.3"/>
-                    </svg>
-                    Apple Store
-                  </a>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* DESKTOP VIEW */}
