@@ -205,8 +205,17 @@ const CustomerLoginForm = () => {
     }
   };
 
+  // min-vh-100 with my-5 made this a full viewport PLUS 96px of margin,
+  // sitting under a sticky header that takes its own height again. On a phone
+  // the side image is hidden, so a short sign-in card was centred inside all
+  // that and left a blank white band above the footer. The header height now
+  // comes out of the minimum, and the breathing room is padding, which lives
+  // inside that minimum rather than adding to it.
   return (
-    <div className="container min-vh-100 d-flex align-items-center justify-content-center my-5">
+    <div
+      className="container d-flex align-items-center justify-content-center py-4 py-lg-5"
+      style={{ minHeight: "calc(100vh - var(--hw-header-h, 94px))" }}
+    >
       <ToastContainer position="top-center" autoClose={3000} />
       <div className="row w-100 shadow-lg rounded-4 overflow-hidden">
         <div
