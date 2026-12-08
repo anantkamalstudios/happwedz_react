@@ -89,6 +89,36 @@ const WeddingAlbumDashboard = () => {
     loadMedia(queueStatus);
   }, [loadMedia, queueStatus]);
 
+  /**
+   * Photos arrive while the couple is looking at this page - that is the whole
+   * point of it during a reception - so the queue checks for itself rather
+   * than waiting to be reloaded.
+   *
+   * Quietly: loadMedia raises the spinner and can set loadError, which would
+   * make the page flicker and could replace a working screen with an error
+   * over one dropped request. A background tab is skipped, so a page left
+   * open overnight is not polling until morning.
+   */
+  useEffect(() => {
+    const tick = async () => {
+      if (document.hidden) return;
+      try {
+        const [list, fresh] = await Promise.all([
+          weddingAlbumApi.listAlbumMedia(websiteId, { status: queueStatus }, token),
+          weddingAlbumApi.getAlbum(websiteId, token),
+        ]);
+        setMedia(list.media || []);
+        setCounts(list.counts || { pending: 0, approved: 0 });
+        // The space meter moves as photos land, so it is refreshed with them.
+        if (fresh?.album) setAlbum(fresh.album);
+      } catch {
+        // A failed poll changes nothing on screen; the next one will do.
+      }
+    };
+    const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, [websiteId, token, queueStatus]);
+
   const settings = album?.settings;
   const space = album?.space;
   const link = album?.link;
@@ -151,6 +181,18 @@ const WeddingAlbumDashboard = () => {
       const data = await weddingAlbumApi.issuePhotographerCode(websiteId, token);
       setFreshCode(data.code);
       await loadAlbum();
+    } catch (err) {
+      Swal.fire({ icon: "error", text: err.message });
+    } finally {
+      setSaving("");
+    }
+  };
+
+  const handleRevealCode = async () => {
+    setSaving("code");
+    try {
+      const data = await weddingAlbumApi.revealPhotographerCode(websiteId, token);
+      setFreshCode(data.code);
     } catch (err) {
       Swal.fire({ icon: "error", text: err.message });
     } finally {
@@ -457,23 +499,35 @@ const WeddingAlbumDashboard = () => {
                     >
                       <FiCopy /> Copy
                     </button>
-                    <p className="ad-note ad-note--warn">
-                      Write it down now - for your safety we do not show it again. You can always
-                      issue a new one.
+                    <p className="ad-note">
+                      Give this to your photographer. It stays here, so you can come back for
+                      it - issue a new one only if you want the old one to stop working.
                     </p>
                   </div>
                 ) : (
                   <p className="ad-note">
                     {album.photographerCodeSet
-                      ? "A code is set. Issue a new one if your photographer has lost it."
+                      ? "A code is set. Show it whenever you need to read it out."
                       : "No code set, so nobody has bulk upload."}
                   </p>
                 )}
 
                 <div className="ad-qr-actions">
+                  {album.photographerCodeSet && !freshCode ? (
+                    <button
+                      type="button"
+                      className="ad-btn ad-btn--primary"
+                      onClick={handleRevealCode}
+                      disabled={saving === "code"}
+                    >
+                      Show my code
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className="ad-btn ad-btn--primary"
+                    className={
+                      album.photographerCodeSet ? "ad-btn" : "ad-btn ad-btn--primary"
+                    }
                     onClick={handleIssueCode}
                     disabled={saving === "code"}
                   >

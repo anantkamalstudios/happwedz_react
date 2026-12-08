@@ -79,7 +79,24 @@ export const createAlbumLink = async (websiteId, { replace = false } = {}, token
   }
 };
 
-/** The only response that ever contains the code, so it is shown once. */
+/**
+ * Read the existing code back.
+ *
+ * It used to be shown once and never again. That locked a couple out of their
+ * own code: the only way back was to issue a new one, which silently cut off
+ * the photographer already holding the old one.
+ */
+export const revealPhotographerCode = async (websiteId, token) => {
+  try {
+    const res = await axios.get(`${API}/wedding-albums/${websiteId}/photographer-code`, {
+      headers: authHeader(token),
+    });
+    return res.data;
+  } catch (err) {
+    throw albumError(err, "We could not read your photographer code.");
+  }
+};
+
 export const issuePhotographerCode = async (websiteId, token) => {
   try {
     const res = await axios.post(
@@ -199,6 +216,7 @@ export const weddingAlbumApi = {
   getAlbum,
   updateAlbumSettings,
   createAlbumLink,
+  revealPhotographerCode,
   issuePhotographerCode,
   clearPhotographerCode,
   listAlbumMedia,

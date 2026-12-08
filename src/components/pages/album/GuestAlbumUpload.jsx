@@ -121,6 +121,23 @@ const GuestAlbumUpload = () => {
     };
   }, [token, loadPhotos]);
 
+  /**
+   * At a reception several people are adding photos at once, so the gallery
+   * fills itself rather than making a guest reload the page they scanned
+   * their way onto. Skipped while the tab is hidden, and while the refusal
+   * screen is up - there is nothing to poll for a link that was turned off.
+   *
+   * loadPhotos already swallows its own failures, so a dropped request on a
+   * venue wi-fi changes nothing on screen.
+   */
+  useEffect(() => {
+    if (refusal) return undefined;
+    const id = setInterval(() => {
+      if (!document.hidden) loadPhotos();
+    }, 15000);
+    return () => clearInterval(id);
+  }, [refusal, loadPhotos]);
+
   useEffect(
     () => () => {
       previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
