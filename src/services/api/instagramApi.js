@@ -24,6 +24,17 @@ export const instagramApi = {
       .then((res) => res.data),
   disconnect: () =>
     axiosInstance.delete(`${API_BASE}/`).then((res) => res.data),
+
+  // Direct messages. These read from our own database rather than from
+  // Instagram, so there is no feed cache to skip and no `refresh` param.
+  getInboxThreads: () =>
+    axiosInstance.get(`${API_BASE}/inbox/threads`).then((res) => res.data),
+  getInboxThread: (id) =>
+    axiosInstance.get(`${API_BASE}/inbox/threads/${id}`).then((res) => res.data),
+  sendInboxReply: (id, text) =>
+    axiosInstance
+      .post(`${API_BASE}/inbox/threads/${id}/reply`, { text })
+      .then((res) => res.data),
 };
 
 export default instagramApi;

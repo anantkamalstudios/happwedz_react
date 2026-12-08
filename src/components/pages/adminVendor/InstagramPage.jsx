@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FiFilm, FiGrid, FiUserCheck } from "react-icons/fi";
+import { FiFilm, FiGrid, FiMessageCircle, FiUserCheck } from "react-icons/fi";
 import { FaInstagram } from "react-icons/fa6";
 import { TbCircleDashed } from "react-icons/tb";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import instagramApi from "../../../services/api/instagramApi";
 import InstagramAccountTab from "./instagram/InstagramAccountTab";
 import InstagramMediaTab from "./instagram/InstagramMediaTab";
+import InstagramMessagesTab from "./instagram/InstagramMessagesTab";
 import InstagramStoriesTab from "./instagram/InstagramStoriesTab";
 import { EmptyState, LoadingState } from "./instagram/InstagramStates";
 import { useInstagramMedia, useInstagramStories } from "./instagram/useInstagramFeeds";
@@ -16,6 +17,9 @@ const INTEGRATIONS_PATH = "/vendor-dashboard/vendor-setting?tab=integrations";
 
 const TABS = [
   { id: "account", label: "Connected Account", Icon: FiUserCheck },
+  // Second, not last: a customer waiting on a reply matters more than
+  // browsing your own posts, and this is the one the client asked for.
+  { id: "messages", label: "Messages", Icon: FiMessageCircle },
   { id: "posts", label: "Posts", Icon: FiGrid },
   { id: "stories", label: "Stories", Icon: TbCircleDashed },
   { id: "reels", label: "Reels", Icon: FiFilm },
@@ -31,6 +35,9 @@ export default function InstagramPage() {
   const [connection, setConnection] = useState(null);
   const media = useInstagramMedia();
   const stories = useInstagramStories();
+  // Kept on the page rather than inside the tab so the badge survives
+  // switching to Posts and back.
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const loadConnection = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus("loading");
@@ -103,6 +110,10 @@ export default function InstagramPage() {
       );
     }
 
+    if (activeTab === "messages") {
+      return <InstagramMessagesTab onUnreadChange={setUnreadCount} />;
+    }
+
     if (activeTab === "stories") {
       return <InstagramStoriesTab stories={stories} onReconnect={goToIntegrations} />;
     }
@@ -123,7 +134,7 @@ export default function InstagramPage() {
         <header className="igd-header">
           <h1 className="igd-title">Instagram</h1>
           <p className="igd-subtitle">
-            Manage your connected Instagram account and browse your posts, stories and reels.
+            Read and reply to your Instagram messages, and browse your posts, stories and reels.
           </p>
         </header>
 
@@ -139,6 +150,9 @@ export default function InstagramPage() {
                 onClick={() => selectTab(id)}
               >
                 <Icon size={18} /> {label}
+                {id === "messages" && unreadCount > 0 && (
+                  <span className="igd-tab-badge">{unreadCount}</span>
+                )}
               </button>
             ))}
           </nav>

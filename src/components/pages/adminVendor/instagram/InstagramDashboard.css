@@ -594,3 +594,263 @@
     font-size: 14px;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Direct messages
+ *
+ * Two panes on a desktop, one at a time on a phone: .has-open swaps the
+ * list for the conversation rather than stacking them, because a chat
+ * squeezed under a scrolling list is unusable on a small screen.
+ * ------------------------------------------------------------------ */
+.igd-inbox {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.igd-inbox-list {
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+}
+
+.igd-inbox-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef0f3;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.igd-inbox-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 64vh;
+  overflow-y: auto;
+}
+
+.igd-inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid #f4f5f7;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.igd-inbox-row:hover { background: #f9fafb; }
+.igd-inbox-row.is-active { background: #fdecf3; }
+
+.igd-inbox-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+  color: #fff;
+}
+
+.igd-inbox-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.igd-inbox-row-main { min-width: 0; flex: 1; display: block; }
+
+.igd-inbox-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.igd-inbox-row-top strong {
+  color: #1f2937;
+  font-size: 14px;
+  /* The username is the only thing identifying the person, so it gets the
+     space and the timestamp gives way. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.igd-inbox-row-top small { color: #98a2b3; font-size: 12px; white-space: nowrap; }
+
+.igd-inbox-row-preview {
+  display: block;
+  color: #5f6b7a;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.igd-inbox-unread {
+  flex: 0 0 auto;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--primary-color, #ed1173);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.igd-inbox-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  max-height: 72vh;
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+}
+
+.igd-inbox-placeholder {
+  margin: auto;
+  padding: 32px;
+  color: #98a2b3;
+  text-align: center;
+}
+
+.igd-inbox-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef0f3;
+  color: #1f2937;
+}
+
+.igd-inbox-back {
+  display: none;
+  border: 0;
+  background: transparent;
+  color: #5f6b7a;
+  cursor: pointer;
+}
+
+.igd-inbox-window {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #b54708;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.igd-inbox-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.igd-msg {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.igd-msg p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+
+/* Theirs on the left in grey, ours on the right in the brand colour: the
+   same arrangement as every messaging app, so it needs no explaining. */
+.igd-msg-in { align-self: flex-start; background: #f1f3f6; color: #1f2937; }
+.igd-msg-out { align-self: flex-end; background: var(--primary-color, #ed1173); color: #fff; }
+
+.igd-msg-out.is-failed {
+  background: #fdecec;
+  color: #b42318;
+  border: 1px solid #f5c2c0;
+}
+
+.igd-msg-meta { display: block; margin-top: 4px; font-size: 11px; opacity: 0.75; }
+
+.igd-msg-image {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  border-radius: 10px;
+}
+
+.igd-msg-attachment { font-size: 13px; }
+.igd-msg-out .igd-msg-attachment a { color: #fff; text-decoration: underline; }
+
+.igd-inbox-compose { padding: 12px 16px 14px; border-top: 1px solid #eef0f3; }
+
+.igd-inbox-compose-row { display: flex; align-items: flex-end; gap: 10px; }
+
+.igd-inbox-compose textarea {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.igd-inbox-compose textarea:focus {
+  outline: none;
+  border-color: var(--primary-color, #ed1173);
+}
+
+.igd-inbox-counter { display: block; margin-top: 6px; color: #98a2b3; font-size: 12px; }
+
+.igd-inbox-closed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-top: 1px solid #eef0f3;
+  background: #fafbfc;
+  color: #5f6b7a;
+  font-size: 13px;
+}
+
+.igd-inbox-closed strong { color: #1f2937; }
+
+/* A badge on the Messages tab itself, so unread DMs are visible from the
+   other tabs. */
+.igd-tab-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--primary-color, #ed1173);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.igd-tab.is-active .igd-tab-badge { background: rgba(255, 255, 255, 0.28); }
+
+@media (max-width: 767px) {
+  .igd-inbox { grid-template-columns: 1fr; }
+  .igd-inbox-thread { max-height: none; }
+  /* One pane at a time. */
+  .igd-inbox.has-open .igd-inbox-list { display: none; }
+  .igd-inbox:not(.has-open) .igd-inbox-thread { display: none; }
+  .igd-inbox-back { display: inline-flex; }
+  .igd-msg { max-width: 88%; }
+}
