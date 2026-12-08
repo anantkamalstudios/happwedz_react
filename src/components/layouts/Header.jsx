@@ -207,17 +207,20 @@ const Header = () => {
     setMobileSubmenu(null);
   }, [location]);
 
+  // Locking the page behind the drawer used to also set touchAction "none" on
+  // the body. That kills touch for everything inside it, drawer included, so
+  // on a phone the dimmed area could not be tapped to close and the menu
+  // itself could not be scrolled - the items past Logout were unreachable.
+  // overflow hidden is all the scroll lock needs; the drawer keeps its own
+  // scrolling, and overscrollBehavior stops that scroll reaching the page.
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = "hidden";
-      document.body.style.touchAction = "none";
     } else {
       document.body.style.overflow = "";
-      document.body.style.touchAction = "";
     }
     return () => {
       document.body.style.overflow = "";
-      document.body.style.touchAction = "";
     };
   }, [mobileMenuOpen]);
 
@@ -352,13 +355,17 @@ const Header = () => {
     <>
       {mobileMenuOpen && (
         <div
-          className="position-fixed top-0 start-0 w-100 h-100 bg-dark"
+          className="position-fixed top-0 start-0 w-100 h-100"
           style={{
-            opacity: 0.5,
+            // Painted rather than dimmed with opacity: an opacity of 0.5 on a
+            // dark block left the page behind it only faintly greyed, so the
+            // drawer did not read as sitting on top of anything.
+            background: "rgba(0, 0, 0, 0.6)",
             zIndex: 1049,
             transition: "opacity 0.3s ease",
           }}
           onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
         />
       )}
 
@@ -397,6 +404,10 @@ const Header = () => {
               transform: mobileMenuOpen ? "translateX(0)" : "translateX(-100%)",
               transition: "transform 0.3s ease-in-out",
               overflowY: "auto",
+              // Scrolling to the end of the menu must not start scrolling the
+              // page underneath it.
+              overscrollBehavior: "contain",
+              WebkitOverflowScrolling: "touch",
             }}
           >
             {/* Drawer Header */}
