@@ -230,6 +230,12 @@ const MyWeddingWebsites = lazy(
   () => import("./components/pages/MyWeddingWebsites"),
 );
 
+// Moments+ on the wedding website: the page a guest reaches by scanning the
+// printed QR, and the couple's own side of it.
+const GuestAlbumUpload = lazy(
+  () => import("./components/pages/album/GuestAlbumUpload"),
+);
+
 // Virtual Try-On (Design Studio) disabled — see the commented "Try Flow" routes below.
 // const BrideMakeupChoose = lazy(
 //   () => import("./components/pages/designStudio/BrideMakeupChoose"),
@@ -413,6 +419,12 @@ function App() {
               path="/wedding/:websiteUrl"
               element={<PublicWeddingView />}
             />
+
+            {/* The URL the printed QR encodes - see albumUrlFor in the API's
+                weddingAlbumController. Outside MainLayout on purpose: a guest
+                standing at a reception gets the album and nothing else, no
+                marketing header to scroll past on a phone. */}
+            <Route path="/album/:token" element={<GuestAlbumUpload />} />
 
             <Route
               path="/widget/reviews/:vendorId"
