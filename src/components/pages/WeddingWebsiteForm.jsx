@@ -691,6 +691,7 @@ const WeddingWebsiteForm = () => {
       const formPayload = buildSubmissionPayload(draft);
 
       let result;
+      let wasUpdateInstead = false;
       if (existingId) {
         result = await weddingWebsiteApi.updateWebsite(
           existingId,
@@ -710,9 +711,34 @@ const WeddingWebsiteForm = () => {
           timer: "3000",
         });
       } else {
-        result = await weddingWebsiteApi.createWebsite(formPayload, userToken);
+        try {
+          result = await weddingWebsiteApi.createWebsite(formPayload, userToken);
+        } catch (createErr) {
+          // This couple already has a website on this template, and the form
+          // did not know - the lookup it does on mount failed, or had not
+          // come back yet. The server tells us which website it is, so save
+          // the couple's work into that one instead of making them retype it.
+          // Without this they get told they have a website they cannot see,
+          // and every retry says the same thing: "tried multiple times,
+          // creation is not happening".
+          if (!createErr.existingId) throw createErr;
+          // Build the payload again rather than resending the one the
+          // failed request was handed, which XHR has already consumed.
+          const updated = await weddingWebsiteApi.updateWebsite(
+            createErr.existingId,
+            buildSubmissionPayload(draft),
+            userToken
+          );
+          result = { id: createErr.existingId, ...(updated?.website || {}) };
+          // Updating deliberately never publishes, so take the live/draft
+          // state from what came back rather than from which button was
+          // pressed - otherwise the screen claims a draft is live.
+          wasUpdateInstead = true;
+        }
         if (result?.id) setExistingId(result.id);
-        setIsPublished(!draft);
+        setIsPublished(
+          wasUpdateInstead ? result?.isPublished !== false : !draft
+        );
         setHasUnsavedChanges(false);
         Swal.fire({
           icon: "success",
@@ -736,9 +762,12 @@ const WeddingWebsiteForm = () => {
       console.error("Error saving wedding website:", err);
       Swal.fire({
         icon: "error",
-        text: `Failed to save wedding website: ${err.message}`,
+        title: "Your wedding website was not saved",
+        // No timer. The server's message is the only thing that says what to
+        // fix, and it used to vanish after three seconds.
+        text: err.message,
         confirmButtonText: "OK",
-        timer: "3000",
+        confirmButtonColor: "#C31162",
       });
     } finally {
       setLoading(false);
@@ -954,9 +983,10 @@ const WeddingWebsiteForm = () => {
         console.error("Error initializing website form:", e);
         Swal.fire({
           icon: "error",
-          text: "Failed to load existing website data",
+          title: "We could not load your website",
+          text: "Your saved details could not be fetched, so this form is starting empty. Please reload the page before editing, or anything you type here may not reach the website you already have.",
           confirmButtonText: "OK",
-          timer: "3000",
+          confirmButtonColor: "#C31162",
         });
       } finally {
         if (isMounted) setInitializing(false);
