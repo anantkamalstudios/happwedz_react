@@ -259,7 +259,7 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
                   </span>
                   <span className="igd-inbox-row-preview">
                     {thread.lastMessageDirection === "out" && "You: "}
-                    {thread.lastMessageText || "No messages yet"}
+                    {thread.lastMessageText || (thread.lastMessageAt ? "[message]" : "No messages yet")}
                   </span>
                 </span>
                 {thread.unreadCount > 0 && (
