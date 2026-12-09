@@ -206,3 +206,109 @@ export const whatsappText = {
       `If you've already paid, please ignore this. Thank you!\n– ${seller}`,
     ),
 };
+
+// ---------------------------------------------------------------------------
+// Filling in a WhatsApp template.
+//
+// Meta numbers a template's blanks {{1}}, {{2}}, {{3}} and that is all the API
+// ever says about them. Put those numbers on a form and nobody can tell what
+// goes where - a vendor looking at four empty boxes labelled {{1}} to {{4}}
+// has to go and find the template's wording somewhere else and count. Wapzio's
+// own screen avoids this by showing the message as the client will see it.
+//
+// So: label each box with the words that surround its blank, and render the
+// whole message underneath as it fills in.
+
+/** The highest {{n}} the body uses, which is how many values it needs. */
+export const templateSlotCount = (body) => {
+  if (!body) return 0;
+  const numbers = [...String(body).matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  return numbers.length ? Math.max(...numbers) : 0;
+};
+
+const squash = (text) => String(text || "").replace(/\s+/g, " ").trim();
+
+/**
+ * A label for one blank, made of the words on either side of it.
+ *
+ * "Hi {{1}}, we have received {{2}} towards your booking" labels {{2}} as
+ * "… we have received ___ towards your …", which is enough to know an amount
+ * goes there. Short on purpose: the point is to orient, and the full wording
+ * is in the preview below.
+ *
+ * The OTHER blanks are replaced with "…" rather than printed. A label reading
+ * "{{1}}, we have received ___" puts back the very numbering this is here to
+ * get rid of.
+ *
+ * Cut by characters and then back to a word boundary, not by words: splitting
+ * on spaces and rejoining detaches punctuation, so "Hi ___," came out as
+ * "Hi ___ ,".
+ */
+const BEFORE_CHARS = 26;
+const AFTER_CHARS = 20;
+
+const withoutOtherSlots = (text) => squash(String(text).replace(/\{\{\s*\d+\s*\}\}/g, "…"));
+
+export const templateSlotLabel = (body, n) => {
+  if (!body) return `{{${n}}}`;
+  const pattern = new RegExp(`\\{\\{\\s*${n}\\s*\\}\\}`);
+  const match = pattern.exec(String(body));
+  if (!match) return `{{${n}}}`;
+
+  const before = withoutOtherSlots(String(body).slice(0, match.index));
+  const after = withoutOtherSlots(String(body).slice(match.index + match[0].length));
+
+  let left = before;
+  if (left.length > BEFORE_CHARS) {
+    left = left.slice(-BEFORE_CHARS);
+    // Start at the next whole word, so a label never opens mid-word.
+    const space = left.indexOf(" ");
+    left = `…${space === -1 ? left : left.slice(space)}`;
+  }
+
+  let right = after;
+  if (right.length > AFTER_CHARS) {
+    right = right.slice(0, AFTER_CHARS);
+    const space = right.lastIndexOf(" ");
+    right = `${space === -1 ? right : right.slice(0, space)}…`;
+  }
+
+  // A space before the blank, none before the punctuation that follows it:
+  // "Hi ___, we have received", not "Hi___ , we have received".
+  const gapBefore = left ? " " : "";
+  const gapAfter = right && !/^[,.!?;:]/.test(right) ? " " : "";
+  const tidy = squash(`${left}${gapBefore}___${gapAfter}${right}`);
+  return tidy === "___" ? `{{${n}}}` : tidy;
+};
+
+/**
+ * The message as the client will receive it, with whatever has been typed.
+ *
+ * Returns pieces rather than a string so the screen can show a blank that has
+ * not been filled in differently from one that has - a half-finished preview
+ * that looks finished is worse than no preview.
+ */
+export const templatePreview = (body, values = {}) => {
+  if (!body) return [];
+  const pieces = [];
+  const text = String(body);
+  const pattern = /\{\{\s*(\d+)\s*\}\}/g;
+  let last = 0;
+  let match = pattern.exec(text);
+
+  while (match) {
+    if (match.index > last) pieces.push({ type: "text", text: text.slice(last, match.index) });
+    const n = Number(match[1]);
+    const value = values[n] ?? values[String(n)] ?? "";
+    pieces.push(
+      String(value).trim()
+        ? { type: "filled", slot: n, text: String(value) }
+        : { type: "blank", slot: n, text: `{{${n}}}` }
+    );
+    last = match.index + match[0].length;
+    match = pattern.exec(text);
+  }
+
+  if (last < text.length) pieces.push({ type: "text", text: text.slice(last) });
+  return pieces;
+};

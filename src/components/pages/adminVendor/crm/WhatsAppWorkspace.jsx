@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { crmApi, errorMessage } from "./crmApi";
+import { TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
 
@@ -382,6 +383,8 @@ const Campaigns = () => {
 
   const [form, setForm] = useState({ name: "", templateName: "", audience: "all", scheduledAt: "" });
   const [variables, setVariables] = useState({});
+  // Which blank has the cursor, so the preview can point at it.
+  const [activeSlot, setActiveSlot] = useState(null);
   const [sending, setSending] = useState(false);
 
   const set = (patch) => {
@@ -623,20 +626,21 @@ const Campaigns = () => {
               ) : null}
 
               <div className="crm-grid-2">
-                {(chosen.variableCount
-                  ? Array.from({ length: chosen.variableCount }, (_, i) => i + 1)
-                  : [1, 2, 3]
-                ).map((n) => (
-                  <div className="crm-field" key={n}>
-                    <label className="crm-label">{`{{${n}}}`}</label>
-                    <input
-                      className="crm-input"
-                      value={variables[n] || ""}
-                      onChange={(e) => setVariables((v) => ({ ...v, [n]: e.target.value }))}
-                    />
-                  </div>
-                ))}
+                <TemplateSlots
+                  body={chosen.body || null}
+                  count={chosen.variableCount || 3}
+                  values={variables}
+                  onFocusSlot={setActiveSlot}
+                  onChange={(n, value) => setVariables((v) => ({ ...v, [n]: value }))}
+                />
               </div>
+
+              {/* One campaign, one set of values: this is the message every
+                  recipient gets, not a sample of one of them. {name} is the
+                  only thing that differs, and the hint above says so. */}
+              {chosen.body ? (
+                <TemplatePreviewBubble body={chosen.body} values={variables} activeSlot={activeSlot} />
+              ) : null}
             </div>
           ) : null}
 
@@ -801,6 +805,8 @@ const Composer = ({ thread, templates, onSent }) => {
   // with that file, and WhatsApp fetches it itself, so it is a link rather
   // than an upload.
   const [headerUrl, setHeaderUrl] = useState("");
+  // Which blank the cursor is in, so the preview can point at it.
+  const [activeSlot, setActiveSlot] = useState(null);
 
   const chosen = templates.find((t) => t.name === templateName);
   const canWrite = Boolean(thread.window?.open);
@@ -918,8 +924,6 @@ const Composer = ({ thread, templates, onSent }) => {
             ))}
           </select>
 
-          {chosen?.body ? <p className="crm-note">{chosen.body}</p> : null}
-
           {chosen?.headerTakesMedia ? (
             <div className="crm-field">
               <label className="crm-label">
@@ -946,21 +950,17 @@ const Composer = ({ thread, templates, onSent }) => {
             </div>
           ) : null}
 
-          {(chosen?.variableCount
-            ? Array.from({ length: chosen.variableCount }, (_, i) => i + 1)
-            : templateName
-              ? [1, 2, 3]
-              : []
-          ).map((n) => (
-            <div className="crm-field" key={n}>
-              <label className="crm-label">{`{{${n}}}`}</label>
-              <input
-                className="crm-input"
-                value={values[n] || ""}
-                onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
-              />
-            </div>
-          ))}
+          <TemplateSlots
+            body={chosen?.body || null}
+            count={chosen?.variableCount || (templateName ? 3 : 0)}
+            values={values}
+            onFocusSlot={setActiveSlot}
+            onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
+          />
+
+          {chosen?.body ? (
+            <TemplatePreviewBubble body={chosen.body} values={values} activeSlot={activeSlot} />
+          ) : null}
 
           {templateName && !chosen?.body ? (
             <div className="crm-hint">

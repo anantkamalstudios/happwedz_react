@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import {
   Bell,
   CheckCircle2,
@@ -262,6 +263,8 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
   // Set only for a template approved with an image or document at the top.
   // WhatsApp fetches the file itself, so this is a link, not an upload.
   const [headerUrl, setHeaderUrl] = React.useState("");
+  // Which blank the cursor is in, so the preview can point at it.
+  const [activeSlot, setActiveSlot] = React.useState(null);
   const [values, setValues] = React.useState({});
   const [text, setText] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -453,8 +456,6 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
                 ))}
               </select>
 
-              {chosen?.body ? <p className="crm-note">{chosen.body}</p> : null}
-
               {/* A media header is not optional: Meta refuses the send
                   without it, naming a component index rather than a file. */}
               {chosen?.headerTakesMedia ? (
@@ -486,24 +487,17 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
               {/* Only the slots the template uses, where we know. A template
                   made outside HappyWedz reports no wording and no count, so
                   three blanks and a word about why. */}
-              {(chosen?.variableCount
-                ? Array.from({ length: chosen.variableCount }, (_, i) => i + 1)
-                : templateName
-                  ? [1, 2, 3]
-                  : []
-              ).map((n) => (
-                <div className="crm-field" key={n}>
-                  <label className="crm-label">{`{{${n}}}`}</label>
-                  {/* No placeholder. Greyed-out text in an empty box reads as
-                      a filled one — the client's name sat in {{1}} looking
-                      saved, and the template went out with it blank. */}
-                  <input
-                    className="crm-input"
-                    value={values[n] || ""}
-                    onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
-                  />
-                </div>
-              ))}
+              <TemplateSlots
+                body={chosen?.body || null}
+                count={chosen?.variableCount || (templateName ? 3 : 0)}
+                values={values}
+                onFocusSlot={setActiveSlot}
+                onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
+              />
+
+              {chosen?.body ? (
+                <TemplatePreviewBubble body={chosen.body} values={values} activeSlot={activeSlot} />
+              ) : null}
 
               {templateName && !chosen?.variableCount ? (
                 <div className="crm-hint">

@@ -2512,6 +2512,66 @@ textarea.crm-input {
   resize: vertical;
 }
 
+/* Filling in a template. The preview is the thing that makes the numbered
+   blanks legible, so it is styled to read as a message and not as a form. */
+.crm-tpl-preview {
+  margin: 2px 0 4px;
+}
+
+.crm-tpl-preview-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8a8f9e;
+  margin-bottom: 5px;
+}
+
+.crm-tpl-bubble {
+  background: #e7fbd8;
+  border: 1px solid #cdeeb8;
+  border-radius: 10px 10px 10px 3px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #22272f;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* A value that has been typed. Marked, so it is clear which parts of the
+   sentence came from the form and which are the template's own words. */
+.crm-tpl-slot {
+  font-weight: 600;
+}
+
+/* And one that has not. An em dash rather than nothing: an empty gap reads as
+   a finished sentence, and the message would go out with a hole in it. */
+.crm-tpl-slot-empty {
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  background: #fff3cd;
+  border-bottom: 2px solid #e0a800;
+  border-radius: 3px;
+  color: #8a6400;
+  font-weight: 700;
+}
+
+/* The blank whose box has focus, so tabbing through the form points at the
+   part of the message being written. */
+.crm-tpl-slot-live {
+  outline: 2px solid #ed1173;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.crm-tpl-slot-no {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: #a6abb8;
+}
+
 /* Free text or a template, offered only inside the 24-hour window where both
    are actually allowed. Sits above whichever form is showing. */
 .crm-inbox-modes {
