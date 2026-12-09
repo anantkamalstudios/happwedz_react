@@ -3,6 +3,7 @@ import Swal from "sweetalert2";
 import {
   getMyRounds,
   proposePrice,
+  respondToVendorPrice,
   withdrawOffer,
 } from "../../../../services/api/priceNegotiationApi";
 
@@ -23,6 +24,15 @@ const STATUS_LABEL = {
   accepted: { text: "Accepted", color: "#1b7a43", bg: "#e8f7ee" },
   declined: { text: "Declined", color: "#b91c1c", bg: "#fee2e2" },
   withdrawn: { text: "You withdrew this", color: "#6b7280", bg: "#f3f4f6" },
+  countered: { text: "Answered with a new price", color: "#1d4ed8", bg: "#dbeafe" },
+};
+
+// The same states, read from the couple's side of a price the vendor sent.
+const VENDOR_ROUND_LABEL = {
+  proposed: { text: "Waiting for you", color: "#b45309", bg: "#fef3c7" },
+  accepted: { text: "You accepted", color: "#1b7a43", bg: "#e8f7ee" },
+  declined: { text: "You declined", color: "#b91c1c", bg: "#fee2e2" },
+  countered: { text: "You offered another price", color: "#1d4ed8", bg: "#dbeafe" },
 };
 
 // Offers above this are almost certainly a slipped digit.
@@ -59,7 +69,10 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
     load();
   }, [load]);
 
-  const openOffer = rounds.find((round) => round.status === "proposed");
+  // The couple's own price still waiting on the vendor. A price the vendor
+  // sent back does not block: offering another figure answers it.
+  const openOffer = rounds.find((round) => round.status === "proposed" && round.proposedBy !== "vendor");
+  const vendorPrice = rounds.find((round) => round.status === "proposed" && round.proposedBy === "vendor");
   // "accepted" and "plan_selected" belong here as much as the rest: once a
   // price is agreed there is nothing left to negotiate, and leaving the
   // button up invited the couple into a round the server would refuse.
@@ -104,6 +117,38 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
       );
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleVendorPrice = async (round, action) => {
+    const confirmed = await Swal.fire({
+      title: action === "accept" ? `Accept ${rupees(round.amount)}?` : "Decline this price?",
+      text:
+        action === "accept"
+          ? "This becomes the price on your quotation, and you can confirm the booking."
+          : "The vendor will be told. You can still offer your own price afterwards.",
+      icon: action === "accept" ? "question" : "warning",
+      showCancelButton: true,
+      confirmButtonText: action === "accept" ? "Yes, accept" : "Yes, decline",
+      cancelButtonText: "Not yet",
+      confirmButtonColor: action === "accept" ? "#ed1173" : "#d33",
+    });
+    if (!confirmed.isConfirmed) return;
+
+    setBusyRound(round.id);
+    try {
+      const data = await respondToVendorPrice(requestId, round.id, { action });
+      await load();
+      if (onChanged) onChanged();
+      Swal.fire(action === "accept" ? "Price accepted" : "Price declined", data?.message || "", "success");
+    } catch (err) {
+      Swal.fire(
+        "Could not send",
+        err?.response?.data?.message || "Something went wrong. Please try again.",
+        "error"
+      );
+    } finally {
+      setBusyRound(null);
     }
   };
 
@@ -164,11 +209,15 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
           )}
 
           {rounds.map((round) => {
-            const badge = STATUS_LABEL[round.status] || STATUS_LABEL.proposed;
+            const fromVendor = round.proposedBy === "vendor";
+            const badge =
+              (fromVendor ? VENDOR_ROUND_LABEL : STATUS_LABEL)[round.status] || STATUS_LABEL.proposed;
             return (
               <div className="hw-bk-negotiate-round" key={round.id}>
                 <div className="hw-bk-negotiate-head">
-                  <strong>You offered {rupees(round.amount)}</strong>
+                  <strong>
+                    {fromVendor ? "Vendor offered" : "You offered"} {rupees(round.amount)}
+                  </strong>
                   <span
                     className="hw-bk-negotiate-badge"
                     style={{ background: badge.bg, color: badge.color }}
@@ -177,13 +226,43 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
                   </span>
                 </div>
                 {round.message && (
-                  <p className="hw-bk-negotiate-msg">{round.message}</p>
+                  <p className={`hw-bk-negotiate-msg${fromVendor ? " hw-bk-negotiate-msg--vendor" : ""}`}>
+                    {round.message}
+                  </p>
                 )}
-                {round.responseMessage && (
-                  <p className="hw-bk-negotiate-msg hw-bk-negotiate-msg--vendor">
-                    <span className="hw-bk-negotiate-from">Vendor replied:</span>
+                {round.responseMessage && round.status !== "countered" && (
+                  <p className={`hw-bk-negotiate-msg${fromVendor ? "" : " hw-bk-negotiate-msg--vendor"}`}>
+                    <span className="hw-bk-negotiate-from">{fromVendor ? "You replied:" : "Vendor replied:"}</span>
                     {round.responseMessage}
                   </p>
+                )}
+                {fromVendor && round.status === "proposed" && !closed && (
+                  <div className="hw-bk-negotiate-actions">
+                    <button
+                      type="button"
+                      className="hw-bk-btn hw-bk-btn--primary"
+                      onClick={() => handleVendorPrice(round, "accept")}
+                      disabled={busyRound === round.id}
+                    >
+                      Accept {rupees(round.amount)}
+                    </button>
+                    <button
+                      type="button"
+                      className="hw-bk-btn hw-bk-btn--ghost"
+                      onClick={() => setShowForm(true)}
+                      disabled={busyRound === round.id}
+                    >
+                      Offer another price
+                    </button>
+                    <button
+                      type="button"
+                      className="hw-bk-btn hw-bk-btn--ghost"
+                      onClick={() => handleVendorPrice(round, "decline")}
+                      disabled={busyRound === round.id}
+                    >
+                      Decline
+                    </button>
+                  </div>
                 )}
                 {round.status === "accepted" && (
                   <p className="hw-bk-negotiate-note">
@@ -191,7 +270,7 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
                     confirm the booking.
                   </p>
                 )}
-                {round.status === "proposed" && (
+                {round.status === "proposed" && !fromVendor && (
                   <button
                     type="button"
                     className="hw-bk-btn hw-bk-btn--ghost"
@@ -205,7 +284,7 @@ const PriceNegotiationBox = ({ requestId, quotePrice, status, onChanged }) => {
             );
           })}
 
-          {canOffer && !showForm && (
+          {canOffer && !showForm && !vendorPrice && (
             <button
               type="button"
               className="hw-bk-btn hw-bk-btn--ghost"

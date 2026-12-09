@@ -31,6 +31,15 @@ export const proposePrice = async (requestId, { amount, message }) => {
   return res.data;
 };
 
+/** Accept or decline a price the vendor sent back. */
+export const respondToVendorPrice = async (requestId, roundId, { action, message }) => {
+  const res = await axiosInstance.post(`${BASE}/${requestId}/rounds/${roundId}/respond`, {
+    action,
+    message,
+  });
+  return res.data;
+};
+
 /** Take back an offer the vendor has not answered yet. */
 export const withdrawOffer = async (requestId, roundId) => {
   const res = await axiosInstance.post(
@@ -86,12 +95,12 @@ export const draftReply = async (requestId, roundId, action, vendorToken) => {
 export const respondToOffer = async (
   requestId,
   roundId,
-  { action, message, draftedByAi },
+  { action, message, draftedByAi, amount },
   vendorToken
 ) => {
   const res = await axiosInstance.post(
     `${BASE}/vendor/${requestId}/rounds/${roundId}/respond`,
-    { action, message, draftedByAi },
+    { action, message, draftedByAi, amount },
     vendorAuth(vendorToken)
   );
   return res.data;
@@ -101,6 +110,7 @@ export default {
   getMyRounds,
   proposePrice,
   withdrawOffer,
+  respondToVendorPrice,
   getOpenOffers,
   getVendorRounds,
   draftReply,

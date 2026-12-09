@@ -31,6 +31,7 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
   const [draftSource, setDraftSource] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [sending, setSending] = useState(false);
+  const [counterAmount, setCounterAmount] = useState("");
 
   const load = useCallback(async () => {
     if (!vendorToken) {
@@ -60,6 +61,7 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
     setAnswering({ id: offer.id, requestId: offer.requestId, action });
     setReplyText("");
     setDraftSource("");
+    setCounterAmount("");
   };
 
   const cancel = () => {
@@ -94,6 +96,11 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
 
   const handleSend = async () => {
     if (!answering) return;
+    const counterValue = Number(String(counterAmount).replace(/,/g, ""));
+    if (answering.action === "counter" && (!Number.isFinite(counterValue) || counterValue <= 0)) {
+      Swal.fire("Enter your price", "Type the new price you want to offer the couple.", "info");
+      return;
+    }
     if (answering.action === "decline" && !replyText.trim()) {
       Swal.fire(
         "Add a few words",
@@ -113,6 +120,7 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
           message: replyText.trim(),
           // True when the text started as a draft, even if it was edited.
           draftedByAi: !!draftSource,
+          ...(answering.action === "counter" ? { amount: counterValue } : {}),
         },
         vendorToken
       );
@@ -120,7 +128,11 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
       await load();
       if (onAnswered) onAnswered();
       Swal.fire(
-        answering.action === "accept" ? "Price accepted" : "Reply sent",
+        answering.action === "accept"
+          ? "Price accepted"
+          : answering.action === "counter"
+            ? "New price sent"
+            : "Reply sent",
         data?.message || "The couple has been told.",
         "success"
       );
@@ -243,7 +255,7 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
         Price offers waiting on you ({offers.length})
       </h3>
       <p className="vpo-sub">
-        A couple has offered their own price. Accept it, or send them a reply.
+        A couple has offered their own price. Accept it, send a new price, or decline with a reply.
       </p>
 
       {offers.map((offer) => {
@@ -276,6 +288,13 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
                 <button
                   type="button"
                   className="vpo-btn"
+                  onClick={() => start(offer, "counter")}
+                >
+                  Send a new price
+                </button>
+                <button
+                  type="button"
+                  className="vpo-btn vpo-btn--ghost"
                   onClick={() => start(offer, "decline")}
                 >
                   Decline with a reply
@@ -285,21 +304,40 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
 
             {open && (
               <div className="vpo-reply">
+                {answering.action === "counter" && (
+                  <>
+                    <label className="vpo-label" htmlFor={`vpo-amount-${offer.id}`}>
+                      Your new price (₹)
+                    </label>
+                    <input
+                      id={`vpo-amount-${offer.id}`}
+                      type="number"
+                      min="1"
+                      className="vpo-textarea"
+                      style={{ marginBottom: "0.6rem" }}
+                      value={counterAmount}
+                      onChange={(e) => setCounterAmount(e.target.value)}
+                      placeholder={offer.quotedPrice ? String(Math.round((Number(offer.quotedPrice) + Number(offer.amount)) / 2)) : ""}
+                    />
+                  </>
+                )}
                 <label className="vpo-label" htmlFor={`vpo-reply-${offer.id}`}>
-                  {answering.action === "accept"
-                    ? "Message to the couple (optional)"
-                    : "Your reply to the couple"}
+                  {answering.action === "decline"
+                    ? "Your reply to the couple"
+                    : "Message to the couple (optional)"}
                 </label>
                 <textarea
                   id={`vpo-reply-${offer.id}`}
                   className="vpo-textarea"
-                  rows={6}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
+                  rows={answering.action === "counter" ? 3 : 6}
                   placeholder={
                     answering.action === "accept"
                       ? "e.g. Happy to confirm at this price. We will share the booking details shortly."
-                      : "Write a line, or have one drafted for you below."
+                      : answering.action === "counter"
+                        ? "e.g. We can include the pre-wedding shoot at this price."
+                        : "Write a line, or have one drafted for you below."
                   }
                 />
                 {draftSource === "template" && (
@@ -315,18 +353,20 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
                   </p>
                 )}
                 <div className="vpo-actions">
-                  <button
-                    type="button"
-                    className="vpo-btn vpo-btn--ghost"
-                    onClick={handleDraft}
-                    disabled={drafting || sending}
-                  >
-                    {drafting ? "Drafting…" : "Draft a reply for me"}
-                  </button>
+                  {answering.action !== "counter" && (
+                    <button
+                      type="button"
+                      className="vpo-btn vpo-btn--ghost"
+                      onClick={handleDraft}
+                      disabled={drafting || sending}
+                    >
+                      {drafting ? "Drafting…" : "Draft a reply for me"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={`vpo-btn ${
-                      answering.action === "accept" ? "vpo-btn--accept" : ""
+                      answering.action !== "decline" ? "vpo-btn--accept" : ""
                     }`}
                     onClick={handleSend}
                     disabled={sending || drafting}
@@ -335,7 +375,9 @@ const VendorPriceOffers = ({ vendorToken, onAnswered }) => {
                       ? "Sending…"
                       : answering.action === "accept"
                         ? `Confirm ${rupees(offer.amount)}`
-                        : "Send reply"}
+                        : answering.action === "counter"
+                          ? `Send ${counterAmount ? rupees(counterAmount) : "new price"}`
+                          : "Send reply"}
                   </button>
                   <button
                     type="button"
