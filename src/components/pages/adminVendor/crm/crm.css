@@ -3033,3 +3033,68 @@ textarea.crm-input {
 .crm-link-quiet {
   color: #8a8f9e;
 }
+
+/* Reply buttons: the editor under the message box, and the buttons as the
+   client saw them under a sent bubble. */
+.crm-reply-btns-add {
+  align-self: flex-start;
+  margin: 4px 0;
+}
+
+.crm-reply-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.crm-reply-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crm-reply-btn-row .crm-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.crm-reply-btn-row .crm-input.is-invalid {
+  border-color: #dc3545;
+}
+
+.crm-reply-btn-count {
+  font-size: 0.72rem;
+  color: #8a8f9e;
+  min-width: 38px;
+  text-align: right;
+}
+
+.crm-reply-btn-count.is-over {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+.crm-bubble-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.crm-bubble-btn {
+  display: block;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #0a7cba;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.crm-bubble-tapped {
+  font-size: 0.7rem;
+  color: #8a8f9e;
+  margin-bottom: 2px;
+}

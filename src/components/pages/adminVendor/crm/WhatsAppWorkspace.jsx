@@ -857,8 +857,73 @@ const TICK = {
  * send quotation_ready. So inside the window there is a toggle, free text
  * first because it is the common case.
  */
+// WhatsApp's own limits on quick-reply buttons. The server checks them too;
+// these are here so the form can say so while the vendor is typing.
+const MAX_BUTTONS = 3;
+const MAX_BUTTON_TITLE = 20;
+const titleLength = (value) => [...String(value || "")].length;
+
+/**
+ * Up to three tap-to-answer buttons under a message - "Confirm", "Change
+ * date", "Call me". The client taps instead of typing, and the tap comes back
+ * into this thread as their reply.
+ */
+const ReplyButtonsEditor = ({ buttons, onChange }) => {
+  const set = (i, value) => onChange(buttons.map((b, j) => (j === i ? value : b)));
+  const remove = (i) => onChange(buttons.filter((_, j) => j !== i));
+
+  return (
+    <div className="crm-reply-btns">
+      <div className="crm-hint">
+        The client taps one instead of typing, and their choice arrives here as a reply. Up to{" "}
+        {MAX_BUTTONS}, {MAX_BUTTON_TITLE} characters each.
+      </div>
+      {buttons.map((b, i) => {
+        const length = titleLength(b);
+        return (
+          <div className="crm-reply-btn-row" key={i}>
+            <input
+              className={`crm-input${length > MAX_BUTTON_TITLE ? " is-invalid" : ""}`}
+              value={b}
+              autoFocus={i === buttons.length - 1 && !b}
+              onChange={(e) => set(i, e.target.value)}
+              aria-label={`Button ${i + 1}`}
+            />
+            <span className={`crm-reply-btn-count${length > MAX_BUTTON_TITLE ? " is-over" : ""}`}>
+              {length}/{MAX_BUTTON_TITLE}
+            </span>
+            <button type="button" className="crm-link" onClick={() => remove(i)}>
+              Remove
+            </button>
+          </div>
+        );
+      })}
+      {buttons.length < MAX_BUTTONS ? (
+        <button type="button" className="crm-link" onClick={() => onChange([...buttons, ""])}>
+          + Add a button
+        </button>
+      ) : null}
+    </div>
+  );
+};
+
+/** What is wrong with the buttons as typed, or null. Mirrors the server. */
+const buttonProblem = (buttons) => {
+  const titles = buttons.map((b) => String(b || "").trim()).filter(Boolean);
+  const long = titles.find((t) => titleLength(t) > MAX_BUTTON_TITLE);
+  if (long) return `"${long}" is too long for a button - ${MAX_BUTTON_TITLE} characters at most.`;
+  const seen = new Set();
+  for (const t of titles) {
+    if (seen.has(t.toLowerCase())) return `Two buttons both say "${t}".`;
+    seen.add(t.toLowerCase());
+  }
+  return null;
+};
+
 const Composer = ({ thread, templates, onSent }) => {
   const [text, setText] = useState("");
+  // Reply buttons under a written message. Empty means a plain message.
+  const [buttons, setButtons] = useState([]);
   const [templateName, setTemplateName] = useState("");
   const [values, setValues] = useState({});
   const [sending, setSending] = useState(false);
@@ -886,8 +951,13 @@ const Composer = ({ thread, templates, onSent }) => {
     try {
       if (!showTemplate) {
         if (!text.trim()) return;
-        await crmApi.whatsappConversationReply(thread.key, { text: text.trim() });
+        const titles = buttons.map((b) => b.trim()).filter(Boolean);
+        await crmApi.whatsappConversationReply(thread.key, {
+          text: text.trim(),
+          ...(titles.length ? { buttons: titles } : {}),
+        });
         setText("");
+        setButtons([]);
       } else {
         if (!templateName) return;
         await crmApi.whatsappConversationTemplate(thread.key, {
@@ -961,9 +1031,21 @@ const Composer = ({ thread, templates, onSent }) => {
             }}
             placeholder={`Write to ${thread.name || thread.number}…`}
           />
+          {buttons.length ? (
+            <ReplyButtonsEditor buttons={buttons} onChange={setButtons} />
+          ) : (
+            <button type="button" className="crm-link crm-reply-btns-add" onClick={() => setButtons([""])}>
+              + Add reply buttons
+            </button>
+          )}
+          {buttonProblem(buttons) ? <div className="crm-error">{buttonProblem(buttons)}</div> : null}
           <div className="crm-inbox-send">
             <span className="crm-hint">{windowLine(thread.window)}</span>
-            <button className="crm-btn crm-btn-primary" type="submit" disabled={sending || !text.trim()}>
+            <button
+              className="crm-btn crm-btn-primary"
+              type="submit"
+              disabled={sending || !text.trim() || Boolean(buttonProblem(buttons))}
+            >
               <WhatsAppIcon /> {sending ? "Sending…" : "Send"}
             </button>
           </div>
@@ -1255,7 +1337,20 @@ const Chats = () => {
                         <div className="crm-chat-day">{dayOf(m.at)}</div>
                       ) : null}
                       <div className={`crm-bubble ${m.direction === "in" ? "is-them" : "is-us"}`}>
+                        {m.direction === "in" && m.kind === "interactive" ? (
+                          <div className="crm-bubble-tapped">Tapped a button</div>
+                        ) : null}
                         {m.body ? <div className="crm-bubble-text">{m.body}</div> : null}
+                        {/* The buttons sent with it, as the client saw them. */}
+                        {m.buttons?.length ? (
+                          <div className="crm-bubble-btns">
+                            {m.buttons.map((b) => (
+                              <span className="crm-bubble-btn" key={b.id || b.title}>
+                                {b.title}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
                         {m.mediaUrl ? (
                           <a className="crm-bubble-file" href={m.mediaUrl} target="_blank" rel="noreferrer">
                             📎 {m.mediaType || "Attachment"}
