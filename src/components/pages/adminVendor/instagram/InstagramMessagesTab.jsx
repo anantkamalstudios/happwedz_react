@@ -69,6 +69,8 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
   const [threads, setThreads] = useState([]);
   const [listStatus, setListStatus] = useState("loading");
   const [refreshing, setRefreshing] = useState(false);
+  // Why Instagram refused the last fetch, shown instead of a silent empty inbox.
+  const [syncError, setSyncError] = useState("");
 
   const [openId, setOpenId] = useState(null);
   const [openThread, setOpenThread] = useState(null);
@@ -102,6 +104,18 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
     },
     []
   );
+
+  // Refresh asks Instagram for new messages first, then reads the list.
+  const refreshNow = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await instagramApi.syncInbox();
+      setSyncError("");
+    } catch (err) {
+      setSyncError(err?.response?.data?.message || "Could not reach Instagram. Please try again.");
+    }
+    await loadThreads({ silent: true });
+  }, [loadThreads]);
 
   useEffect(() => {
     loadThreads();
@@ -203,8 +217,12 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
       <EmptyState
         icon={<FaInstagram />}
         title="No messages yet"
-        text="When someone sends your Instagram account a direct message, it will appear here and you can reply without leaving HappyWedz."
-        action={<RefreshButton onClick={() => loadThreads({ silent: true })} busy={refreshing} />}
+        text={
+          syncError
+            ? syncError
+            : "When someone sends your Instagram account a direct message, it will appear here within about a minute, and you can reply without leaving HappyWedz."
+        }
+        action={<RefreshButton onClick={refreshNow} busy={refreshing} />}
       />
     );
   }
@@ -217,7 +235,7 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
       <aside className="igd-inbox-list">
         <div className="igd-inbox-list-head">
           <span>Conversations</span>
-          <RefreshButton onClick={() => loadThreads({ silent: true })} busy={refreshing} />
+          <RefreshButton onClick={refreshNow} busy={refreshing} />
         </div>
         <ul>
           {threads.map((thread) => (

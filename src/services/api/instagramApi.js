@@ -29,6 +29,8 @@ export const instagramApi = {
   // Instagram, so there is no feed cache to skip and no `refresh` param.
   getInboxThreads: () =>
     axiosInstance.get(`${API_BASE}/inbox/threads`).then((res) => res.data),
+  syncInbox: () =>
+    axiosInstance.post(`${API_BASE}/inbox/sync`).then((res) => res.data),
   getInboxThread: (id) =>
     axiosInstance.get(`${API_BASE}/inbox/threads/${id}`).then((res) => res.data),
   sendInboxReply: (id, text) =>
