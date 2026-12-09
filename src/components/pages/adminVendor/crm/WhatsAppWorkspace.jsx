@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Modal } from "react-bootstrap";
 import { crmApi, errorMessage } from "./crmApi";
 import { TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import { Spinner } from "./crmUi";
@@ -128,7 +129,8 @@ const when = (v) =>
  * A slot still empty keeps its {{n}} and is marked, because a blank gap in a
  * sentence reads as finished and a marked one does not.
  */
-const TemplateBubble = ({ template, values = {}, name }) => {
+// `plain`: filled values read as ordinary text, the way the client sees them.
+const TemplateBubble = ({ template, values = {}, name, plain = false }) => {
   if (!template) {
     return (
       <div className="crm-phone">
@@ -175,7 +177,7 @@ const TemplateBubble = ({ template, values = {}, name }) => {
           {body ? (
             <div className="crm-phone-text">
               {parts.map((p, i) => (
-                <span key={i} className={p.empty ? "crm-phone-slot" : p.filled ? "crm-phone-filled" : undefined}>
+                <span key={i} className={p.empty ? "crm-phone-slot" : p.filled && !plain ? "crm-phone-filled" : undefined}>
                   {p.text}
                 </span>
               ))}
@@ -206,32 +208,6 @@ const Templates = () => {
   // Only set when the wording did not come back, and then it says what did.
   const [wordingReport, setWordingReport] = useState("");
   const [filter, setFilter] = useState("all");
-  // "Show raw": one template exactly as Wapzio sent it. A diagnostic - it
-  // reads, never sends or saves - for when what Wapzio's screens say and
-  // what its API does disagree.
-  const [raw, setRaw] = useState(null);
-  const [rawCopied, setRawCopied] = useState(false);
-
-  const showRaw = async (name) => {
-    setRaw({ name, loading: true });
-    setRawCopied(false);
-    try {
-      const result = await crmApi.whatsappTemplateRaw(name);
-      setRaw({ name, text: JSON.stringify(result.raw, null, 2) });
-    } catch (err) {
-      setRaw({ name, error: errorMessage(err, "Could not read that template from Wapzio.") });
-    }
-  };
-
-  const copyRaw = async () => {
-    try {
-      await navigator.clipboard.writeText(raw.text);
-      setRawCopied(true);
-    } catch {
-      setRawCopied(false);
-    }
-  };
-
   const load = useCallback(async () => {
     // Only the first time. A refresh behind content already on screen is
     // better than replacing it with a spinner.
@@ -289,54 +265,26 @@ const Templates = () => {
         </div>
       ) : null}
 
-      {viewing ? (
-        <div className="crm-viewer">
-          <button
-            type="button"
-            className="crm-btn crm-btn-sm crm-viewer-close"
-            onClick={() => setViewing(null)}
-          >
-            Close
-          </button>
-          <div className="crm-viewer-side">
-            <div className="crm-card-title">{viewing.name}</div>
-            <div className="crm-hint">
-              {languageName(viewing.language)} · {(viewing.category || "—").toLowerCase()} ·{" "}
-              {viewing.variableCount
-                ? `${viewing.variableCount} ${viewing.variableCount === 1 ? "value" : "values"} to fill in`
-                : "no values to fill in"}
-            </div>
-          </div>
-          <TemplateBubble template={viewing} />
-        </div>
-      ) : null}
-
-      {raw ? (
-        <div className="crm-raw">
-          <div className="crm-raw-head">
-            <div>
-              <div className="crm-card-title">Raw from Wapzio: {raw.name}</div>
-              <div className="crm-hint">
-                Exactly what Wapzio&apos;s API returns for this template. Read only - nothing is
-                sent or changed. Keys and tokens are hidden.
+      {/* The template as the client receives it, filled in with the example
+          values saved with it in Wapzio, in WhatsApp's own colours. */}
+      <Modal show={Boolean(viewing)} onHide={() => setViewing(null)} centered className="crm-modal">
+        {viewing ? (
+          <>
+            <Modal.Header closeButton>
+              <Modal.Title>{viewing.name}</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <div className="crm-hint crm-tpl-modal-meta">
+                {languageName(viewing.language) || "—"} · {(viewing.category || "—").toLowerCase()}
+                {Object.keys(viewing.examples || {}).length
+                  ? " · shown with the examples saved in Wapzio"
+                  : ""}
               </div>
-            </div>
-            <div className="crm-raw-actions">
-              {raw.text ? (
-                <button type="button" className="crm-btn crm-btn-sm" onClick={copyRaw}>
-                  {rawCopied ? "Copied" : "Copy"}
-                </button>
-              ) : null}
-              <button type="button" className="crm-btn crm-btn-sm" onClick={() => setRaw(null)}>
-                Close
-              </button>
-            </div>
-          </div>
-          {raw.loading ? <Spinner /> : null}
-          {raw.error ? <div className="crm-error">{raw.error}</div> : null}
-          {raw.text ? <pre className="crm-raw-pre">{raw.text}</pre> : null}
-        </div>
-      ) : null}
+              <TemplateBubble template={viewing} values={viewing.examples || {}} plain />
+            </Modal.Body>
+          </>
+        ) : null}
+      </Modal>
 
       {templates.length > 6 ? (
         <div className="crm-tabs">
@@ -397,18 +345,9 @@ const Templates = () => {
                   type="button"
                   className="crm-link"
                   onClick={() => setViewing(t)}
-                  disabled={!t.body}
-                  title={t.body ? "See it as the client will" : "We do not have this one's wording"}
+                  title="See the message as the client receives it"
                 >
                   View
-                </button>
-                <button
-                  type="button"
-                  className="crm-link crm-link-quiet"
-                  onClick={() => showRaw(t.name)}
-                  title="What Wapzio's API says about this template, unedited"
-                >
-                  Show raw
                 </button>
               </div>
             </div>

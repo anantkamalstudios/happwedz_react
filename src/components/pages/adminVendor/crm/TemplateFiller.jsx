@@ -1,5 +1,5 @@
 import React from "react";
-import { templatePreview, templateSlotLabel } from "./crmFormat";
+import { templatePreview } from "./crmFormat";
 
 /**
  * Filling in a WhatsApp template, without the {{1}} {{2}} {{3}} guessing game.
@@ -80,19 +80,15 @@ export const TemplatePreviewBubble = ({ body, values, activeSlot, examples }) =>
  * the wording we cannot know, and three blanks with a word about why beats
  * pretending to know - that is the caller's decision, passed in.
  */
-export const TemplateSlots = ({ body, count, values, onChange, onFocusSlot, examples }) => (
+export const TemplateSlots = ({ count, values, onChange, onFocusSlot, examples }) => (
   <>
     {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
       const eg = exampleFor(examples, n);
       return (
         <div className="crm-field" key={n}>
-          <label className="crm-label">
-            {body ? templateSlotLabel(body, n) : `{{${n}}}`}
-            {/* The number stays, small and to one side. It is useless for
-                knowing what to type and essential when Meta refuses the send
-                and names a parameter by it. */}
-            <span className="crm-tpl-slot-no">{`{{${n}}}`}</span>
-          </label>
+          {/* Just the number. The example under the box says what goes in
+              it, and the preview below shows where it lands. */}
+          <label className="crm-label">{`{{${n}}}`}</label>
           {/* No placeholder text. Grey words in an empty box read as a filled
               one - the client's name sat in {{1}} looking saved, and the
               template went out with it blank. The example goes under the box

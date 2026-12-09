@@ -3098,3 +3098,7 @@ textarea.crm-input {
   color: #8a8f9e;
   margin-bottom: 2px;
 }
+
+.crm-tpl-modal-meta {
+  margin-bottom: 10px;
+}
