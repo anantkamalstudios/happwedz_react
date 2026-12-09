@@ -427,7 +427,11 @@ const WeddingAlbumDashboard = () => {
               <p className="ad-note">
                 {space.remainingMb <= 0
                   ? "Your album is full, so new photos are being refused rather than added. Removing photos you do not want frees the space back up."
-                  : `About ${Math.round(space.remainingMb)} MB left. You are never charged for a photo you remove.`}
+                  : `About ${
+                      space.remainingMb >= 1024
+                        ? `${Number((space.remainingMb / 1024).toFixed(1))} GB`
+                        : `${Math.round(space.remainingMb)} MB`
+                    } left. You are never charged for a photo you remove.`}
               </p>
 
               {packs.length ? (
@@ -450,7 +454,10 @@ const WeddingAlbumDashboard = () => {
                     ))}
                   </div>
                   {space.purchasedGb ? (
-                    <div className="ad-note">You have bought {space.purchasedGb} GB so far.</div>
+                    <div className="ad-note">
+                      Your space: {space.freeGb} GB free + {space.purchasedGb} GB bought ={" "}
+                      {Number(space.freeGb) + Number(space.purchasedGb)} GB.
+                    </div>
                   ) : null}
                 </div>
               ) : null}
