@@ -777,10 +777,15 @@ const TICK = {
 /**
  * Writing back, from the conversation rather than from the client's page.
  *
- * Which of the two boxes a vendor gets is not a preference: inside the
- * 24-hour window WhatsApp allows free text, outside it only an approved
- * template. So the screen offers whichever is actually possible, and says
- * which, instead of letting a message be typed and refused.
+ * What WhatsApp allows is not a preference: outside the 24-hour window only an
+ * approved template may be sent, so that is all this offers and it says why,
+ * rather than letting a message be typed and then refused.
+ *
+ * INSIDE the window both are allowed, and this used to offer only free text.
+ * That had it backwards - the moment a client wrote "Hi", every template
+ * became unreachable for 24 hours, which is exactly when a vendor wants to
+ * send quotation_ready. So inside the window there is a toggle, free text
+ * first because it is the common case.
  */
 const Composer = ({ thread, templates, onSent }) => {
   const [text, setText] = useState("");
@@ -789,8 +794,13 @@ const Composer = ({ thread, templates, onSent }) => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
+  // Only meaningful while the window is open; outside it the template form is
+  // the only thing on offer and this is ignored.
+  const [wantsTemplate, setWantsTemplate] = useState(false);
+
   const chosen = templates.find((t) => t.name === templateName);
   const canWrite = Boolean(thread.window?.open);
+  const showTemplate = !canWrite || wantsTemplate;
   const replyable = thread.key?.startsWith("p-");
 
   const send = async (event) => {
@@ -798,7 +808,7 @@ const Composer = ({ thread, templates, onSent }) => {
     setSending(true);
     setError("");
     try {
-      if (canWrite) {
+      if (!showTemplate) {
         if (!text.trim()) return;
         await crmApi.whatsappConversationReply(thread.key, { text: text.trim() });
         setText("");
@@ -832,6 +842,33 @@ const Composer = ({ thread, templates, onSent }) => {
       {error ? <div className="crm-error">{error}</div> : null}
 
       {canWrite ? (
+        // Only inside the window is there a choice to offer. Outside it the
+        // template form stands alone and a toggle would be a lie.
+        <div className="crm-inbox-modes">
+          <button
+            type="button"
+            className={`crm-btn crm-btn-sm${showTemplate ? "" : " crm-btn-primary"}`}
+            onClick={() => {
+              setWantsTemplate(false);
+              setError("");
+            }}
+          >
+            Write a message
+          </button>
+          <button
+            type="button"
+            className={`crm-btn crm-btn-sm${showTemplate ? " crm-btn-primary" : ""}`}
+            onClick={() => {
+              setWantsTemplate(true);
+              setError("");
+            }}
+          >
+            Send a template
+          </button>
+        </div>
+      ) : null}
+
+      {!showTemplate ? (
         <>
           <textarea
             className="crm-input"
@@ -944,8 +981,13 @@ const Chats = () => {
   // Messages arrive by webhook, not by anything done on this screen, so the
   // list has to look for itself. Quietly: a failed poll must not throw an
   // error across a conversation the vendor is reading.
+  //
+  // Was 20 seconds, which tested as broken: a vendor watching for a reply they
+  // know is coming reaches for the browser refresh well before 20 seconds are
+  // up, and then believes the screen does not update at all. 8 is inside the
+  // time it takes to notice, and this is one small query.
   useEffect(() => {
-    const timer = setInterval(() => load(true), 20000);
+    const timer = setInterval(() => load(true), 8000);
     return () => clearInterval(timer);
   }, [load]);
 
@@ -977,7 +1019,8 @@ const Chats = () => {
   );
 
   // Keep the open conversation moving too, or a reply arriving mid-read
-  // would not show until it was closed and opened again.
+  // would not show until it was closed and opened again. Faster than the list:
+  // this is the thread being watched, and it is where a delay is felt.
   useEffect(() => {
     if (!openKey) return undefined;
     const timer = setInterval(() => {
@@ -985,7 +1028,7 @@ const Chats = () => {
         .whatsappConversation(openKey)
         .then((d) => setThread(d.conversation))
         .catch(() => {});
-    }, 15000);
+    }, 5000);
     return () => clearInterval(timer);
   }, [openKey]);
 

@@ -2512,6 +2512,14 @@ textarea.crm-input {
   resize: vertical;
 }
 
+/* Free text or a template, offered only inside the 24-hour window where both
+   are actually allowed. Sits above whichever form is showing. */
+.crm-inbox-modes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .crm-inbox-send {
   display: flex;
   align-items: center;
