@@ -2557,6 +2557,42 @@ textarea.crm-input {
   font-weight: 700;
 }
 
+/* An unfilled blank showing the example the template's author saved with it.
+   Readable enough to tell you what belongs there, never mistakable for text
+   the vendor typed: no fill, lighter, italic, and underlined the whole way. */
+.crm-tpl-slot-eg {
+  background: transparent;
+  min-width: 0;
+  color: #9a8248;
+  font-weight: 500;
+  font-style: italic;
+  border-bottom: 1px dashed #c9a227;
+}
+
+.crm-tpl-preview-note {
+  margin-top: 7px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: #8a8f9e;
+}
+
+/* The example under its own box. Under, not inside - grey words inside an
+   empty input read as a value already saved. */
+.crm-tpl-eg {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #8a8f9e;
+}
+
+.crm-tpl-eg strong {
+  color: #6b5a1f;
+  font-weight: 600;
+  background: #fffaf0;
+  border: 1px solid #f0e2bd;
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
 /* The blank whose box has focus, so tabbing through the form points at the
    part of the message being written. */
 .crm-tpl-slot-live {

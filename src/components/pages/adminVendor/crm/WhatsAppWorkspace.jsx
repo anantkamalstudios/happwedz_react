@@ -629,6 +629,7 @@ const Campaigns = () => {
                 <TemplateSlots
                   body={chosen.body || null}
                   count={chosen.variableCount || 3}
+                  examples={chosen.examples}
                   values={variables}
                   onFocusSlot={setActiveSlot}
                   onChange={(n, value) => setVariables((v) => ({ ...v, [n]: value }))}
@@ -639,7 +640,12 @@ const Campaigns = () => {
                   recipient gets, not a sample of one of them. {name} is the
                   only thing that differs, and the hint above says so. */}
               {chosen.body ? (
-                <TemplatePreviewBubble body={chosen.body} values={variables} activeSlot={activeSlot} />
+                <TemplatePreviewBubble
+                  body={chosen.body}
+                  values={variables}
+                  examples={chosen.examples}
+                  activeSlot={activeSlot}
+                />
               ) : null}
             </div>
           ) : null}
@@ -953,13 +959,19 @@ const Composer = ({ thread, templates, onSent }) => {
           <TemplateSlots
             body={chosen?.body || null}
             count={chosen?.variableCount || (templateName ? 3 : 0)}
+            examples={chosen?.examples}
             values={values}
             onFocusSlot={setActiveSlot}
             onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
           />
 
           {chosen?.body ? (
-            <TemplatePreviewBubble body={chosen.body} values={values} activeSlot={activeSlot} />
+            <TemplatePreviewBubble
+              body={chosen.body}
+              values={values}
+              examples={chosen.examples}
+              activeSlot={activeSlot}
+            />
           ) : null}
 
           {templateName && !chosen?.body ? (

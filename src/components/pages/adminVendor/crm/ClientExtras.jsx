@@ -490,13 +490,19 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
               <TemplateSlots
                 body={chosen?.body || null}
                 count={chosen?.variableCount || (templateName ? 3 : 0)}
+                examples={chosen?.examples}
                 values={values}
                 onFocusSlot={setActiveSlot}
                 onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
               />
 
               {chosen?.body ? (
-                <TemplatePreviewBubble body={chosen.body} values={values} activeSlot={activeSlot} />
+                <TemplatePreviewBubble
+                  body={chosen.body}
+                  values={values}
+                  examples={chosen.examples}
+                  activeSlot={activeSlot}
+                />
               ) : null}
 
               {templateName && !chosen?.variableCount ? (
