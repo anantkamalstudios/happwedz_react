@@ -259,6 +259,9 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
   const [templating, setTemplating] = React.useState(false);
   const [templates, setTemplates] = React.useState(null);
   const [templateName, setTemplateName] = React.useState("");
+  // Set only for a template approved with an image or document at the top.
+  // WhatsApp fetches the file itself, so this is a link, not an upload.
+  const [headerUrl, setHeaderUrl] = React.useState("");
   const [values, setValues] = React.useState({});
   const [text, setText] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -294,11 +297,16 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
     setError("");
     setSent("");
     try {
-      const data = await crmApi.whatsappSendTemplate(client.id, { templateName, variables: values });
+      const data = await crmApi.whatsappSendTemplate(client.id, {
+        templateName,
+        variables: values,
+        ...(chosen?.headerTakesMedia ? { headerMediaUrl: headerUrl.trim() } : {}),
+      });
       setSent(data.message || `Sent to ${client.name}.`);
       setTemplating(false);
       setTemplateName("");
       setValues({});
+      setHeaderUrl("");
     } catch (err) {
       setError(errorMessage(err, "Could not send this template."));
     } finally {
@@ -432,6 +440,8 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
                 onChange={(e) => {
                   setTemplateName(e.target.value);
                   setValues({});
+                  // The previous template's file means nothing on this one.
+                  setHeaderUrl("");
                   if (error) setError("");
                 }}
               >
@@ -444,6 +454,34 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
               </select>
 
               {chosen?.body ? <p className="crm-note">{chosen.body}</p> : null}
+
+              {/* A media header is not optional: Meta refuses the send
+                  without it, naming a component index rather than a file. */}
+              {chosen?.headerTakesMedia ? (
+                <div className="crm-field">
+                  <label className="crm-label">
+                    {chosen.headerFormat === "DOCUMENT"
+                      ? "Document to put at the top"
+                      : chosen.headerFormat === "VIDEO"
+                        ? "Video to put at the top"
+                        : "Image to put at the top"}
+                  </label>
+                  <input
+                    className="crm-input"
+                    value={headerUrl}
+                    onChange={(e) => {
+                      setHeaderUrl(e.target.value);
+                      if (error) setError("");
+                    }}
+                    placeholder="https://…"
+                  />
+                  <div className="crm-hint">
+                    This template carries {chosen.headerFormat === "DOCUMENT" ? "a file" : "a picture"} at the
+                    top and cannot be sent without one. WhatsApp fetches it itself, so the link has to be one
+                    anyone can open.
+                  </div>
+                </div>
+              ) : null}
 
               {/* Only the slots the template uses, where we know. A template
                   made outside HappyWedz reports no wording and no count, so
@@ -500,7 +538,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
             type="button"
             className="crm-btn crm-btn-primary"
             onClick={sendTemplate}
-            disabled={sending || !templateName}
+            disabled={sending || !templateName || (chosen?.headerTakesMedia && !headerUrl.trim())}
           >
             <WhatsAppIcon /> {sending ? "Sending…" : templateName ? "Send template" : "Choose a template"}
           </button>

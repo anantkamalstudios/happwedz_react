@@ -797,6 +797,10 @@ const Composer = ({ thread, templates, onSent }) => {
   // Only meaningful while the window is open; outside it the template form is
   // the only thing on offer and this is ignored.
   const [wantsTemplate, setWantsTemplate] = useState(false);
+  // A template approved with an image or document at the top must be sent
+  // with that file, and WhatsApp fetches it itself, so it is a link rather
+  // than an upload.
+  const [headerUrl, setHeaderUrl] = useState("");
 
   const chosen = templates.find((t) => t.name === templateName);
   const canWrite = Boolean(thread.window?.open);
@@ -814,9 +818,14 @@ const Composer = ({ thread, templates, onSent }) => {
         setText("");
       } else {
         if (!templateName) return;
-        await crmApi.whatsappConversationTemplate(thread.key, { templateName, variables: values });
+        await crmApi.whatsappConversationTemplate(thread.key, {
+          templateName,
+          variables: values,
+          ...(chosen?.headerTakesMedia ? { headerMediaUrl: headerUrl.trim() } : {}),
+        });
         setTemplateName("");
         setValues({});
+        setHeaderUrl("");
       }
       onSent();
     } catch (err) {
@@ -896,6 +905,8 @@ const Composer = ({ thread, templates, onSent }) => {
             onChange={(e) => {
               setTemplateName(e.target.value);
               setValues({});
+              // The previous template's file is meaningless on this one.
+              setHeaderUrl("");
               if (error) setError("");
             }}
           >
@@ -908,6 +919,32 @@ const Composer = ({ thread, templates, onSent }) => {
           </select>
 
           {chosen?.body ? <p className="crm-note">{chosen.body}</p> : null}
+
+          {chosen?.headerTakesMedia ? (
+            <div className="crm-field">
+              <label className="crm-label">
+                {chosen.headerFormat === "DOCUMENT"
+                  ? "Document to put at the top"
+                  : chosen.headerFormat === "VIDEO"
+                    ? "Video to put at the top"
+                    : "Image to put at the top"}
+              </label>
+              <input
+                className="crm-input"
+                value={headerUrl}
+                onChange={(e) => {
+                  setHeaderUrl(e.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="https://…"
+              />
+              <div className="crm-hint">
+                This template was approved with {chosen.headerFormat === "DOCUMENT" ? "a file" : "a picture"} at
+                the top, so it cannot be sent without one. WhatsApp fetches it itself, so the link has to be one
+                anyone can open.
+              </div>
+            </div>
+          ) : null}
 
           {(chosen?.variableCount
             ? Array.from({ length: chosen.variableCount }, (_, i) => i + 1)
@@ -936,7 +973,11 @@ const Composer = ({ thread, templates, onSent }) => {
             <span className="crm-hint">
               {thread.clientId ? "" : "This number is not one of your clients yet."}
             </span>
-            <button className="crm-btn crm-btn-primary" type="submit" disabled={sending || !templateName}>
+            <button
+              className="crm-btn crm-btn-primary"
+              type="submit"
+              disabled={sending || !templateName || (chosen?.headerTakesMedia && !headerUrl.trim())}
+            >
               <WhatsAppIcon /> {sending ? "Sending…" : "Send template"}
             </button>
           </div>
