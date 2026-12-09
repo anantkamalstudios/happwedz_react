@@ -110,3 +110,34 @@ export const TemplateSlots = ({ count, values, onChange, onFocusSlot, examples }
     })}
   </>
 );
+
+/**
+ * The link on a template's button, when its address ends in {{1}} - "Tap
+ * below to view it" on quotation_ready, invoice_sent and payment_received.
+ * WhatsApp refuses the whole message without it. The vendor can paste the
+ * document's full link; the server keeps only the ending.
+ */
+export const ButtonLinkField = ({ urlButton, value, onChange }) => {
+  if (!urlButton?.takesParam) return null;
+  return (
+    <div className="crm-field">
+      <label className="crm-label">Link on the button</label>
+      <input
+        className="crm-input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={`${urlButton.prefix || "https://"}…`}
+      />
+      <div className="crm-hint">
+        The button opens <strong>{urlButton.prefix}…</strong> - paste the full link or just its end.
+        {urlButton.example ? (
+          <>
+            {" "}Example in Wapzio: <strong>{urlButton.example}</strong>
+          </>
+        ) : null}{" "}
+        For a real quotation, invoice or receipt, sending it from the document in the client&apos;s page
+        fills this in for you.
+      </div>
+    </div>
+  );
+};

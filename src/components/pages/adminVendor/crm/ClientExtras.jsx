@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
+import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import {
   Bell,
   CheckCircle2,
@@ -263,6 +263,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
   // Set only for a template approved with an image or document at the top.
   // WhatsApp fetches the file itself, so this is a link, not an upload.
   const [headerUrl, setHeaderUrl] = React.useState("");
+  const [buttonLink, setButtonLink] = React.useState("");
   // Which blank the cursor is in, so the preview can point at it.
   const [activeSlot, setActiveSlot] = React.useState(null);
   const [values, setValues] = React.useState({});
@@ -304,12 +305,14 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
         templateName,
         variables: values,
         ...(chosen?.headerTakesMedia ? { headerMediaUrl: headerUrl.trim() } : {}),
+        ...(chosen?.urlButton?.takesParam ? { buttonParam: buttonLink.trim() } : {}),
       });
       setSent(data.message || `Sent to ${client.name}.`);
       setTemplating(false);
       setTemplateName("");
       setValues({});
       setHeaderUrl("");
+      setButtonLink("");
     } catch (err) {
       setError(errorMessage(err, "Could not send this template."));
     } finally {
@@ -445,6 +448,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
                   setValues({});
                   // The previous template's file means nothing on this one.
                   setHeaderUrl("");
+                  setButtonLink("");
                   if (error) setError("");
                 }}
               >
@@ -496,6 +500,15 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
                 onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
               />
 
+              <ButtonLinkField
+                urlButton={chosen?.urlButton}
+                value={buttonLink}
+                onChange={(value) => {
+                  setButtonLink(value);
+                  if (error) setError("");
+                }}
+              />
+
               {chosen?.body ? (
                 <TemplatePreviewBubble
                   body={chosen.body}
@@ -538,7 +551,12 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
             type="button"
             className="crm-btn crm-btn-primary"
             onClick={sendTemplate}
-            disabled={sending || !templateName || (chosen?.headerTakesMedia && !headerUrl.trim())}
+            disabled={
+              sending ||
+              !templateName ||
+              (chosen?.headerTakesMedia && !headerUrl.trim()) ||
+              (chosen?.urlButton?.takesParam && !buttonLink.trim())
+            }
           >
             <WhatsAppIcon /> {sending ? "Sending…" : templateName ? "Send template" : "Choose a template"}
           </button>

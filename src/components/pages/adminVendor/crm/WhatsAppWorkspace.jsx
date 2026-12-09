@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { crmApi, errorMessage } from "./crmApi";
-import { TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
+import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
 
@@ -875,6 +875,8 @@ const Composer = ({ thread, templates, onSent }) => {
   // with that file, and WhatsApp fetches it itself, so it is a link rather
   // than an upload.
   const [headerUrl, setHeaderUrl] = useState("");
+  // The ending of the template's button link, when it has one that needs it.
+  const [buttonLink, setButtonLink] = useState("");
   // Which blank the cursor is in, so the preview can point at it.
   const [activeSlot, setActiveSlot] = useState(null);
 
@@ -903,10 +905,12 @@ const Composer = ({ thread, templates, onSent }) => {
           templateName,
           variables: values,
           ...(chosen?.headerTakesMedia ? { headerMediaUrl: headerUrl.trim() } : {}),
+          ...(chosen?.urlButton?.takesParam ? { buttonParam: buttonLink.trim() } : {}),
         });
         setTemplateName("");
         setValues({});
         setHeaderUrl("");
+        setButtonLink("");
       }
       onSent();
     } catch (err) {
@@ -1000,6 +1004,7 @@ const Composer = ({ thread, templates, onSent }) => {
               setValues({});
               // The previous template's file is meaningless on this one.
               setHeaderUrl("");
+              setButtonLink("");
               if (error) setError("");
             }}
           >
@@ -1046,6 +1051,15 @@ const Composer = ({ thread, templates, onSent }) => {
             onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
           />
 
+          <ButtonLinkField
+            urlButton={chosen?.urlButton}
+            value={buttonLink}
+            onChange={(value) => {
+              setButtonLink(value);
+              if (error) setError("");
+            }}
+          />
+
           {chosen?.body ? (
             <TemplatePreviewBubble
               body={chosen.body}
@@ -1069,7 +1083,12 @@ const Composer = ({ thread, templates, onSent }) => {
             <button
               className="crm-btn crm-btn-primary"
               type="submit"
-              disabled={sending || !templateName || (chosen?.headerTakesMedia && !headerUrl.trim())}
+              disabled={
+                sending ||
+                !templateName ||
+                (chosen?.headerTakesMedia && !headerUrl.trim()) ||
+                (chosen?.urlButton?.takesParam && !buttonLink.trim())
+              }
             >
               <WhatsAppIcon /> {sending ? "Sending…" : "Send template"}
             </button>
