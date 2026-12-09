@@ -206,6 +206,31 @@ const Templates = () => {
   // Only set when the wording did not come back, and then it says what did.
   const [wordingReport, setWordingReport] = useState("");
   const [filter, setFilter] = useState("all");
+  // "Show raw": one template exactly as Wapzio sent it. A diagnostic - it
+  // reads, never sends or saves - for when what Wapzio's screens say and
+  // what its API does disagree.
+  const [raw, setRaw] = useState(null);
+  const [rawCopied, setRawCopied] = useState(false);
+
+  const showRaw = async (name) => {
+    setRaw({ name, loading: true });
+    setRawCopied(false);
+    try {
+      const result = await crmApi.whatsappTemplateRaw(name);
+      setRaw({ name, text: JSON.stringify(result.raw, null, 2) });
+    } catch (err) {
+      setRaw({ name, error: errorMessage(err, "Could not read that template from Wapzio.") });
+    }
+  };
+
+  const copyRaw = async () => {
+    try {
+      await navigator.clipboard.writeText(raw.text);
+      setRawCopied(true);
+    } catch {
+      setRawCopied(false);
+    }
+  };
 
   const load = useCallback(async () => {
     // Only the first time. A refresh behind content already on screen is
@@ -286,6 +311,33 @@ const Templates = () => {
         </div>
       ) : null}
 
+      {raw ? (
+        <div className="crm-raw">
+          <div className="crm-raw-head">
+            <div>
+              <div className="crm-card-title">Raw from Wapzio: {raw.name}</div>
+              <div className="crm-hint">
+                Exactly what Wapzio&apos;s API returns for this template. Read only - nothing is
+                sent or changed. Keys and tokens are hidden.
+              </div>
+            </div>
+            <div className="crm-raw-actions">
+              {raw.text ? (
+                <button type="button" className="crm-btn crm-btn-sm" onClick={copyRaw}>
+                  {rawCopied ? "Copied" : "Copy"}
+                </button>
+              ) : null}
+              <button type="button" className="crm-btn crm-btn-sm" onClick={() => setRaw(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+          {raw.loading ? <Spinner /> : null}
+          {raw.error ? <div className="crm-error">{raw.error}</div> : null}
+          {raw.text ? <pre className="crm-raw-pre">{raw.text}</pre> : null}
+        </div>
+      ) : null}
+
       {templates.length > 6 ? (
         <div className="crm-tabs">
           {STATUS_FILTERS.map((f) => (
@@ -349,6 +401,14 @@ const Templates = () => {
                   title={t.body ? "See it as the client will" : "We do not have this one's wording"}
                 >
                   View
+                </button>
+                <button
+                  type="button"
+                  className="crm-link crm-link-quiet"
+                  onClick={() => showRaw(t.name)}
+                  title="What Wapzio's API says about this template, unedited"
+                >
+                  Show raw
                 </button>
               </div>
             </div>

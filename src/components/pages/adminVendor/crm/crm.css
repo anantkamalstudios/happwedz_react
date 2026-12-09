@@ -2989,3 +2989,47 @@ textarea.crm-input {
 .crm-analytics .crm-table {
   width: 100%;
 }
+
+/* "Show raw" on the Templates tab: one template as Wapzio sent it. A
+   diagnostic, so it looks like one - monospace, scrollable, no styling of
+   the data itself. */
+.crm-raw {
+  border: 1px solid #e3e6ee;
+  border-radius: 10px;
+  background: #fafbfd;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.crm-raw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.crm-raw-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.crm-raw-pre {
+  max-height: 420px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #eceef3;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crm-link-quiet {
+  color: #8a8f9e;
+}

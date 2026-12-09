@@ -92,6 +92,8 @@ export const crmApi = {
   // Templates. Submitting is all we can do - Meta approves, in its own time,
   // and the list is what reports the outcome.
   whatsappTemplates: () => data(axiosInstance.get(`${BASE}/whatsapp/templates`)),
+  whatsappTemplateRaw: (name) =>
+    data(axiosInstance.get(`${BASE}/whatsapp/templates/${encodeURIComponent(name)}/raw`)),
   createWhatsappTemplate: (body) => data(axiosInstance.post(`${BASE}/whatsapp/templates`, body)),
   whatsappWaba: () => data(axiosInstance.get(`${BASE}/whatsapp/waba`)),
 
