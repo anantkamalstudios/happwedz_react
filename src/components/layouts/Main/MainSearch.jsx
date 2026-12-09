@@ -9,6 +9,7 @@ import {
   API_BASE_URL,
   IMAGE_BASE_URL as IMAGE_BASE_URL_RAW,
 } from "../../../config/constants";
+import { getCities } from "../../../services/api/geoApi";
 
 const IMAGE_BASE_URL = IMAGE_BASE_URL_RAW.replace(/\/+$/, "");
 
@@ -442,14 +443,8 @@ const MainSearch = ({ title = "Wedding Venues", onSearch }) => {
   }, []);
 
   useEffect(() => {
-    axios
-      .post("https://countriesnow.space/api/v0.1/countries/cities", {
-        country: "India",
-      })
-      .then((res) => {
-        if (res.data && res.data.data) setCities(res.data.data);
-        else setCities([]);
-      })
+    getCities("India")
+      .then((list) => setCities(list))
       .catch(() => setCities([]));
   }, []);
 

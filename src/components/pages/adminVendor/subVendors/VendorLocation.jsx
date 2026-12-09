@@ -9,6 +9,7 @@ import {
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
+import { getCountries, getCities } from "../../../../services/api/geoApi";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -87,23 +88,15 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
   }, [formData.location?.city, formData.city]);
 
   useEffect(() => {
-    axios.get("https://restcountries.com/v3.1/all?fields=name").then((res) => {
-      const sorted = res.data
-        .map((c) => c.name.common)
-        .sort((a, b) => a.localeCompare(b));
-      setCountries(sorted);
-    });
+    getCountries()
+      .then((list) => setCountries(list.map((c) => c.name)))
+      .catch(() => setCountries([]));
   }, []);
 
   useEffect(() => {
     if (!selectedCountry) return;
-    axios
-      .post("https://countriesnow.space/api/v0.1/countries/cities", {
-        country: selectedCountry,
-      })
-      .then((res) => {
-        setCities(res.data?.data || []);
-      })
+    getCities(selectedCountry)
+      .then((list) => setCities(list))
       .catch(() => setCities([]));
     handleInputChange("country", selectedCountry);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -10,6 +10,7 @@ import VerificationStatusBanner from "./kyc/VerificationStatusBanner";
 import BusinessDocumentsSection, {
   MAX_BUSINESS_DOCS,
 } from "./kyc/BusinessDocumentsSection";
+import { isIndia } from "../../../../services/api/geoApi";
 
 const emptyBusinessDoc = () => ({
   id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -48,6 +49,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
   const [validationErrors, setValidationErrors] = React.useState({});
 
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
+  const foreignVendor = !isIndia(vendor?.country);
   const dispatch = useDispatch();
 
   // ── Onboarding verification ────────────────────────────────────────────────
@@ -106,10 +108,11 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     const errors = {};
     const filled = kyc.businessDocs.filter((d) => d.file || d.label.trim());
 
-    if (!kyc.aadhaar && !existingDocs.aadhaar) {
+    // Aadhaar / PAN only apply to Indian vendors.
+    if (!foreignVendor && !kyc.aadhaar && !existingDocs.aadhaar) {
       errors.aadhaar = "Please upload your Aadhaar card.";
     }
-    if (!kyc.pan && !existingDocs.pan) {
+    if (!foreignVendor && !kyc.pan && !existingDocs.pan) {
       errors.pan = "Please upload your PAN card.";
     }
 
@@ -1108,6 +1111,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
             pan={kyc.pan}
             businessDocs={kyc.businessDocs}
             existing={existingDocs}
+            foreign={foreignVendor}
             errors={kycErrors}
             disabled={isUnderReview || submitting}
             onChange={updateKyc}

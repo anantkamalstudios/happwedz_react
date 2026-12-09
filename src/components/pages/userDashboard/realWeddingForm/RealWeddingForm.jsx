@@ -19,6 +19,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import SummernoteEditor from "../../../ui/SummernoteEditor";
 import { API_BASE_URL } from "../../../../config/constants";
+import { getCountries } from "../../../../services/api/geoApi";
 
 const RealWeddingForm = ({ user, token }) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -155,12 +156,9 @@ const RealWeddingForm = ({ user, token }) => {
 
     const loadCountries = async () => {
       try {
-        const res = await axios.get(
-          "https://countriesnow.space/api/v0.1/countries/"
-        );
-        if (res.data && res.data.data) {
-          setCountries(res.data.data);
-        }
+        const list = await getCountries();
+        // BasicInfoStep reads country.country
+        setCountries(list.map((c) => ({ country: c.name, iso2: c.iso2 })));
       } catch (err) {
         console.error("Failed to load countries", err);
       }

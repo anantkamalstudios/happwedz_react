@@ -88,6 +88,7 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { resolveMediaUrl } from "../config/constants";
 import { fetchVendorTypesWithSubcategoriesApi } from "../services/api/vendorTypesWithSubcategoriesApi";
+import { getCities } from "../services/api/geoApi";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -112,15 +113,8 @@ const FALLBACK_CITIES = [
 let citiesPromise = null;
 const loadCities = () => {
   if (citiesPromise) return citiesPromise;
-  citiesPromise = axios
-    .post("https://countriesnow.space/api/v0.1/countries/cities", {
-      country: "India",
-    })
-    .then((res) => {
-      const data = Array.isArray(res.data?.data) ? res.data.data : [];
-      if (!data.length) return FALLBACK_CITIES;
-      return data.sort((a, b) => a.localeCompare(b));
-    })
+  citiesPromise = getCities("India")
+    .then((data) => (data.length ? data : FALLBACK_CITIES))
     .catch((err) => {
       console.error("City API failed, using fallback list", err);
       return FALLBACK_CITIES;

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../config/constants";
+import { getCities } from "../services/api/geoApi";
 
 const FilterContext = createContext();
 
@@ -28,15 +29,8 @@ export const FilterProvider = ({ children }) => {
     () => async () => {
       try {
         if (cities.length === 0) {
-          const res = await axios.post(
-            "https://countriesnow.space/api/v0.1/countries/cities",
-            { country: "India" }
-          );
-
-          if (res.data?.data) {
-            const sorted = res.data.data.sort((a, b) => a.localeCompare(b));
-            setCities(sorted);
-          }
+          const list = await getCities("India");
+          if (list.length) setCities(list);
         }
       } catch (err) {
         console.error("Error fetching cities:", err);

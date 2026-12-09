@@ -11,6 +11,7 @@ import { FaEyeSlash, FaEye } from "react-icons/fa";
 import axiosInstance from "../../services/api/axiosInstance";
 
 import { safeSetItem, sanitizeForStorage } from "../../utils/safeStorage";
+import { getCountries, getCities, isIndia } from "../../services/api/geoApi";
 
 const VendorRegister = () => {
   const persistVendorSession = (vendorData, tokenValue) => {
@@ -44,6 +45,7 @@ const VendorRegister = () => {
   });
 
   const [cities, setCities] = useState([]);
+  const [countries, setCountries] = useState([]);
   const [vendorTypes, setVendorTypes] = useState([]);
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -54,20 +56,23 @@ const VendorRegister = () => {
 
   useEffect(() => {
     if (!formData.country) return;
-
-    axios
-      .post("https://countriesnow.space/api/v0.1/countries/cities", {
-        country: "India",
-      })
-      .then((res) => {
-        if (res.data && res.data.data) {
-          setCities(res.data.data);
-        } else {
-          setCities([]);
-        }
-      })
-      .catch(() => setCities([]));
+    let cancelled = false;
+    getCities(formData.country)
+      .then((list) => !cancelled && setCities(list))
+      .catch(() => !cancelled && setCities([]));
+    return () => {
+      cancelled = true;
+    };
   }, [formData.country]);
+
+  useEffect(() => {
+    getCountries()
+      .then(setCountries)
+      .catch(() => setCountries([]));
+  }, []);
+
+  const selectedCountry = countries.find((c) => c.name === formData.country);
+  const phoneCode = selectedCountry?.phoneCode || (isIndia(formData.country) ? "91" : "");
 
   useEffect(() => {
     axiosInstance
@@ -117,8 +122,10 @@ const VendorRegister = () => {
       case "phone":
         if (!value.trim()) {
           error = "Phone number is required";
-        } else if (!/^\d{10}$/.test(value)) {
+        } else if (isIndia(formData.country) && !/^\d{10}$/.test(value)) {
           error = "Phone number must be exactly 10 digits";
+        } else if (!isIndia(formData.country) && !/^\d{6,14}$/.test(value)) {
+          error = "Enter a valid phone number (without country code)";
         }
         break;
 
@@ -143,6 +150,8 @@ const VendorRegister = () => {
     setFormData({
       ...formData,
       [name]: value,
+      // A new country has its own cities
+      ...(name === "country" ? { city: "" } : {}),
     });
 
     const fieldError = validateField(name, value);
@@ -198,8 +207,12 @@ const VendorRegister = () => {
         businessName: formData.brandName,
         email: formData.email,
         password: formData.password,
-        phone: formData.phone,
+        // Foreign numbers are stored with their country code
+        phone: isIndia(formData.country)
+          ? formData.phone
+          : `+${phoneCode}${formData.phone}`,
         city: formData.city,
+        country: formData.country || "India",
         vendor_type_id: formData.vendorType,
         current_package_id: 1,
         package_started_at: packageStartedAt,
@@ -362,6 +375,25 @@ const VendorRegister = () => {
                 <div className="col-md-6">
                   <div className="form-floating">
                     <select
+                      name="country"
+                      className="form-select fs-14"
+                      value={formData.country}
+                      onChange={handleChange}
+                    >
+                      {!countries.length && <option value="India">India</option>}
+                      {countries.map((c) => (
+                        <option key={c.iso2} value={c.name}>
+                          {c.flag} {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="fs-16">Country</label>
+                  </div>
+                </div>
+
+                <div className="col-md-6">
+                  <div className="form-floating">
+                    <select
                       name="city"
                       className={`form-select fs-14 ${
                         errors.city ? "is-invalid" : ""
@@ -493,7 +525,9 @@ const VendorRegister = () => {
                       value={formData.phone}
                       onChange={handleChange}
                     />
-                    <label className="fs-16">Phone</label>
+                    <label className="fs-16">
+                      Phone{phoneCode ? ` (+${phoneCode})` : ""}
+                    </label>
                     {errors.phone && (
                       <div className="invalid-feedback">{errors.phone}</div>
                     )}

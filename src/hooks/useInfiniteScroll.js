@@ -279,6 +279,10 @@ const useInfiniteScroll = (
         if (filtersRef.current?.search) {
           params.append("search", filtersRef.current.search);
         }
+        // Vendors abroad: ?country=... (absent = India)
+        if (filtersRef.current?.country) {
+          params.append("country", filtersRef.current.country);
+        }
 
         // Extract price filters and add as minPrice/maxPrice query params
         const { minPrice, maxPrice } = extractPriceFilters(filtersRef.current);
@@ -344,6 +348,7 @@ const useInfiniteScroll = (
 
         // Add other filters as JSON (excluding price filters)
         const nonPriceFilters = { ...filtersRef.current };
+        delete nonPriceFilters.country;
         // Remove search and price/capacity/venue-type/food price/rooms/rating/reviews keys from filters JSON
         Object.keys(nonPriceFilters).forEach((key) => {
           const lowerKey = key.toLowerCase();

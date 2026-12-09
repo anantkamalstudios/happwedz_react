@@ -14,6 +14,7 @@ export const MAX_BUSINESS_DOCS = 5;
 export const MIN_BUSINESS_DOCS = 1;
 
 const SUGGESTED_NAMES = [
+  "Passport",
   "GST Certificate",
   "Shop Act License",
   "Udyam Registration",
@@ -28,6 +29,7 @@ const BusinessDocumentsSection = ({
   existing = {},
   errors = {},
   disabled = false,
+  foreign = false,
   onChange,
 }) => {
   const setBusinessDoc = (index, patch) => {
@@ -72,6 +74,13 @@ const BusinessDocumentsSection = ({
         and are only visible to our verification team.
       </p>
 
+      {foreign && (
+        <p className="small mb-3" style={{ color: "#ed1173" }}>
+          Outside India? Aadhaar and PAN are not needed. Upload your passport and your
+          trade / business licence below.
+        </p>
+      )}
+      {!foreign && (
       <div className="row">
         <div className="col-md-6">
           <DocumentUploadField
@@ -104,6 +113,7 @@ const BusinessDocumentsSection = ({
           />
         </div>
       </div>
+      )}
 
       <hr className="my-4" style={{ borderColor: "#fce7f3" }} />
 

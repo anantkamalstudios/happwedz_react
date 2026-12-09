@@ -28,6 +28,7 @@ import {
   isAdminAreaName,
 } from "../../utils/detectCurrentCity";
 import "./LocationModal.css";
+import { getCities } from "../../services/api/geoApi";
 
 const LocationModalWithCategories = () => {
   const [show, setShow] = useState(false);
@@ -135,13 +136,9 @@ const LocationModalWithCategories = () => {
     if (!show || apiCities.length) return;
 
     let cancelled = false;
-    axios
-      .get("https://countriesnow.space/api/v0.1/countries/cities/q", {
-        params: { country: "India" },
-      })
-      .then((res) => {
+    getCities("India")
+      .then((data) => {
         if (cancelled) return;
-        const data = res?.data?.data;
         if (Array.isArray(data)) setApiCities(data);
       })
       .catch(() => {

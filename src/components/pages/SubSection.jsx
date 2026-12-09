@@ -63,6 +63,7 @@ const SubSection = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const vendorType = searchParams.get("vendorType");
+  const countryParam = searchParams.get("country");
   const stateCity = location.state?.city;
   const stateMinRating = location.state?.minRating;
 
@@ -93,6 +94,9 @@ const SubSection = () => {
     } else if (section === "photography") {
       title = "All Photography";
     }
+  }
+  if (countryParam && !/^(india|in)$/i.test(countryParam)) {
+    title = `${title} in ${countryParam}`;
   }
 
   const [show, setShow] = useState(false);
@@ -152,8 +156,9 @@ const SubSection = () => {
     if (searchQuery) {
       merged.search = searchQuery;
     }
+    if (countryParam) merged.country = countryParam;
     return merged;
-  }, [activeFilters, searchQuery]);
+  }, [activeFilters, searchQuery, countryParam]);
 
   const {
     data: apiData,

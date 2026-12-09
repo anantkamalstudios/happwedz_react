@@ -9,6 +9,7 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { API_BASE_URL } from "../../config/constants";
+import { getCountries, getCities } from "../../services/api/geoApi";
 
 const CustomerRegister = () => {
   const [formData, setFormData] = useState({
@@ -30,7 +31,6 @@ const CustomerRegister = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [countries, setCountries] = useState([]);
   const [cities, setCities] = useState([]);
-  const [countriesData, setCountriesData] = useState([]);
   const navigate = useNavigate();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const auth = useSelector((state) => state.auth);
@@ -66,17 +66,8 @@ const CustomerRegister = () => {
   }, []);
 
   useEffect(() => {
-    axios
-      .get("https://countriesnow.space/api/v0.1/countries/")
-      .then((res) => {
-        const data = Array.isArray(res.data?.data) ? res.data.data : [];
-        setCountriesData(data);
-        const sorted = data
-          .map((c) => ({ name: c.country, code: c.iso2 }))
-          .filter((c) => c.name)
-          .sort((a, b) => a.name.localeCompare(b.name));
-        setCountries(sorted);
-      })
+    getCountries()
+      .then((data) => setCountries(data.map((c) => ({ name: c.name, code: c.iso2 }))))
       .catch(() => setCountries([]));
   }, []);
 
@@ -85,9 +76,14 @@ const CustomerRegister = () => {
       setCities([]);
       return;
     }
-    const match = countriesData.find((c) => c.country === formData.country);
-    setCities(Array.isArray(match?.cities) ? match.cities : []);
-  }, [formData.country, countriesData]);
+    let cancelled = false;
+    getCities(formData.country)
+      .then((list) => !cancelled && setCities(list))
+      .catch(() => !cancelled && setCities([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [formData.country]);
 
   const validateField = (name, value) => {
     let error = "";

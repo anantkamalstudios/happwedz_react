@@ -127,6 +127,7 @@ const VendorForgotPassword = lazy(
 const Vendor360View = lazy(() => import("./components/pages/Vendor360View"));
 const MainSection = lazy(() => import("./components/pages/MainSection"));
 const SubSection = lazy(() => import("./components/pages/SubSection"));
+const VendorsAbroad = lazy(() => import("./components/pages/VendorsAbroad"));
 const TestInteractionsPage = lazy(() => import("./pages/TestInteractionsPage"));
 const DemoRecentlyViewed = lazy(() => import("./pages/DemoRecentlyViewed"));
 const Detailed = lazy(() => import("./components/layouts/Detailed"));
@@ -448,6 +449,7 @@ function App() {
               <Route path="/venues/:city" element={<MainSection />} />
               <Route path="/venues/:city/:slug" element={<Detailed />} />
               <Route path="/venues" element={<MainSection />} />
+              <Route path="/vendors-abroad" element={<VendorsAbroad />} />
               <Route path="/vendors/:subcategory/:city" element={<SubSection />} />
               <Route path="/vendors/:subcategory/:city/:slug" element={<Detailed />} />
               <Route path="/photography/:subcategory/:city" element={<SubSection />} />

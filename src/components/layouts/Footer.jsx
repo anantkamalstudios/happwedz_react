@@ -226,6 +226,15 @@ const Footer = () => {
                   Destination Wedding
                 </Link>
               </li>
+              <li className="fs-14">
+                <Link
+                  to="/vendors-abroad"
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="fs-14"
+                >
+                  Vendors Abroad
+                </Link>
+              </li>
             </ul>
           </div>
 
