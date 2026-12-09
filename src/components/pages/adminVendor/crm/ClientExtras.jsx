@@ -555,7 +555,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
               sending ||
               !templateName ||
               (chosen?.headerTakesMedia && !headerUrl.trim()) ||
-              (chosen?.urlButton?.takesParam && !buttonLink.trim())
+              (chosen?.urlButton?.takesParam && !chosen.urlButton.document && !buttonLink.trim())
             }
           >
             <WhatsAppIcon /> {sending ? "Sending…" : templateName ? "Send template" : "Choose a template"}

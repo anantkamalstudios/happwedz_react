@@ -119,6 +119,20 @@ export const TemplateSlots = ({ count, values, onChange, onFocusSlot, examples }
  */
 export const ButtonLinkField = ({ urlButton, value, onChange }) => {
   if (!urlButton?.takesParam) return null;
+  if (urlButton.document) {
+    // HappyWedz's own quotation/invoice/receipt: the server finds the
+    // document from its number in the message, so nothing to paste.
+    return (
+      <div className="crm-field">
+        <label className="crm-label">Link on the button</label>
+        <div className="crm-hint">
+          Filled in for you - the button opens this client&apos;s {urlButton.document} with the number you
+          typed in <strong>{`{{${urlButton.numberSlot}}}`}</strong>. Make sure that number is a real{" "}
+          {urlButton.document} in your CRM.
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="crm-field">
       <label className="crm-label">Link on the button</label>

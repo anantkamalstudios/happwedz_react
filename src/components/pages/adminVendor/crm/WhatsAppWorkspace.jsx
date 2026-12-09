@@ -1087,7 +1087,7 @@ const Composer = ({ thread, templates, onSent }) => {
                 sending ||
                 !templateName ||
                 (chosen?.headerTakesMedia && !headerUrl.trim()) ||
-                (chosen?.urlButton?.takesParam && !buttonLink.trim())
+                (chosen?.urlButton?.takesParam && !chosen.urlButton.document && !buttonLink.trim())
               }
             >
               <WhatsAppIcon /> {sending ? "Sending…" : "Send template"}
