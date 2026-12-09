@@ -27,10 +27,14 @@ import { VendorAccessProvider } from "../../../context/VendorAccessContext";
  * It lives inside VendorAccessProvider, which is why it is a component and not a
  * check inside Main.
  */
-const FeatureGuard = ({ module, title, description, children }) => {
+const FeatureGuard = ({ module, title, description, features, children }) => {
   const access = useVendorAccess();
   if (access.loading) return null;
-  return access.hasModule(module) ? children : <PlanFeatureNotice title={title} description={description} />;
+  return access.hasModule(module) ? (
+    children
+  ) : (
+    <PlanFeatureNotice title={title} description={description} features={features} />
+  );
 };
 
 const Main = () => {
@@ -83,11 +87,22 @@ const Main = () => {
           </FeatureGuard>
         );
       case "vendor-whatsapp":
+        // Its own module, not the CRM's: a plan can carry the pipeline without
+        // the inbox. Plans that had CRM before the 2026-12-09 split were
+        // granted whatsapp by migration 20261209120000, so nobody using it lost
+        // it — this notice is for plans sold without it from now on.
         return (
           <FeatureGuard
-            module="crm"
-            title="WhatsApp"
-            description="Talk to your clients on WhatsApp from here: their replies, your templates and your broadcasts."
+            module="whatsapp"
+            title="WhatsApp lead management"
+            description="Chase every lead on the one app they actually reply on, without leaving the dashboard."
+            features={[
+              "One shared inbox for every WhatsApp enquiry, with your whole team working the same list",
+              "Approved message templates — follow-ups, reminders and greetings ready to send",
+              "Broadcast to a filtered audience: by status, by date, by the tools you already filter leads with",
+              "Send quotations, invoices and receipts as the PDF itself, not a link",
+              "Every message logged against the client, so nobody chases a lead twice",
+            ]}
           >
             <WhatsAppPage />
           </FeatureGuard>

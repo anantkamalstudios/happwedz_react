@@ -117,6 +117,12 @@ export const useVendorAccess = () => {
       error: "",
       refresh: async () => null,
       canEditTab: () => true,
+      // Closed, not open: outside the provider nothing knows what the plan
+      // includes, and a module tab that flashes on and then locks is worse
+      // than one that appears a moment late. Every caller already guards with
+      // `hasModule?.()`, but a missing function here would throw inside
+      // FeatureGuard, which does not.
+      hasModule: () => false,
       isLocked: false,
     };
   }

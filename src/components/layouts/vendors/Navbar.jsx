@@ -196,6 +196,10 @@ const Navbar = () => {
 
   // Read outside the memo: the tab list must rebuild when access finishes loading.
   const hasCrm = Boolean(vendorAccess?.hasModule?.("crm"));
+  // Sold apart from the rest of the CRM since 2026-12-09. Every plan that had
+  // CRM before then was granted it by migration 20261209120000, so no vendor
+  // saw this tab lock on the day of the split.
+  const hasWhatsapp = Boolean(vendorAccess?.hasModule?.("whatsapp"));
   const hasInstagram = Boolean(vendorAccess?.hasModule?.("instagram"));
   const hasGoogleProfile = Boolean(vendorAccess?.hasModule?.("google_profile"));
 
@@ -259,14 +263,14 @@ const Navbar = () => {
     // WhatsApp was a button on the CRM's own header, which put a whole
     // workspace — conversations, templates, broadcasts — one click inside
     // another tool. It is where a vendor spends their day; it belongs in
-    // the rail. Same plan module as the CRM, since it is the CRM's
-    // connection that drives it.
+    // the rail. It carries its own plan module: a vendor can have the CRM
+    // without the inbox, and the padlock here is how they find out it exists.
     baseTabs.push({
       id: "whatsapp",
       slug: "vendor-whatsapp",
       label: "WhatsApp",
       Icon: PiWhatsappLogoLight,
-      locked: !hasCrm,
+      locked: !hasWhatsapp,
     });
 
     // Google Profile (set up through GrowthOS AI) is also a plan module.
@@ -314,7 +318,7 @@ const Navbar = () => {
     });
 
     return baseTabs;
-  }, [isPhotographer, hasCrm, hasInstagram, hasGoogleProfile]);
+  }, [isPhotographer, hasCrm, hasWhatsapp, hasInstagram, hasGoogleProfile]);
 
   useEffect(() => {
     const foundTab = tabs.find((tab) => tab.slug === slug);

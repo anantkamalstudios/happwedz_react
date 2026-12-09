@@ -38,10 +38,12 @@ const Settings = () => {
   // the vendor's plan includes it.
   const vendorAccess = useVendorAccess();
   const hasInstagram = Boolean(vendorAccess?.hasModule?.("instagram"));
-  // WhatsApp is connected here too, and that belongs to the CRM - so the tab
-  // is offered to either plan rather than Instagram's alone.
-  const hasCrm = Boolean(vendorAccess?.hasModule?.("crm"));
-  const hasIntegrations = hasInstagram || hasCrm;
+  // WhatsApp is connected here too, and since 2026-12-09 it is sold as its own
+  // module rather than riding along with the CRM - so the tab is offered to
+  // either plan rather than Instagram's alone, and the WhatsApp section below
+  // follows the WhatsApp module, not the CRM's.
+  const hasWhatsapp = Boolean(vendorAccess?.hasModule?.("whatsapp"));
+  const hasIntegrations = hasInstagram || hasWhatsapp;
   const [activeTab, setActiveTab] = useState(() => {
     const requested = searchParams.get("tab");
     return ["notifications", "billing", "integrations"].includes(requested)
@@ -460,7 +462,7 @@ const Settings = () => {
                       <InstagramConnect />
                     </section>
                   )}
-                  {hasCrm && (
+                  {hasWhatsapp && (
                     <section className="integration-block">
                       <div className="integration-head">
                         <h6>WhatsApp</h6>
