@@ -11,7 +11,12 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
     servicesIncluded: "", // Holds the single service string from the input
     date: "",
     message: "",
+    guests: "",
+    days: "1",
   });
+  // What the vendor's own price table says for the guests and days typed -
+  // shown beside the price, never forced on it. null: nothing to show.
+  const [listPrice, setListPrice] = useState(null);
   const [quotationsList, setQuotationsList] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const { addToast } = useToast();
@@ -56,6 +61,40 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
     }
   };
 
+  // Ask the server what the price table says, a moment after typing stops.
+  useEffect(() => {
+    if (!show || !lead?.request?.id || !vendorToken) return undefined;
+    const guests = Number(formData.guests);
+    if (!guests || guests < 1) {
+      setListPrice(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ guests: String(guests), days: String(Number(formData.days) || 1) });
+        const response = await fetch(
+          `${API_BASE_URL}/request-pricing/requests/${lead.request.id}/list-price?${query}`,
+          { headers: { Authorization: `Bearer ${vendorToken}` } }
+        );
+        const data = await response.json();
+        if (!cancelled) setListPrice(response.ok ? data : null);
+      } catch {
+        if (!cancelled) setListPrice(null);
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [show, lead, vendorToken, formData.guests, formData.days]);
+
+  const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+  const listTotal = listPrice?.expected?.total || null;
+  const typedPrice = Number(formData.price) || 0;
+  const gapPercent =
+    listTotal && typedPrice ? Math.round(((listTotal - typedPrice) / listTotal) * 100) : null;
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((p) => ({ ...p, [name]: value }));
@@ -77,6 +116,9 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
         validTill: formData.date,
         message: formData.message,
         userId: lead.request.user?.id,
+        ...(Number(formData.guests) > 0
+          ? { guests: Number(formData.guests), days: Number(formData.days) || 1 }
+          : {}),
       };
 
       const response = await fetch(
@@ -193,6 +235,12 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
                           <span className="fs-5 fw-bold text-dark">
                             ₹{q.quote?.price}
                           </span>
+                          {q.quote?.listPrice ? (
+                            <span className="d-block small text-muted">
+                              List ₹{Number(q.quote.listPrice).toLocaleString("en-IN")} for{" "}
+                              {q.quote.guests} guests
+                            </span>
+                          ) : null}
                         </div>
                         <div className="col-6 text-end">
                           <span className="fw-bold text-muted small text-uppercase d-block">
@@ -255,6 +303,64 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
                     required
                   />
                 </div>
+
+                {/* Optional. With guests filled in, the vendor sees what their
+                    own price table says, and the quote keeps both figures. */}
+                <div className="row g-2 mb-2">
+                  <div className="col-7">
+                    <label className="form-label">Guests (optional)</label>
+                    <input
+                      name="guests"
+                      value={formData.guests}
+                      onChange={handleChange}
+                      type="number"
+                      min="1"
+                      className="form-control"
+                      placeholder="e.g. 150"
+                    />
+                  </div>
+                  <div className="col-5">
+                    <label className="form-label">Days</label>
+                    <input
+                      name="days"
+                      value={formData.days}
+                      onChange={handleChange}
+                      type="number"
+                      min="1"
+                      max="7"
+                      className="form-control"
+                    />
+                  </div>
+                </div>
+                {listPrice && listPrice.hasTable === false && Number(formData.guests) > 0 ? (
+                  <div className="form-text mb-3">
+                    You have not filled in guest pricing in Pricing &amp; Packages, so there is no list
+                    price to compare with.
+                  </div>
+                ) : null}
+                {listTotal ? (
+                  <div className="alert alert-light border small mb-3 py-2">
+                    Your price table says <strong>{rupees(listTotal)}</strong> for{" "}
+                    {listPrice.expected.guestCount} guests × {listPrice.expected.dayCount}{" "}
+                    {listPrice.expected.dayCount === 1 ? "day" : "days"}
+                    {listPrice.expected.discount ? " (after your offer)" : ""}.
+                    {gapPercent !== null && Math.abs(gapPercent) >= 1 ? (
+                      <div className={Math.abs(gapPercent) > 25 ? "text-danger" : "text-muted"}>
+                        Your quote is {Math.abs(gapPercent)}% {gapPercent > 0 ? "below" : "above"} it.
+                        {Math.abs(gapPercent) > 25 ? " Check the figure before sending." : ""}
+                      </div>
+                    ) : null}
+                    {!typedPrice ? (
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm p-0 d-block"
+                        onClick={() => setFormData((p) => ({ ...p, price: String(listTotal) }))}
+                      >
+                        Use {rupees(listTotal)}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <div className="mb-3">
                   <label className="form-label">Services</label>
