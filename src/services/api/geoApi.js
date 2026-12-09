@@ -46,3 +46,23 @@ export const getVendorCountries = () =>
     .then((res) => (Array.isArray(res.data?.countries) ? res.data.countries : []));
 
 export const isIndia = (c) => !c || /^(india|in)$/i.test(String(c).trim());
+
+const rateCache = new Map();
+/** 1 INR = rate units of `currency`; null when unavailable. */
+export const getRate = (currency) => {
+  const key = String(currency || "").toUpperCase();
+  if (!key || key === "INR") return Promise.resolve(null);
+  if (!rateCache.has(key)) {
+    rateCache.set(
+      key,
+      axios
+        .get(`${base}/rate/${key}`)
+        .then((res) => Number(res.data?.rate) || null)
+        .catch(() => {
+          rateCache.delete(key);
+          return null;
+        })
+    );
+  }
+  return rateCache.get(key);
+};

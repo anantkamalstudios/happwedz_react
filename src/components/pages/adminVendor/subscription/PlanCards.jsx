@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { FiCheck, FiX, FiArrowRight } from "react-icons/fi";
 import CenteredModal from "../../../ui/CenteredModal";
 import STOREFRONT_TAB_GUIDE from "./storefrontTabGuide";
+import useLocalCurrency from "../../../../hooks/useLocalCurrency";
 
 /**
  * The plan grid, shared by the full Upgrade page and the picker modal.
@@ -212,6 +213,9 @@ const PlanCards = ({
   // to include tax before the business is registered to collect any.
   gst = { inclusive: false, rate: null },
 }) => {
+  // Vendors abroad also see an approximate price in their own currency.
+  const { approx } = useLocalCurrency();
+
   // Business details is granted to everyone, so it is not something a plan sells.
   const sellableTabCount = storefrontTabs.filter((t) => t.id !== "business").length;
 
@@ -286,6 +290,11 @@ const PlanCards = ({
                   <span className="hw-price">{formatPrice(plan.price_inr)}</span>
                   <span className="hw-per">/ {cycleNoun(plan.billing_cycle)}</span>
                 </div>
+                {approx(plan.price_inr) && (
+                  <div className="hw-per mt-1" style={{ fontSize: ".85rem" }}>
+                    {approx(plan.price_inr)} · charged in INR
+                  </div>
+                )}
 
                 {/* The price has always included GST; until there is a GSTIN
                     we are simply not allowed to say so. A free plan has no
