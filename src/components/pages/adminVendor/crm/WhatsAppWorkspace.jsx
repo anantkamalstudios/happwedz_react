@@ -1331,14 +1331,16 @@ const Chats = () => {
                 )}
               </div>
 
-              {/* Once, where it is acted on. The same sentence under every
-                  failed message read as several different problems. */}
-              {thread.messages.some((m) => m.status === "failed") ? (
-                <div className="crm-chat-problem">
-                  {thread.messages.filter((m) => m.error).slice(-1)[0]?.error ||
-                    "Some of these did not send."}
-                </div>
-              ) : null}
+              {/* Once, where it is acted on, and only while the latest thing
+                  sent is the one that failed - a later successful send means
+                  the problem is behind you, and the failed bubble still says
+                  so in its own place. */}
+              {(() => {
+                const lastOut = thread.messages.filter((m) => m.direction === "out").slice(-1)[0];
+                return lastOut?.status === "failed" ? (
+                  <div className="crm-chat-problem">{lastOut.error || "This did not send."}</div>
+                ) : null;
+              })()}
 
               <Composer
                 thread={thread}
