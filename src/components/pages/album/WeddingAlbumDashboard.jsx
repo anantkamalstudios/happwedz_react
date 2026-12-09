@@ -25,6 +25,7 @@ import {
 } from "react-icons/fi";
 import Swal from "sweetalert2";
 import { weddingAlbumApi } from "../../../services/api/weddingAlbumApi";
+import { loadRazorpayScript } from "../../../services/api/cabApi";
 import UserDashboardNavbar from "../../layouts/UserDashboardNavbar";
 import NoIndex from "../../common/NoIndex";
 
@@ -51,6 +52,67 @@ const WeddingAlbumDashboard = () => {
   const [busyIds, setBusyIds] = useState([]);
 
   const qrRef = useRef(null);
+
+  // Buying more space. Packs load with the page; buyingPack is the one whose
+  // payment window is open, so its button can say so.
+  const [packs, setPacks] = useState([]);
+  const [buyingPack, setBuyingPack] = useState("");
+  const [spaceNotice, setSpaceNotice] = useState("");
+
+  const loadPacks = useCallback(async () => {
+    try {
+      const data = await weddingAlbumApi.getSpacePacks(websiteId, token);
+      setPacks(data.packs || []);
+    } catch {
+      // The album works without them; only the buy buttons go missing.
+      setPacks([]);
+    }
+  }, [websiteId, token]);
+
+  useEffect(() => {
+    if (websiteId && token) loadPacks();
+  }, [websiteId, token, loadPacks]);
+
+  const buyPack = async (pack) => {
+    setSpaceNotice("");
+    setBuyingPack(pack.id);
+    try {
+      if (!(await loadRazorpayScript())) {
+        throw new Error("The payment window could not open. Please check your connection and try again.");
+      }
+      const { razorpay } = await weddingAlbumApi.checkoutSpacePack(websiteId, pack.id, token);
+      const result = await new Promise((resolve, reject) => {
+        const popup = new window.Razorpay({
+          key: razorpay.keyId,
+          order_id: razorpay.orderId,
+          amount: razorpay.amount,
+          currency: razorpay.currency,
+          name: razorpay.name,
+          description: razorpay.description,
+          prefill: razorpay.prefill,
+          theme: { color: "#ed1173" },
+          handler: async (response) => {
+            try {
+              resolve(await weddingAlbumApi.verifySpacePayment(websiteId, response, token));
+            } catch (error) {
+              // Razorpay's webhook still confirms a real payment.
+              reject(new Error(`${error.message} If money was taken, the space will be added shortly.`));
+            }
+          },
+          modal: { ondismiss: () => resolve(null) },
+        });
+        popup.open();
+      });
+      if (result) {
+        setSpaceNotice(result.message || `${pack.storageGb} GB added to your album.`);
+        await loadAlbum();
+      }
+    } catch (err) {
+      setSpaceNotice(err.message);
+    } finally {
+      setBuyingPack("");
+    }
+  };
 
   const loadAlbum = useCallback(async () => {
     setLoadError("");
@@ -367,6 +429,32 @@ const WeddingAlbumDashboard = () => {
                   ? "Your album is full, so new photos are being refused rather than added. Removing photos you do not want frees the space back up."
                   : `About ${Math.round(space.remainingMb)} MB left. You are never charged for a photo you remove.`}
               </p>
+
+              {packs.length ? (
+                <div className="ad-packs">
+                  <div className="ad-packs-title">Need more room? Space you buy is yours for good - it never expires.</div>
+                  <div className="ad-packs-row">
+                    {packs.map((pack) => (
+                      <button
+                        type="button"
+                        key={pack.id}
+                        className="ad-pack"
+                        disabled={Boolean(buyingPack)}
+                        onClick={() => buyPack(pack)}
+                      >
+                        <span className="ad-pack-size">+{pack.storageGb} GB</span>
+                        <span className="ad-pack-price">
+                          {buyingPack === pack.id ? "Opening…" : `₹${Number(pack.price).toLocaleString("en-IN")}`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {space.purchasedGb ? (
+                    <div className="ad-note">You have bought {space.purchasedGb} GB so far.</div>
+                  ) : null}
+                </div>
+              ) : null}
+              {spaceNotice ? <div className="ad-note ad-packs-notice">{spaceNotice}</div> : null}
             </section>
           ) : null}
 
@@ -698,6 +786,17 @@ const Styles = () => (
     .album-dash .ad-meter { height: 12px; border-radius: 99px; background: #f0ecec; overflow: hidden; margin: 6px 0 12px; }
     .album-dash .ad-meter-fill { height: 100%; background: linear-gradient(90deg, #ff6b9d, #e91e63); transition: width 0.3s ease; }
     .album-dash .ad-meter-fill--full { background: linear-gradient(90deg, #f0a93c, #dc3545); }
+
+    .album-dash .ad-packs { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #efe9e9; }
+    .album-dash .ad-packs-title { font-size: 14px; font-weight: 600; color: #4a1035; margin-bottom: 10px; }
+    .album-dash .ad-packs-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .album-dash .ad-pack { flex: 1 1 120px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 12px 10px; border: 1px solid #f3c6dc; border-radius: 12px; background: #fff7fb; cursor: pointer; }
+    .album-dash .ad-pack:hover:not(:disabled) { border-color: #ed1173; }
+    .album-dash .ad-pack:disabled { opacity: 0.6; cursor: wait; }
+    .album-dash .ad-pack-size { font-size: 18px; font-weight: 700; color: #ed1173; }
+    .album-dash .ad-pack-price { font-size: 14px; color: #4a1035; }
+    .album-dash .ad-packs-notice { margin-top: 10px; font-weight: 600; }
 
     .album-dash .ad-qr { background: #fff; padding: 8px; display: inline-block; border-radius: 12px; border: 1px solid #efe9e9; }
     .album-dash .ad-qr canvas { display: block; max-width: 100%; height: auto; }

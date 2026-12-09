@@ -54,6 +54,44 @@ export const getAlbum = async (websiteId, token) => {
   }
 };
 
+/** Space packs on sale, the space now, and what has been bought. */
+export const getSpacePacks = async (websiteId, token) => {
+  try {
+    const res = await axios.get(`${API}/wedding-albums/${websiteId}/space`, {
+      headers: authHeader(token),
+    });
+    return res.data;
+  } catch (err) {
+    throw albumError(err, "We could not load the space packs.");
+  }
+};
+
+/** Starts paying for a pack: returns what Razorpay's popup needs. */
+export const checkoutSpacePack = async (websiteId, packId, token) => {
+  try {
+    const res = await axios.post(
+      `${API}/wedding-albums/${websiteId}/space/checkout`,
+      { packId },
+      { headers: authHeader(token) }
+    );
+    return res.data;
+  } catch (err) {
+    throw albumError(err, "The payment could not be started.");
+  }
+};
+
+/** Confirms the popup's response with the server, which checks the signature. */
+export const verifySpacePayment = async (websiteId, response, token) => {
+  try {
+    const res = await axios.post(`${API}/wedding-albums/${websiteId}/space/verify`, response, {
+      headers: authHeader(token),
+    });
+    return res.data;
+  } catch (err) {
+    throw albumError(err, "The payment could not be confirmed.");
+  }
+};
+
 export const updateAlbumSettings = async (websiteId, patch, token) => {
   try {
     const res = await axios.patch(`${API}/wedding-albums/${websiteId}/settings`, patch, {
@@ -214,6 +252,9 @@ export const uploadAlbumPhotos = async (
 
 export const weddingAlbumApi = {
   getAlbum,
+  getSpacePacks,
+  checkoutSpacePack,
+  verifySpacePayment,
   updateAlbumSettings,
   createAlbumLink,
   revealPhotographerCode,
