@@ -5,8 +5,15 @@ import { API_BASE_URL } from "../../../../config/constants";
 
 export const siteOrigin = () => (typeof window === "undefined" ? "https://happywedz.com" : window.location.origin);
 
+const apiOrigin = () =>
+  String(API_BASE_URL || "https://api.happywedz.com").replace(/\/+$/, "");
+
 // The card's plain link shows every card; share links show a chosen set.
-export const cardViewUrl = (cardId) => `${siteOrigin()}/einvites/view/${cardId}`;
+// Both go through the API for the same reason - see shareLinkUrl below.
+export const cardViewUrl = (cardId) => `${apiOrigin()}/c/${cardId}`;
+
+// Where that one lands, for anywhere the app wants the page itself.
+export const cardPageUrl = (cardId) => `${siteOrigin()}/einvites/view/${cardId}`;
 
 // What a guest receives goes through the API, not straight to the SPA.
 //
@@ -17,8 +24,7 @@ export const cardViewUrl = (cardId) => `${siteOrigin()}/einvites/view/${cardId}`
 // as real HTML carrying the invitation's own artwork and then sends the
 // browser on to the page below, so the guest lands in exactly the same place
 // having seen a picture of the invitation in their chat first.
-export const shareLinkUrl = (token) =>
-  `${String(API_BASE_URL || "https://api.happywedz.com").replace(/\/+$/, "")}/i/${token}`;
+export const shareLinkUrl = (token) => `${apiOrigin()}/i/${token}`;
 
 // Where that link ends up, for anywhere the app needs the page itself rather
 // than the shareable address.
