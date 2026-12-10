@@ -86,10 +86,10 @@ const HomeGennie = () => {
     if (isChatOpen && isMobile) {
       document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
     }
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
     };
   }, [isChatOpen]);
 
@@ -142,6 +142,7 @@ const HomeGennie = () => {
       {!isChatOpen && (
         <button
           onClick={handleOpenClick}
+          className="hw-gennie-launcher"
           style={{
             position: "fixed",
             bottom: "32px",

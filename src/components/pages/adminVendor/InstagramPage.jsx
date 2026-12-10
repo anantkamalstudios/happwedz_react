@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FiFilm, FiGrid, FiMessageCircle, FiUserCheck } from "react-icons/fi";
+import { FiFilm, FiGrid, FiMessageCircle, FiSend, FiUser, FiUserCheck } from "react-icons/fi";
 import { FaInstagram } from "react-icons/fa6";
 import { TbCircleDashed } from "react-icons/tb";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -14,6 +14,15 @@ import "./instagram/InstagramDashboard.css";
 
 // Connecting happens in Settings → Integrations, which owns the OAuth popup flow.
 const INTEGRATIONS_PATH = "/vendor-dashboard/vendor-setting?tab=integrations";
+
+// The phone's bottom bar, in Instagram's own order.
+const BOTTOM_TABS = [
+  { id: "posts", label: "Posts", Icon: FiGrid },
+  { id: "stories", label: "Stories", Icon: TbCircleDashed },
+  { id: "reels", label: "Reels", Icon: FiFilm },
+  { id: "messages", label: "Messages", Icon: FiSend },
+  { id: "account", label: "Account", Icon: FiUser },
+];
 
 const TABS = [
   { id: "account", label: "Connected Account", Icon: FiUserCheck },
@@ -38,6 +47,8 @@ export default function InstagramPage() {
   // Kept on the page rather than inside the tab so the badge survives
   // switching to Posts and back.
   const [unreadCount, setUnreadCount] = useState(0);
+  // A chat is open: on a phone it fills the screen, like Instagram's.
+  const [chatOpen, setChatOpen] = useState(false);
 
   const loadConnection = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus("loading");
@@ -54,6 +65,12 @@ export default function InstagramPage() {
   useEffect(() => {
     loadConnection();
   }, [loadConnection]);
+
+  // Lets page-wide CSS move floating widgets clear of the bottom bar.
+  useEffect(() => {
+    document.body.classList.add("igd-on-page");
+    return () => document.body.classList.remove("igd-on-page");
+  }, []);
 
   const selectTab = (id) => setSearchParams({ tab: id }, { replace: true });
   const goToIntegrations = () => navigate(INTEGRATIONS_PATH);
@@ -111,7 +128,13 @@ export default function InstagramPage() {
     }
 
     if (activeTab === "messages") {
-      return <InstagramMessagesTab onUnreadChange={setUnreadCount} />;
+      return (
+        <InstagramMessagesTab
+          onUnreadChange={setUnreadCount}
+          onOpenChange={setChatOpen}
+          accountName={connection?.username}
+        />
+      );
     }
 
     if (activeTab === "stories") {
@@ -129,13 +152,10 @@ export default function InstagramPage() {
   };
 
   return (
-    <div className="igd-page">
+    <div className={`igd-page ${chatOpen && activeTab === "messages" ? "is-chat-open" : ""}`}>
       <div className="igd-container">
         <header className="igd-header">
           <h1 className="igd-title">Instagram</h1>
-          <p className="igd-subtitle">
-            Read and reply to your Instagram messages, and browse your posts, stories and reels.
-          </p>
         </header>
 
         <div className="igd-layout">
@@ -161,6 +181,29 @@ export default function InstagramPage() {
             {renderTab()}
           </div>
         </div>
+
+        {/* Phones: Instagram-style bar along the bottom of the screen */}
+        <nav className="igd-bottomnav" aria-label="Instagram sections">
+          {BOTTOM_TABS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`igd-bottomnav-btn ${activeTab === id ? "is-active" : ""}`}
+              onClick={() => selectTab(id)}
+              aria-label={label}
+              aria-current={activeTab === id ? "page" : undefined}
+            >
+              {id === "account" && connection?.profile_picture_url ? (
+                <img className="igd-bottomnav-avatar" src={connection.profile_picture_url} alt="" />
+              ) : (
+                <Icon size={24} />
+              )}
+              {id === "messages" && unreadCount > 0 && (
+                <span className="igd-bottomnav-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+              )}
+            </button>
+          ))}
+        </nav>
       </div>
     </div>
   );

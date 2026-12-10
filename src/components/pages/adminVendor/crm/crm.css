@@ -3102,3 +3102,574 @@ textarea.crm-input {
 .crm-tpl-modal-meta {
   margin-bottom: 10px;
 }
+
+/* ══ WhatsApp look for Chats ═════════════════════════════════════════════
+   Laid out like WhatsApp: list of chats, then the conversation on a beige
+   wallpaper with green bubbles. Desktop shows both side by side (like
+   WhatsApp Web); a phone shows the list first and opens a chat full-screen.
+   Everything is scoped to .wa-ui so the rest of the CRM is untouched. */
+.crm-inbox.wa-ui {
+  --wa-green: #25d366;
+  --wa-teal: #008069;
+  --wa-bg: #efeae2;
+  --wa-out: #d9fdd3;
+  --wa-in: #ffffff;
+  --wa-ink: #111b21;
+  --wa-muted: #667781;
+  --wa-line: #e9edef;
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 0;
+  height: min(78vh, 760px);
+  border: 1px solid var(--wa-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  align-items: stretch;
+}
+
+.wa-ui .crm-inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: none;
+  min-height: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-right: 1px solid var(--wa-line);
+  border-radius: 0;
+  overflow-y: auto;
+  background: #fff;
+}
+
+.wa-ui .wa-search.crm-input {
+  margin: 0 12px 8px;
+  width: auto;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f2f5;
+  font-size: 15px;
+}
+.wa-ui .wa-search.crm-input:focus { outline: 2px solid var(--wa-teal); background: #fff; }
+
+.wa-ui .wa-chips.crm-tabs {
+  gap: 8px;
+  margin: 0 12px 6px;
+  border: 0;
+  flex-wrap: nowrap;
+}
+.wa-ui .wa-chips .crm-tab {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f2f5;
+  color: var(--wa-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.wa-ui .wa-chips .crm-tab.is-active { background: #d9fdd3; color: var(--wa-teal); }
+.wa-ui .wa-chips .crm-tab::after { display: none; }
+
+.wa-ui .crm-inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  text-align: left;
+}
+.wa-ui .crm-inbox-row:hover { background: #f5f6f6; }
+.wa-ui .crm-inbox-row.is-open { background: #f0f2f5; border: 0; }
+
+.wa-ui .crm-inbox-avatar {
+  flex: 0 0 auto;
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  background: #dfe5e7;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wa-ui .crm-inbox-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--wa-line);
+}
+.wa-ui .crm-inbox-name { font-size: 16px; font-weight: 400; color: var(--wa-ink); }
+.wa-ui .crm-inbox-last { font-size: 14px; color: var(--wa-muted); }
+
+.wa-ui .crm-inbox-meta {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--wa-line);
+  margin-left: -12px;
+  padding-left: 12px;
+}
+.wa-ui .crm-inbox-when { font-size: 12px; color: var(--wa-muted); }
+.wa-ui .crm-inbox-row.is-unread .crm-inbox-when { color: var(--wa-green); font-weight: 600; }
+.wa-ui .crm-inbox-row.is-unread .crm-inbox-name { font-weight: 600; }
+.wa-ui .crm-inbox-unread {
+  min-width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--wa-green);
+  color: #fff;
+  font-size: 12px;
+}
+
+/* --- conversation --- */
+.wa-ui .crm-inbox-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--wa-bg);
+  /* WhatsApp's faint wallpaper pattern */
+  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.wa-ui .wa-empty {
+  margin: auto;
+  padding: 24px;
+  color: var(--wa-muted);
+  font-size: 14px;
+}
+
+.wa-ui .crm-inbox-head {
+  gap: 12px;
+  padding: 10px 16px;
+  border: 0;
+  background: #f0f2f5;
+}
+.wa-ui .crm-inbox-head .crm-inbox-avatar { width: 40px; height: 40px; font-size: 17px; }
+.wa-ui .crm-inbox-head .crm-inbox-name { display: block; font-size: 16px; }
+.wa-ui .crm-inbox-head .crm-inbox-last { display: block; font-size: 13px; }
+
+.wa-ui .wa-back {
+  display: none;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wa-ui .crm-chat {
+  flex: 1;
+  max-height: none;
+  gap: 4px;
+  padding: 16px 6%;
+  overflow-y: auto;
+}
+
+.wa-ui .crm-chat-day {
+  margin: 8px 0;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--wa-muted);
+  font-size: 12.5px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.wa-ui .crm-bubble {
+  position: relative;
+  max-width: 65%;
+  padding: 6px 9px 8px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+.wa-ui .crm-bubble.is-them { background: var(--wa-in); border-top-left-radius: 0; }
+.wa-ui .crm-bubble.is-us { background: var(--wa-out); border-top-right-radius: 0; }
+.wa-ui .crm-bubble-text { font-size: 14.2px; line-height: 19px; color: var(--wa-ink); }
+
+.wa-ui .crm-bubble-foot {
+  float: right;
+  margin: 4px 0 -4px 12px;
+  font-size: 11px;
+  color: var(--wa-muted);
+  white-space: nowrap;
+}
+
+.wa-tick { margin-left: 3px; letter-spacing: -3px; padding-right: 3px; color: #8696a0; }
+.wa-tick.is-read { color: #53bdeb; }
+.wa-tick.is-failed {
+  letter-spacing: 0;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ea0038;
+  color: #fff;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* --- composer --- */
+.wa-ui .crm-inbox-foot {
+  border: 0;
+  padding: 8px 12px 10px;
+  background: #f0f2f5;
+}
+.wa-ui .crm-chat-problem { margin: 0 12px 6px; }
+
+.wa-modes { gap: 6px; }
+.wa-ui .wa-modes .crm-btn { border-radius: 999px; font-size: 12.5px; }
+
+.wa-compose-row { display: flex; align-items: flex-end; gap: 8px; }
+
+.wa-compose-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: #54656f;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wa-compose-input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--wa-ink, #111b21);
+  font-size: 15px;
+  line-height: 22px;
+  resize: none;
+  outline: none;
+}
+
+.wa-send-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #00a884;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wa-send-btn:disabled { background: #8fd9c6; cursor: default; }
+
+.wa-compose-hint { margin-top: 4px; font-size: 12px; color: #667781; }
+
+/* --- phone: list first, chat full-screen --- */
+@media (max-width: 767px) {
+  .crm-inbox.wa-ui {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 60vh;
+    border: 0;
+    border-radius: 0;
+  }
+  .wa-ui .crm-inbox-list { border-right: 0; max-height: none; padding-top: 4px; }
+  .crm-inbox.wa-ui:not(.has-open) .crm-inbox-thread { display: none; }
+
+  .crm-inbox.wa-ui.has-open .crm-inbox-thread {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    height: 100dvh;
+  }
+  .wa-ui .crm-inbox-head { background: var(--wa-teal); color: #fff; padding: 10px 12px; }
+  .wa-ui .crm-inbox-head .crm-inbox-name,
+  .wa-ui .crm-inbox-head .crm-inbox-last { color: #fff; }
+  .wa-ui .crm-inbox-head .crm-chip { background: rgba(255, 255, 255, 0.2); color: #fff; }
+  .wa-ui .wa-back { display: inline-flex; }
+  .wa-ui .crm-chat { padding: 12px 10px; }
+  .wa-ui .crm-bubble { max-width: 85%; }
+  .wa-ui .crm-inbox-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+/* ══ WhatsApp look for Templates ══════════════════════════════════════════ */
+/* One row of tabs that scrolls sideways on a phone, rather than wrapping. */
+.crm-tabs.wa-scroll-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.crm-tabs.wa-scroll-tabs::-webkit-scrollbar { display: none; }
+.crm-tabs.wa-scroll-tabs .crm-tab { flex: 0 0 auto; white-space: nowrap; }
+
+.wa-tpl-filters { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; }
+.wa-tpl-filters .wa-search.crm-input {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f2f5;
+  font-size: 15px;
+}
+.wa-tpl-filters .wa-search.crm-input:focus { outline: 2px solid #008069; background: #fff; }
+
+.wa-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.wa-chip-row::-webkit-scrollbar { display: none; }
+
+.wa-chip {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f2f5;
+  color: #54656f;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wa-chip.is-active { background: #d9fdd3; color: #008069; }
+.wa-chip-select { appearance: auto; padding-right: 8px; }
+
+.wa-tpl-grid .crm-tpl-card { display: flex; flex-direction: column; gap: 10px; }
+
+.wa-tpl-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wa-tpl-wall {
+  padding: 12px;
+  border-radius: 10px;
+  background-color: #efeae2;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.wa-tpl-bubble {
+  max-width: 92%;
+  padding: 6px 9px 8px;
+  border-radius: 0 8px 8px 8px;
+  background: #fff;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.wa-tpl-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 70px;
+  margin: 0 -5px 6px;
+  border-radius: 6px;
+  background: #e9edef;
+  color: #54656f;
+  font-size: 13px;
+}
+
+.wa-tpl-header { margin-bottom: 4px; font-weight: 700; color: #111b21; font-size: 14px; }
+
+.wa-tpl-text {
+  color: #111b21;
+  font-size: 14px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wa-tpl-slot {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fff4cc;
+  color: #8a6d00;
+}
+
+.wa-tpl-footer { margin-top: 4px; color: #667781; font-size: 12.5px; }
+.wa-tpl-time { margin-top: 2px; text-align: right; color: #667781; font-size: 11px; }
+
+.wa-tpl-button {
+  max-width: 92%;
+  margin-top: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: #027eb5;
+  font-size: 14px;
+  text-align: center;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+/* Send / Hide on a template card, and the send popup */
+.wa-tpl-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
+.wa-tpl-hide { color: #667781; font-size: 13px; }
+.wa-tpl-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #00a884;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wa-tpl-send:hover { background: #008069; }
+.wa-tpl-send svg { width: 15px; height: 15px; }
+
+.crm-modal .wa-search.crm-input {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f0f2f5;
+}
+.wa-send-results { display: flex; flex-direction: column; margin-top: 8px; max-height: 280px; overflow-y: auto; }
+.wa-send-result,
+.wa-send-to {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+.wa-send-result { cursor: pointer; }
+.wa-send-result:hover { background: #f5f6f6; }
+.wa-send-to { background: #f0f2f5; padding: 8px 12px; }
+.wa-send-to .crm-inbox-avatar,
+.wa-send-result .crm-inbox-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #dfe5e7;
+  color: #fff;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.wa-send-to-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.wa-send-to-who small { color: #667781; }
+.wa-send-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+.wa-send-done { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0; text-align: center; }
+.wa-send-done-tick {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  font-size: 30px;
+  line-height: 56px;
+}
+
+/* ══ New template: toolbar, form and live preview ══════════════════════════ */
+.wa-tpl-toolbar { justify-content: space-between; }
+.wa-tpl-toolbar-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.wa-notice-close { margin-left: 10px; font-size: 12.5px; }
+
+.wa-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+@media (min-width: 768px) {
+  .wa-create { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .wa-create-preview { position: sticky; top: 0; }
+}
+
+.wa-create-form textarea.crm-input { min-height: 120px; resize: vertical; }
+.wa-create-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wa-create-addvar { font-size: 13px; font-weight: 600; color: #008069; }
+.wa-create-bad { color: var(--crm-red); }
+.wa-create-missing.crm-input { border-color: var(--crm-red); }
+
+.wa-create-examples {
+  margin: -4px 0 14px;
+  padding: 12px 12px 0;
+  border-radius: 10px;
+  background: #f0f2f5;
+}
+.wa-create-examples-hint { margin: 0 0 10px; }
+
+.wa-create-preview .wa-tpl-wall { min-height: 140px; }
+/* The whole message, not the six lines a card shows. */
+.wa-create-preview .wa-tpl-text { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.wa-create-error { margin: 12px 0 0; }
+
+@media (max-width: 575px) {
+  .wa-create-modal .modal-dialog { margin: 8px; }
+  .wa-create-modal .modal-body { padding: 14px; }
+  .wa-create-modal .crm-input { font-size: 16px; } /* no zoom-on-focus in iOS */
+  .wa-create-modal .modal-footer .crm-btn { flex: 1; }
+}
+
+/* Team sign-in / invite pages: password with a show/hide eye */
+.crm-pass-wrap { position: relative; }
+.crm-pass-wrap .crm-pass-input { padding-right: 44px; }
+.crm-pass-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--crm-muted, #6b7080);
+  cursor: pointer;
+}
+.crm-pass-eye:hover { background: var(--crm-bg, #f7f7fa); color: var(--crm-ink, #1f2330); }
+.crm-auth .crm-input { min-height: 44px; font-size: 15px; }
+.crm-auth .crm-input:disabled { background: var(--crm-bg, #f7f7fa); color: var(--crm-muted, #6b7080); }

@@ -45,27 +45,60 @@ const displayName = (thread) =>
     ? `@${thread.participantUsername}`
     : thread.participantName || "Instagram user";
 
+const ATTACHMENT_LABELS = {
+  story_mention: "Mentioned you in their story",
+  story_reply: "Replied to your story",
+  share: "Shared a post",
+  ig_reel: "Shared a reel",
+  reel: "Shared a reel",
+  video: "Video",
+  audio: "Voice message",
+  file: "File",
+};
+
 function Attachment({ attachment }) {
   const url = attachment?.payload?.url;
-  if (attachment?.type === "image" && url) {
+  const type = attachment?.type || "attachment";
+  if (type === "image" && url) {
     return <img className="igd-msg-image" src={url} alt="" loading="lazy" />;
   }
   // Instagram's attachment URLs expire, so a link is the honest fallback
   // rather than a broken thumbnail.
+  const label = ATTACHMENT_LABELS[type] || "Attachment";
   return (
     <span className="igd-msg-attachment">
-      {url ? (
+      <span className="igd-msg-attachment-label">{label}</span>
+      {url && (
         <a href={url} target="_blank" rel="noopener noreferrer">
-          {attachment.type || "attachment"}
+          View
         </a>
-      ) : (
-        `[${attachment?.type || "attachment"}]`
       )}
     </span>
   );
 }
 
-export default function InstagramMessagesTab({ onUnreadChange }) {
+function Avatar({ url, size = 44 }) {
+  return (
+    <span className="igd-avatar" style={{ width: size, height: size }}>
+      {url ? <img src={url} alt="" /> : <FaInstagram />}
+    </span>
+  );
+}
+
+// A centred time line between messages, as Instagram does, when more than an
+// hour has passed (or on the first message).
+const needsTimeDivider = (prev, cur) =>
+  !prev || new Date(cur.sentAt) - new Date(prev.sentAt) > 60 * 60 * 1000;
+
+const dividerLabel = (value) => {
+  const d = new Date(value);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+};
+
+export default function InstagramMessagesTab({ onUnreadChange, onOpenChange, accountName }) {
   const [threads, setThreads] = useState([]);
   const [listStatus, setListStatus] = useState("loading");
   const [refreshing, setRefreshing] = useState(false);
@@ -86,6 +119,12 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
   // without making the poll restart every time it changes.
   const openIdRef = useRef(openId);
   openIdRef.current = openId;
+
+  // The page hides its own header and bottom bar while a chat fills the phone.
+  useEffect(() => {
+    if (onOpenChange) onOpenChange(Boolean(openId));
+  }, [openId, onOpenChange]);
+  useEffect(() => () => onOpenChange && onOpenChange(false), [onOpenChange]);
 
   const loadThreads = useCallback(
     async ({ silent = false } = {}) => {
@@ -234,47 +273,46 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
     <div className={`igd-inbox ${openId ? "has-open" : ""}`}>
       <aside className="igd-inbox-list">
         <div className="igd-inbox-list-head">
-          <span>Conversations</span>
-          <RefreshButton onClick={refreshNow} busy={refreshing} />
+          <span className="igd-inbox-list-title">{accountName ? `@${accountName}` : "Messages"}</span>
+          <RefreshButton onClick={refreshNow} busy={refreshing} compact />
         </div>
+        <div className="igd-inbox-list-sub">Messages</div>
+        {syncError && <div className="igd-inbox-sync-error">{syncError}</div>}
         <ul>
-          {threads.map((thread) => (
-            <li key={thread.id}>
-              <button
-                type="button"
-                className={`igd-inbox-row ${openId === thread.id ? "is-active" : ""}`}
-                onClick={() => openConversation(thread.id)}
-              >
-                <span className="igd-inbox-avatar">
-                  {thread.participantPictureUrl ? (
-                    <img src={thread.participantPictureUrl} alt="" />
-                  ) : (
-                    <FaInstagram />
-                  )}
-                </span>
-                <span className="igd-inbox-row-main">
-                  <span className="igd-inbox-row-top">
-                    <strong>{displayName(thread)}</strong>
-                    <small>{timeOf(thread.lastMessageAt)}</small>
+          {threads.map((thread) => {
+            const unread = thread.unreadCount > 0;
+            return (
+              <li key={thread.id}>
+                <button
+                  type="button"
+                  className={`igd-inbox-row ${openId === thread.id ? "is-active" : ""} ${unread ? "is-unread" : ""}`}
+                  onClick={() => openConversation(thread.id)}
+                >
+                  <Avatar url={thread.participantPictureUrl} size={56} />
+                  <span className="igd-inbox-row-main">
+                    <span className="igd-inbox-row-name">{displayName(thread)}</span>
+                    <span className="igd-inbox-row-preview">
+                      <span className="igd-inbox-row-text">
+                        {thread.lastMessageDirection === "out" && "You: "}
+                        {thread.lastMessageText || (thread.lastMessageAt ? "Sent an attachment" : "No messages yet")}
+                      </span>
+                      {thread.lastMessageAt && <span> · {timeOf(thread.lastMessageAt)}</span>}
+                    </span>
                   </span>
-                  <span className="igd-inbox-row-preview">
-                    {thread.lastMessageDirection === "out" && "You: "}
-                    {thread.lastMessageText || (thread.lastMessageAt ? "[message]" : "No messages yet")}
-                  </span>
-                </span>
-                {thread.unreadCount > 0 && (
-                  <span className="igd-inbox-unread">{thread.unreadCount}</span>
-                )}
-              </button>
-            </li>
-          ))}
+                  {unread && <span className="igd-inbox-dot" aria-label={`${thread.unreadCount} unread`} />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </aside>
 
       <section className="igd-inbox-thread">
         {!openId && (
           <div className="igd-inbox-placeholder">
-            Pick a conversation to read it and reply.
+            <span className="igd-inbox-placeholder-icon"><FiSend /></span>
+            <strong>Your messages</strong>
+            <span>Pick a conversation to read it and reply.</span>
           </div>
         )}
 
@@ -301,30 +339,55 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
                 onClick={() => setOpenId(null)}
                 aria-label="Back to conversations"
               >
-                <FiArrowLeft />
+                <FiArrowLeft size={24} />
               </button>
-              <strong>{displayName(openThread)}</strong>
-              {canReply && remaining && <span className="igd-inbox-window">{remaining}</span>}
+              <Avatar url={openThread.participantPictureUrl} size={36} />
+              <span className="igd-inbox-thread-title">
+                <strong>{displayName(openThread)}</strong>
+                <small>
+                  {canReply && remaining ? remaining : canReply ? "Instagram" : "Reply window closed"}
+                </small>
+              </span>
             </header>
 
             <div className="igd-inbox-messages">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`igd-msg igd-msg-${message.direction} ${
-                    message.deliveryStatus === "failed" ? "is-failed" : ""
-                  }`}
-                >
-                  {message.text && <p>{message.text}</p>}
-                  {(message.attachments || []).map((attachment, i) => (
-                    <Attachment key={i} attachment={attachment} />
-                  ))}
-                  <span className="igd-msg-meta">
-                    {timeOf(message.sentAt)}
-                    {message.deliveryStatus === "failed" && " · not sent"}
-                  </span>
-                </div>
-              ))}
+              <div className="igd-inbox-intro">
+                <Avatar url={openThread.participantPictureUrl} size={88} />
+                <strong>{displayName(openThread)}</strong>
+                <small>Instagram</small>
+              </div>
+              {messages.map((message, i) => {
+                const prev = messages[i - 1];
+                const next = messages[i + 1];
+                // The sender's small picture sits beside the last bubble of a run.
+                const lastOfRun =
+                  !next || next.direction !== message.direction || needsTimeDivider(message, next);
+                const failed = message.deliveryStatus === "failed";
+                return (
+                  <React.Fragment key={message.id}>
+                    {needsTimeDivider(prev, message) && (
+                      <div className="igd-msg-divider">{dividerLabel(message.sentAt)}</div>
+                    )}
+                    <div className={`igd-msg-row igd-msg-row-${message.direction}`}>
+                      {message.direction === "in" && (
+                        <span className="igd-msg-avatar">
+                          {lastOfRun && <Avatar url={openThread.participantPictureUrl} size={28} />}
+                        </span>
+                      )}
+                      <div
+                        className={`igd-msg igd-msg-${message.direction} ${failed ? "is-failed" : ""}`}
+                        title={timeOf(message.sentAt)}
+                      >
+                        {message.text && <p>{message.text}</p>}
+                        {(message.attachments || []).map((attachment, k) => (
+                          <Attachment key={k} attachment={attachment} />
+                        ))}
+                      </div>
+                    </div>
+                    {failed && <div className="igd-msg-failed">Not sent</div>}
+                  </React.Fragment>
+                );
+              })}
               <div ref={bottomRef} />
             </div>
 
@@ -339,8 +402,8 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
                   <textarea
                     value={draft}
                     onChange={(e) => setDraft(e.target.value.slice(0, MAX_LENGTH))}
-                    placeholder="Write a reply…"
-                    rows={2}
+                    placeholder="Message…"
+                    rows={1}
                     maxLength={MAX_LENGTH}
                     onKeyDown={(e) => {
                       // Enter sends, Shift+Enter makes a new line, which is
@@ -348,18 +411,17 @@ export default function InstagramMessagesTab({ onUnreadChange }) {
                       if (e.key === "Enter" && !e.shiftKey) send(e);
                     }}
                   />
-                  <button
-                    type="submit"
-                    className="igd-btn igd-btn-primary"
-                    disabled={!draft.trim() || sending}
-                  >
-                    {sending ? <Spinner animation="border" size="sm" /> : <FiSend size={16} />}
-                    Send
-                  </button>
+                  {(draft.trim() || sending) && (
+                    <button type="submit" className="igd-inbox-send" disabled={sending}>
+                      {sending ? <Spinner animation="border" size="sm" /> : "Send"}
+                    </button>
+                  )}
                 </div>
-                <small className="igd-inbox-counter">
-                  {draft.length}/{MAX_LENGTH}
-                </small>
+                {draft.length > MAX_LENGTH - 100 && (
+                  <small className="igd-inbox-counter">
+                    {draft.length}/{MAX_LENGTH}
+                  </small>
+                )}
               </form>
             ) : (
               <div className="igd-inbox-closed" role="note">

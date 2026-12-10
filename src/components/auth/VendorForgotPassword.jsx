@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Swal from "sweetalert2";
 import { API_BASE_URL } from "../../config/constants";
+import "./VendorForgotPassword.css";
 
 const VendorForgotPassword = () => {
   const [activeStep, setActiveStep] = useState("forgotPassword");
@@ -135,7 +136,7 @@ const VendorForgotPassword = () => {
 
   // ---------------- JSX ----------------
   return (
-    <div className="weddingwire-auth-container">
+    <div className="weddingwire-auth-container vfp">
       <div className="weddingwire-auth-card">
         <div className="weddingwire-auth-header">
           <p className="weddingwire-auth-tagline">Your perfect wedding starts here</p>
@@ -267,12 +268,19 @@ const VendorForgotPassword = () => {
                     {passwordError}
                   </p>
                 )}
-                <ul className="text-muted small mt-2 mb-0" style={{ fontSize: "0.75rem", listStyle: "none", paddingLeft: "0" }}>
-                  <li>• Minimum 8 characters</li>
-                  <li>• At least 1 uppercase letter</li>
-                  <li>• At least 1 lowercase letter</li>
-                  <li>• At least 1 number</li>
-                  <li>• At least 1 special character (@$!%*?&)</li>
+                <ul className="vfp-rules">
+                  {[
+                    ["Minimum 8 characters", newPassword.length >= 8],
+                    ["1 uppercase letter", /[A-Z]/.test(newPassword)],
+                    ["1 lowercase letter", /[a-z]/.test(newPassword)],
+                    ["1 number", /\d/.test(newPassword)],
+                    ["1 special character (@$!%*?&)", /[@$!%*?&]/.test(newPassword)],
+                  ].map(([text, ok]) => (
+                    <li key={text} className={ok ? "ok" : ""}>
+                      <span className="vfp-dot">{ok && <FiCheck size={11} />}</span>
+                      {text}
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -316,6 +324,11 @@ const VendorForgotPassword = () => {
                     {showConfirmPassword ? <FiEye size={18} /> : <FiEyeOff size={18} />}
                   </button>
                 </div>
+                {confirmPassword && (
+                  <p className={`vfp-match ${confirmPassword === newPassword ? "ok" : "bad"}`}>
+                    {confirmPassword === newPassword ? "Passwords match" : "Passwords do not match"}
+                  </p>
+                )}
               </div>
 
               <button type="submit" className="weddingwire-auth-button weddingwire-auth-button-primary" disabled={isLoading}>

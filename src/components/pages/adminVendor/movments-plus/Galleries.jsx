@@ -98,7 +98,7 @@ const Galleries = () => {
 
   const closeLightbox = () => {
     setLightboxOpen(false);
-    document.body.style.overflow = "auto";
+    document.body.style.overflow = "";
   };
 
   // Group media by collection

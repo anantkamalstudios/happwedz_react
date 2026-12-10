@@ -2,7 +2,27 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import axiosInstance from "../../../services/api/axiosInstance";
 import { saveTeamSession } from "./teamSession";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import "../adminVendor/crm/crm.css";
+
+/** A password box with an eye button to show or hide what was typed. */
+const PasswordInput = (props) => {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="crm-pass-wrap">
+      <input {...props} type={shown ? "text" : "password"} className="crm-input crm-pass-input" />
+      <button
+        type="button"
+        className="crm-pass-eye"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        title={shown ? "Hide password" : "Show password"}
+      >
+        {shown ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+      </button>
+    </div>
+  );
+};
 
 // The two doors a team member comes through: the invitation link, and the
 // sign-in form afterwards. Neither belongs to the vendor dashboard, so both are
@@ -13,7 +33,7 @@ const PUBLIC = "/crm/public/team";
 const message = (error, fallback) => error?.response?.data?.message || fallback;
 
 const Shell = ({ title, subtitle, children, footer }) => (
-  <div className="crm-auth">
+  <div className="crm crm-auth">
     <div className="crm-auth-card">
       <div className="crm-auth-brand">HappyWedz</div>
       <h1>{title}</h1>
@@ -85,10 +105,8 @@ export const TeamAcceptPage = () => {
         </div>
         <div className="crm-field">
           <label className="crm-label" htmlFor="team-pass">Choose a password *</label>
-          <input
+          <PasswordInput
             id="team-pass"
-            type="password"
-            className="crm-input"
             value={password}
             autoComplete="new-password"
             onChange={(e) => setPassword(e.target.value)}
@@ -98,10 +116,8 @@ export const TeamAcceptPage = () => {
         </div>
         <div className="crm-field">
           <label className="crm-label" htmlFor="team-pass2">Type it again *</label>
-          <input
+          <PasswordInput
             id="team-pass2"
-            type="password"
-            className="crm-input"
             value={again}
             autoComplete="new-password"
             onChange={(e) => setAgain(e.target.value)}
@@ -159,10 +175,8 @@ export const TeamLoginPage = () => {
         </div>
         <div className="crm-field">
           <label className="crm-label" htmlFor="team-password">Password</label>
-          <input
+          <PasswordInput
             id="team-password"
-            type="password"
-            className="crm-input"
             value={password}
             autoComplete="current-password"
             onChange={(e) => setPassword(e.target.value)}

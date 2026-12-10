@@ -15,6 +15,7 @@ import VendorMessages from "./messages/VendorMessages";
 import VendorLeadsPage from "./VendorLeadsPage";
 import MovmentsPlus from "./movments-plus/MovmentsPlus";
 import InstagramPage from "./InstagramPage";
+import HygienePage from "./hygiene/HygienePage";
 import CrmPage from "./crm/CrmPage";
 import GoogleProfilePage from "./GoogleProfilePage";
 import PlanFeatureNotice from "./PlanFeatureNotice";
@@ -66,6 +67,16 @@ const Main = () => {
         return <VendorLeadsPage />;
       case "movments-plus":
         return <MovmentsPlus />;
+      case "vendor-hygiene":
+        return (
+          <FeatureGuard
+            module="hygiene"
+            title="Hygiene & daily checklists"
+            description="Daily hygiene and safety checklists for your venue staff on WhatsApp, with photos, problems and reports in one place."
+          >
+            <HygienePage />
+          </FeatureGuard>
+        );
       case "vendor-instagram":
         return (
           <FeatureGuard

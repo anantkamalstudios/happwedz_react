@@ -19,6 +19,29 @@ import { WhatsAppIcon } from "./ClientExtras";
  */
 const lastSeen = {};
 
+/* Templates a vendor has hidden (e.g. ones from other businesses on a shared
+   Wapzio account). Kept in this browser; hiding never touches Wapzio. */
+const HIDDEN_KEY = "hw-wa-hidden-templates";
+const templateKey = (t) => `${t.name}|${t.language}`;
+const readHidden = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+};
+const writeHidden = (set) => {
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...set]));
+  } catch {
+    /* private mode: hiding just will not persist */
+  }
+};
+const visibleOnly = (list) => {
+  const hidden = readHidden();
+  return list.filter((t) => !hidden.has(templateKey(t)));
+};
+
 /**
  * WhatsApp, beyond sending a document.
  *
@@ -199,8 +222,612 @@ const TemplateBubble = ({ template, values = {}, name, plain = false }) => {
 
 /* ─── Templates ─────────────────────────────────────────────────────────── */
 
+const HEADER_MEDIA = { DOCUMENT: "📄 Document", IMAGE: "🖼️ Image", VIDEO: "🎬 Video" };
+
+/** The body with each {{n}} replaced by its saved example, as the client reads it. */
+const fillExamples = (body, examples = {}) =>
+  String(body || "").split(/(\{\{\s*\d+\s*\}\})/g).map((part, i) => {
+    const m = part.match(/^\{\{\s*(\d+)\s*\}\}$/);
+    if (!m) return part;
+    const value = examples?.[m[1]];
+    return value ? (
+      <span key={i}>{value}</span>
+    ) : (
+      <span key={i} className="wa-tpl-slot">{part}</span>
+    );
+  });
+
+/** A template card drawn as the WhatsApp message the client receives. */
+const TemplateCardPreview = ({ t }) => (
+  <div className="wa-tpl-wall">
+    <div className="wa-tpl-bubble">
+      {t.headerTakesMedia ? (
+        <div className="wa-tpl-media">{HEADER_MEDIA[t.headerFormat] || "Attachment"}</div>
+      ) : t.header ? (
+        <div className="wa-tpl-header">{t.header}</div>
+      ) : null}
+      {t.body ? (
+        <div className="wa-tpl-text">{fillExamples(t.body, t.examples)}</div>
+      ) : (
+        <div className="wa-tpl-text crm-muted">Wapzio did not return this one&apos;s wording.</div>
+      )}
+      {t.footer ? <div className="wa-tpl-footer">{t.footer}</div> : null}
+      <div className="wa-tpl-time">{timeOf(new Date())}</div>
+    </div>
+    {t.urlButton ? (
+      <div className="wa-tpl-button">↗ {t.urlButton.text || "Open"}</div>
+    ) : null}
+  </div>
+);
+
+/**
+ * Send one approved template to one client, straight from its card: pick the
+ * client, fill the blanks, send. The same call the client page uses.
+ */
+const SendTemplateModal = ({ template, onClose }) => {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [client, setClient] = useState(null);
+  const [values, setValues] = useState({});
+  const [activeSlot, setActiveSlot] = useState(null);
+  const [headerUrl, setHeaderUrl] = useState("");
+  const [buttonLink, setButtonLink] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  // Client search, a moment after typing stops.
+  useEffect(() => {
+    if (client) return undefined;
+    const timer = setTimeout(() => {
+      crmApi
+        .clients({ q: query.trim() || undefined, limit: 8 })
+        .then((d) => setResults((d.clients || []).filter((c) => c.phone)))
+        .catch(() => setResults([]));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query, client]);
+
+  const needsFile = template.headerTakesMedia && !headerUrl.trim();
+  const needsLink =
+    template.urlButton?.takesParam && !template.urlButton.document && !buttonLink.trim();
+
+  const send = async () => {
+    if (!client || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const data = await crmApi.whatsappSendTemplate(client.id, {
+        templateName: template.name,
+        variables: values,
+        ...(template.headerTakesMedia ? { headerMediaUrl: headerUrl.trim() } : {}),
+        ...(template.urlButton?.takesParam ? { buttonParam: buttonLink.trim() } : {}),
+      });
+      setDone(data.message || `Sent to ${client.name}.`);
+    } catch (err) {
+      setError(errorMessage(err, "Could not send this template."));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Modal show onHide={onClose} centered className="crm-modal">
+      <Modal.Header closeButton>
+        <Modal.Title>Send “{template.name}”</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {done ? (
+          <div className="wa-send-done">
+            <div className="wa-send-done-tick">✓</div>
+            <strong>{done}</strong>
+            <button type="button" className="crm-btn crm-btn-primary" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        ) : (
+          <>
+            <label className="crm-label">To</label>
+            {client ? (
+              <div className="wa-send-to">
+                <span className="crm-inbox-avatar">{(client.name || "?").charAt(0).toUpperCase()}</span>
+                <span className="wa-send-to-who">
+                  <strong>{client.name}</strong>
+                  <small>{client.phone}</small>
+                </span>
+                <button type="button" className="crm-link" onClick={() => setClient(null)}>
+                  Change
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  className="crm-input wa-search"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search a client by name or number"
+                />
+                <div className="wa-send-results">
+                  {results.length ? (
+                    results.map((c) => (
+                      <button type="button" key={c.id} className="wa-send-result" onClick={() => setClient(c)}>
+                        <span className="crm-inbox-avatar">{(c.name || "?").charAt(0).toUpperCase()}</span>
+                        <span className="wa-send-to-who">
+                          <strong>{c.name}</strong>
+                          <small>{c.phone}</small>
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="crm-muted crm-small">No clients with a phone number match.</p>
+                  )}
+                </div>
+              </>
+            )}
+
+            {client ? (
+              <div className="wa-send-form">
+                {template.headerTakesMedia ? (
+                  <div className="crm-field">
+                    <label className="crm-label">
+                      {template.headerFormat === "DOCUMENT" ? "Document link (PDF)" : "Image or video link"}
+                    </label>
+                    <input
+                      className="crm-input"
+                      value={headerUrl}
+                      onChange={(e) => setHeaderUrl(e.target.value)}
+                      placeholder="https://…"
+                    />
+                  </div>
+                ) : null}
+                <TemplateSlots
+                  body={template.body || null}
+                  count={template.variableCount || (template.body ? 0 : 3)}
+                  examples={template.examples}
+                  values={values}
+                  onFocusSlot={setActiveSlot}
+                  onChange={(n, value) => setValues((v) => ({ ...v, [n]: value }))}
+                />
+                <ButtonLinkField urlButton={template.urlButton} value={buttonLink} onChange={setButtonLink} />
+                {template.body ? (
+                  <TemplatePreviewBubble
+                    body={template.body}
+                    values={values}
+                    examples={template.examples}
+                    activeSlot={activeSlot}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+
+            {error ? <div className="crm-error">{error}</div> : null}
+          </>
+        )}
+      </Modal.Body>
+      {!done ? (
+        <Modal.Footer>
+          <button type="button" className="crm-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="crm-btn crm-btn-primary"
+            disabled={!client || sending || needsFile || needsLink}
+            onClick={send}
+          >
+            <WhatsAppIcon /> {sending ? "Sending…" : "Send"}
+          </button>
+        </Modal.Footer>
+      ) : null}
+    </Modal>
+  );
+};
+
+const CATEGORY_LABELS = { utility: "Utility", marketing: "Marketing", authentication: "Login code" };
+
+/* ─── New template ──────────────────────────────────────────────────────── */
+
+const NEW_CATEGORIES = [
+  { id: "UTILITY", label: "Utility", hint: "Booking updates, reminders, receipts." },
+  { id: "MARKETING", label: "Marketing", hint: "Offers, announcements, anything promotional." },
+  { id: "AUTHENTICATION", label: "Login code", hint: "One-time passcodes. WhatsApp writes the message itself." },
+];
+
+// Every code LANGUAGE_NAMES knows, with the English variants told apart.
+const NEW_LANGUAGES = Object.keys(LANGUAGE_NAMES).map((code) => ({
+  code,
+  label: code === "en_US" ? "English (US)" : code === "en_GB" ? "English (UK)" : LANGUAGE_NAMES[code],
+}));
+
+const PLACEHOLDER_RE = /\{\{\s*(\d+)\s*\}\}/g;
+
+/** The distinct {{n}} numbers in a body, in numeric order. */
+const variablesIn = (body) =>
+  [...new Set([...String(body || "").matchAll(PLACEHOLDER_RE)].map((m) => m[1]))].sort(
+    (a, b) => Number(a) - Number(b)
+  );
+
+/**
+ * The same rules as validateTemplateSpec on the server, checked before
+ * sending so the vendor is told while still looking at the form. One stricter:
+ * every example must actually say something, not just exist.
+ */
+const templateProblem = ({ templateName, wabaId, category, body, headerText }, examples) => {
+  const name = String(templateName || "").trim().toLowerCase();
+  if (!name) return "Give the template a name.";
+  if (!/^[a-z0-9_]{1,512}$/.test(name)) {
+    return "A template name may use only lowercase letters, numbers and underscores.";
+  }
+  const waba = String(wabaId || "").trim();
+  if (!waba) return "Enter the WhatsApp Business Account ID this template belongs to.";
+  if (!/^[0-9]{5,}$/.test(waba)) {
+    return "A WhatsApp Business Account ID is a long number, like 1248119146671221.";
+  }
+  if (!["MARKETING", "UTILITY", "AUTHENTICATION"].includes(category)) {
+    return "Category must be Marketing, Utility or Authentication.";
+  }
+  if (category === "AUTHENTICATION") return "";
+  if (!String(body || "").trim()) return "Write the message body.";
+  // Meta wants an example for a header variable too, and this form has no
+  // box for one, so a header stays plain text.
+  if (/\{\{/.test(headerText || "")) return "The header cannot contain a variable. Put it in the body.";
+  // WhatsApp numbers variables {{1}}, {{2}}, {{3}}… in order. A gap (e.g. only
+  // {{2}}) is refused by Meta with an unreadable "components" error.
+  const used = [...new Set(variablesIn(body).map(Number))].sort((a, b) => a - b);
+  if (used.some((n, i) => n !== i + 1)) {
+    const expected = used.map((_, i) => `{{${i + 1}}}`).join(", ");
+    return `Number the variables in order starting from {{1}}: use ${expected}.`;
+  }
+  // Meta also refuses a body that starts or ends with a variable.
+  const trimmed = String(body).trim();
+  if (/^\{\{\s*\d+\s*\}\}/.test(trimmed) || /\{\{\s*\d+\s*\}\}$/.test(trimmed)) {
+    return "The message cannot start or end with a variable. Add a word before or after it.";
+  }
+  const missing = variablesIn(body).filter((k) => !String(examples[k] || "").trim());
+  if (missing.length) {
+    return `Give an example for ${missing.length === 1 ? "variable" : "variables"} ${missing
+      .map((k) => `{{${k}}}`)
+      .join(", ")} — Meta rejects a template without them.`;
+  }
+  return "";
+};
+
+const CreateTemplateModal = ({ onClose, onCreated }) => {
+  const [form, setForm] = useState({
+    templateName: "",
+    category: "UTILITY",
+    language: "en_US",
+    headerText: "",
+    body: "",
+    footerText: "",
+    wabaId: "",
+  });
+  const [examples, setExamples] = useState({});
+  const [accounts, setAccounts] = useState([]);
+  const [wabaLoading, setWabaLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
+  const bodyRef = useRef(null);
+
+  // The account the template is filed under. Asked of Wapzio first; the id
+  // saved in Settings is the fallback when Wapzio lists nothing.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      crmApi.whatsappWaba().catch(() => ({ accounts: [] })),
+      crmApi.whatsapp().catch(() => ({})),
+    ]).then(([waba, status]) => {
+      if (!alive) return;
+      const list = (waba.accounts || []).filter((a) => a.id).map((a) => ({ ...a, id: String(a.id) }));
+      const saved = status?.whatsapp?.wabaId ? String(status.whatsapp.wabaId) : "";
+      setAccounts(list);
+      setForm((f) => ({
+        ...f,
+        wabaId: f.wabaId || (list.find((a) => a.id === saved) ? saved : list[0]?.id || saved || ""),
+      }));
+      setWabaLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const set = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setError("");
+  };
+
+  const isAuth = form.category === "AUTHENTICATION";
+  const used = isAuth ? [] : variablesIn(form.body);
+  const problem = templateProblem(form, examples);
+  const nameBad = form.templateName && !/^[a-z0-9_]{1,512}$/.test(form.templateName.trim());
+
+  // Drops the next {{n}} where the cursor is, and leaves the cursor after it.
+  const addVariable = () => {
+    const nums = variablesIn(form.body).map(Number);
+    const token = `{{${nums.length ? Math.max(...nums) + 1 : 1}}}`;
+    const el = bodyRef.current;
+    const start = el ? el.selectionStart ?? form.body.length : form.body.length;
+    const end = el ? el.selectionEnd ?? start : start;
+    const next = form.body.slice(0, start) + token + form.body.slice(end);
+    set({ body: next });
+    requestAnimationFrame(() => {
+      if (!bodyRef.current) return;
+      bodyRef.current.focus();
+      bodyRef.current.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const result = await crmApi.createWhatsappTemplate({
+        templateName: form.templateName.trim().toLowerCase(),
+        wabaId: form.wabaId.trim(),
+        category: form.category,
+        language: form.language,
+        ...(!isAuth && form.headerText.trim() ? { headerText: form.headerText.trim() } : {}),
+        ...(!isAuth ? { body: form.body.trim() } : {}),
+        ...(!isAuth && form.footerText.trim() ? { footerText: form.footerText.trim() } : {}),
+        variableExamples: used.map((key) => ({ key, example: String(examples[key]).trim() })),
+      });
+      onCreated(result);
+    } catch (err) {
+      setError(errorMessage(err, "Could not submit this template."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const showWabaField = !wabaLoading && accounts.length !== 1;
+
+  return (
+    <Modal show onHide={saving ? undefined : onClose} centered size="lg" className="crm-modal wa-create-modal">
+      <form onSubmit={submit} noValidate>
+        <Modal.Header closeButton={!saving}>
+          <Modal.Title>New template</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <div className="wa-create">
+            <div className="wa-create-form">
+              <div className="crm-field">
+                <label className="crm-label" htmlFor="wa-new-name">Name</label>
+                <input
+                  id="wa-new-name"
+                  className="crm-input"
+                  autoFocus
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={512}
+                  value={form.templateName}
+                  // Meta's names are lowercase with underscores; what is typed
+                  // is shown exactly as it will be created.
+                  onChange={(e) => set({ templateName: e.target.value.toLowerCase().replace(/[\s-]+/g, "_") })}
+                  placeholder="booking_confirmed"
+                />
+                <div className={`crm-hint ${nameBad ? "wa-create-bad" : ""}`}>
+                  Lowercase letters, numbers and underscores. Spaces become underscores.
+                </div>
+              </div>
+
+              <div className="crm-grid-2">
+                <div className="crm-field">
+                  <label className="crm-label" htmlFor="wa-new-category">Category</label>
+                  <select
+                    id="wa-new-category"
+                    className="crm-input"
+                    value={form.category}
+                    onChange={(e) => set({ category: e.target.value })}
+                  >
+                    {NEW_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="crm-hint">{NEW_CATEGORIES.find((c) => c.id === form.category)?.hint}</div>
+                </div>
+                <div className="crm-field">
+                  <label className="crm-label" htmlFor="wa-new-language">Language</label>
+                  <select
+                    id="wa-new-language"
+                    className="crm-input"
+                    value={form.language}
+                    onChange={(e) => set({ language: e.target.value })}
+                  >
+                    {NEW_LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {!isAuth ? (
+                <>
+                  <div className="crm-field">
+                    <label className="crm-label" htmlFor="wa-new-header">Header (optional)</label>
+                    <input
+                      id="wa-new-header"
+                      className="crm-input"
+                      maxLength={60}
+                      value={form.headerText}
+                      onChange={(e) => set({ headerText: e.target.value })}
+                      placeholder="Booking confirmed"
+                    />
+                  </div>
+
+                  <div className="crm-field">
+                    <div className="wa-create-label-row">
+                      <label className="crm-label" htmlFor="wa-new-body">Body</label>
+                      <button type="button" className="crm-link wa-create-addvar" onClick={addVariable}>
+                        + Add variable
+                      </button>
+                    </div>
+                    <textarea
+                      id="wa-new-body"
+                      ref={bodyRef}
+                      className="crm-input"
+                      rows={5}
+                      maxLength={1024}
+                      value={form.body}
+                      onChange={(e) => set({ body: e.target.value })}
+                      placeholder="Hi {{1}}, your booking for {{2}} is confirmed."
+                    />
+                    <div className="crm-hint">
+                      Variables like {"{{1}}"} are filled in each time you send. {form.body.length}/1024
+                    </div>
+                  </div>
+
+                  {used.length ? (
+                    <div className="wa-create-examples">
+                      <div className="crm-hint wa-create-examples-hint">
+                        Examples are shown to Meta&apos;s reviewer only. Every variable needs one.
+                      </div>
+                      {used.map((key) => (
+                        <div className="crm-field" key={key}>
+                          <label className="crm-label" htmlFor={`wa-new-ex-${key}`}>
+                            {`Example for {{${key}}}`}
+                          </label>
+                          <input
+                            id={`wa-new-ex-${key}`}
+                            className={`crm-input ${tried && !String(examples[key] || "").trim() ? "wa-create-missing" : ""}`}
+                            value={examples[key] || ""}
+                            onChange={(e) => {
+                              setExamples((x) => ({ ...x, [key]: e.target.value }));
+                              setError("");
+                            }}
+                            placeholder={key === "1" ? "Ganesh" : "12 Feb"}
+                            required
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="crm-field">
+                    <label className="crm-label" htmlFor="wa-new-footer">Footer (optional)</label>
+                    <input
+                      id="wa-new-footer"
+                      className="crm-input"
+                      maxLength={60}
+                      value={form.footerText}
+                      onChange={(e) => set({ footerText: e.target.value })}
+                      placeholder="Reply STOP to opt out"
+                    />
+                  </div>
+                </>
+              ) : null}
+
+              {wabaLoading ? (
+                <div className="crm-hint">Finding your WhatsApp Business account…</div>
+              ) : showWabaField ? (
+                <div className="crm-field">
+                  <label className="crm-label" htmlFor="wa-new-waba">
+                    {accounts.length ? "WhatsApp Business account" : "WhatsApp Business Account ID"}
+                  </label>
+                  {accounts.length ? (
+                    <select
+                      id="wa-new-waba"
+                      className="crm-input"
+                      value={form.wabaId}
+                      onChange={(e) => set({ wabaId: e.target.value })}
+                    >
+                      {accounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name ? `${a.name} · ${a.id}` : a.id}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <>
+                      <input
+                        id="wa-new-waba"
+                        className="crm-input"
+                        inputMode="numeric"
+                        value={form.wabaId}
+                        onChange={(e) => set({ wabaId: e.target.value.replace(/\s/g, "") })}
+                        placeholder="1248119146671221"
+                      />
+                      <div className="crm-hint">
+                        We could not read this from Wapzio. It is the long number shown against your
+                        WhatsApp Business Account in Wapzio.
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="wa-create-preview">
+              <div className="crm-label">Preview</div>
+              <div className="wa-tpl-wall">
+                <div className="wa-tpl-bubble">
+                  {isAuth ? (
+                    <div className="wa-tpl-text">
+                      <strong>123456</strong> is your verification code. For your security, do not share
+                      this code.
+                    </div>
+                  ) : (
+                    <>
+                      {form.headerText.trim() ? <div className="wa-tpl-header">{form.headerText}</div> : null}
+                      <div className="wa-tpl-text">
+                        {form.body.trim() ? (
+                          fillExamples(form.body, examples)
+                        ) : (
+                          <span className="crm-muted">Your message appears here as you type.</span>
+                        )}
+                      </div>
+                      {form.footerText.trim() ? <div className="wa-tpl-footer">{form.footerText}</div> : null}
+                    </>
+                  )}
+                  <div className="wa-tpl-time">{timeOf(new Date())}</div>
+                </div>
+              </div>
+              <div className="crm-hint">Meta approves new templates, usually within a few hours.</div>
+            </div>
+          </div>
+
+          {error ? <div className="crm-error wa-create-error">{error}</div> : null}
+        </Modal.Body>
+        <Modal.Footer>
+          <button type="button" className="crm-btn" onClick={onClose} disabled={saving}>
+            Cancel
+          </button>
+          <button type="submit" className="crm-btn crm-btn-primary" disabled={saving || wabaLoading}>
+            {saving ? "Submitting…" : "Submit for approval"}
+          </button>
+        </Modal.Footer>
+      </form>
+    </Modal>
+  );
+};
+
 const Templates = () => {
   const [templates, setTemplates] = useState(lastSeen.templates || []);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [language, setLanguage] = useState("");
+  const [sendingTemplate, setSendingTemplate] = useState(null);
+  const [hidden, setHidden] = useState(readHidden);
+  const toggleHidden = (t) => {
+    const next = new Set(hidden);
+    if (next.has(templateKey(t))) next.delete(templateKey(t));
+    else next.add(templateKey(t));
+    writeHidden(next);
+    setHidden(next);
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   // Which template is being looked at, by name and language.
@@ -208,6 +835,25 @@ const Templates = () => {
   // Only set when the wording did not come back, and then it says what did.
   const [wordingReport, setWordingReport] = useState("");
   const [filter, setFilter] = useState("all");
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState("");
+  // Team members cannot create templates (the server answers 403), so the
+  // button is not offered to them. Same source CrmHome uses: summary.viewer.
+  const [isMember, setIsMember] = useState(Boolean(lastSeen.isMember));
+  useEffect(() => {
+    if (lastSeen.isMember !== undefined) return undefined;
+    let alive = true;
+    crmApi
+      .summary()
+      .then((d) => {
+        lastSeen.isMember = Boolean(d?.viewer?.isMember);
+        if (alive) setIsMember(lastSeen.isMember);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const load = useCallback(async () => {
     // Only the first time. A refresh behind content already on screen is
     // better than replacing it with a spinner.
@@ -229,11 +875,24 @@ const Templates = () => {
     load();
   }, [load]);
 
-  const counts = templates.reduce(
-    (acc, t) => ({ ...acc, all: templates.length, [t.status]: (acc[t.status] || 0) + 1 }),
-    { all: templates.length }
+  const hiddenCount = templates.filter((t) => hidden.has(templateKey(t))).length;
+  // "Hidden" is a filter of its own; every other filter leaves hidden ones out.
+  const unhidden = templates.filter((t) => !hidden.has(templateKey(t)));
+  const counts = unhidden.reduce(
+    (acc, t) => ({ ...acc, [t.status]: (acc[t.status] || 0) + 1 }),
+    { all: unhidden.length, hidden: hiddenCount }
   );
-  const shown = filter === "all" ? templates : templates.filter((t) => t.status === filter);
+  const term = search.trim().toLowerCase();
+  const shown = templates.filter(
+    (t) =>
+      (filter === "hidden" ? hidden.has(templateKey(t)) : !hidden.has(templateKey(t))) &&
+      (filter === "all" || filter === "hidden" || t.status === filter) &&
+      (!category || String(t.category || "").toLowerCase() === category) &&
+      (!language || languageName(t.language) === language) &&
+      (!term || `${t.name} ${t.body || ""}`.toLowerCase().includes(term))
+  );
+  const categories = [...new Set(templates.map((t) => String(t.category || "").toLowerCase()).filter(Boolean))];
+  const languages = [...new Set(templates.map((t) => languageName(t.language)).filter(Boolean))];
 
   if (loading) return <Spinner />;
 
@@ -241,18 +900,52 @@ const Templates = () => {
     <>
       {error ? <div className="crm-error">{error}</div> : null}
 
-      {/* Templates are written and approved in Wapzio. Offering to create
-          one here meant two places to look for the same thing, and the one
-          that mattered — Meta's approval — was never ours to give. */}
-      <div className="crm-managed">
-        <span className="crm-chip">Managed in Wapzio</span>
+      {/* Created here or in Wapzio; either way Meta approves, not us. */}
+      <div className="crm-managed wa-tpl-toolbar">
         <span className="crm-hint">
-          Templates are created and approved in Wapzio. HappyWedz shows them here and sends them.
+          {isMember
+            ? "Only the account owner can create templates."
+            : "Create here or in Wapzio. WhatsApp approves new templates within a few hours."}
         </span>
-        <button className="crm-btn crm-btn-sm" onClick={load}>
-          Refresh from Wapzio
-        </button>
+        <span className="wa-tpl-toolbar-actions">
+          <button type="button" className="crm-btn crm-btn-sm" onClick={load}>
+            Refresh from Wapzio
+          </button>
+          {!isMember ? (
+            <button type="button" className="crm-btn crm-btn-sm crm-btn-primary" onClick={() => setCreating(true)}>
+              + New template
+            </button>
+          ) : null}
+        </span>
       </div>
+
+      {created ? (
+        <div className="crm-notice crm-notice-info">
+          {created}
+          <button type="button" className="crm-link wa-notice-close" onClick={() => setCreated("")}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {creating ? (
+        <CreateTemplateModal
+          onClose={() => setCreating(false)}
+          onCreated={(result) => {
+            setCreating(false);
+            setCreated(
+              result?.message ||
+                "Template submitted. Meta usually decides within a few hours; it cannot be used until approved."
+            );
+            // Clear anything that could hide it, and show it under Pending.
+            setSearch("");
+            setCategory("");
+            setLanguage("");
+            setFilter("pending");
+            load();
+          }}
+        />
+      ) : null}
 
       {/* Shown only when the wording is missing. "We could not get it" is
           not a useful thing to read twice; what the provider actually
@@ -286,26 +979,78 @@ const Templates = () => {
         ) : null}
       </Modal>
 
-      {templates.length > 6 ? (
-        <div className="crm-tabs">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.key}
-              className={`crm-tab ${filter === f.key ? "is-active" : ""}`}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label} ({counts[f.key] || 0})
-            </button>
-          ))}
+      {sendingTemplate ? (
+        <SendTemplateModal template={sendingTemplate} onClose={() => setSendingTemplate(null)} />
+      ) : null}
+
+      {templates.length ? (
+        <div className="wa-tpl-filters">
+          <input
+            className="crm-input wa-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search templates"
+          />
+          <div className="wa-chip-row">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`wa-chip ${filter === f.key ? "is-active" : ""}`}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.label} {counts[f.key] || 0}
+              </button>
+            ))}
+            {hiddenCount ? (
+              <button
+                type="button"
+                className={`wa-chip ${filter === "hidden" ? "is-active" : ""}`}
+                onClick={() => setFilter("hidden")}
+              >
+                Hidden {hiddenCount}
+              </button>
+            ) : null}
+            {categories.length > 1 ? (
+              <select
+                className={`wa-chip wa-chip-select ${category ? "is-active" : ""}`}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                aria-label="Type"
+              >
+                <option value="">All types</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c] || c}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            {languages.length > 1 ? (
+              <select
+                className={`wa-chip wa-chip-select ${language ? "is-active" : ""}`}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                aria-label="Language"
+              >
+                <option value="">All languages</option>
+                {languages.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
       {!templates.length ? (
         <p className="crm-muted">No templates on this account yet.</p>
       ) : !shown.length ? (
-        <p className="crm-muted">Nothing {filter === "all" ? "here" : `is ${filter}`} right now.</p>
+        <p className="crm-muted">No templates match.</p>
       ) : (
-        <div className="crm-tpl-grid">
+        <div className="crm-tpl-grid wa-tpl-grid">
           {shown.map((t) => (
             <div
               className={`crm-tpl-card ${
@@ -320,16 +1065,15 @@ const Templates = () => {
                 <span className={STATUS_TONE[t.status] || "crm-badge"}>{t.status}</span>
               </div>
 
-              {/* The wording. Wapzio's list returns none, so it is here for
-                  templates submitted from HappyWedz and for any a vendor has
-                  copied across from Wapzio's own page. */}
-              {t.body ? (
-                <p className="crm-tpl-body">{t.body}</p>
-              ) : (
-                <p className="crm-tpl-body is-missing">
-                  Wapzio did not return this one&apos;s wording.
-                </p>
-              )}
+              {/* As the client receives it, with the saved examples filled in. */}
+              <button
+                type="button"
+                className="wa-tpl-open"
+                onClick={() => setViewing(t)}
+                title="See the message as the client receives it"
+              >
+                <TemplateCardPreview t={t} />
+              </button>
 
               {t.status === "pending" ? (
                 <div className="crm-tpl-note">
@@ -339,16 +1083,25 @@ const Templates = () => {
               ) : null}
 
               <div className="crm-tpl-foot">
-                <span className="crm-chip">{(t.category || "—").toLowerCase()}</span>
+                <span className="crm-chip">
+                  {CATEGORY_LABELS[String(t.category || "").toLowerCase()] || (t.category || "—").toLowerCase()}
+                </span>
                 <span className="crm-tpl-lang">{languageName(t.language) || "—"}</span>
-                <button
-                  type="button"
-                  className="crm-link"
-                  onClick={() => setViewing(t)}
-                  title="See the message as the client receives it"
-                >
-                  View
-                </button>
+                <span className="wa-tpl-actions">
+                  <button
+                    type="button"
+                    className="crm-link wa-tpl-hide"
+                    onClick={() => toggleHidden(t)}
+                    title={hidden.has(templateKey(t)) ? "Show this template again" : "Hide this template from your lists"}
+                  >
+                    {hidden.has(templateKey(t)) ? "Unhide" : "Hide"}
+                  </button>
+                  {t.status === "approved" ? (
+                    <button type="button" className="wa-tpl-send" onClick={() => setSendingTemplate(t)}>
+                      <WhatsAppIcon /> Send
+                    </button>
+                  ) : null}
+                </span>
               </div>
             </div>
           ))}
@@ -403,7 +1156,7 @@ const Campaigns = () => {
       lastSeen.campaigns = list.campaigns || [];
       // Only an approved template can be broadcast, so the rest are not
       // offered — choosing one that cannot send is a wasted journey.
-      setTemplates((temps.templates || []).filter((t) => t.status === "approved"));
+      setTemplates(visibleOnly((temps.templates || []).filter((t) => t.status === "approved")));
     } catch (err) {
       setError(errorMessage(err, "Could not load your campaigns."));
     } finally {
@@ -938,7 +1691,7 @@ const Composer = ({ thread, templates, onSent }) => {
       {canWrite ? (
         // Only inside the window is there a choice to offer. Outside it the
         // template form stands alone and a toggle would be a lie.
-        <div className="crm-inbox-modes">
+        <div className="crm-inbox-modes wa-modes">
           <button
             type="button"
             className={`crm-btn crm-btn-sm${showTemplate ? "" : " crm-btn-primary"}`}
@@ -964,34 +1717,49 @@ const Composer = ({ thread, templates, onSent }) => {
 
       {!showTemplate ? (
         <>
-          <textarea
-            className="crm-input"
-            rows={2}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (error) setError("");
-            }}
-            placeholder={`Write to ${thread.name || thread.number}…`}
-          />
           {buttons.length ? (
             <ReplyButtonsEditor buttons={buttons} onChange={setButtons} />
-          ) : (
-            <button type="button" className="crm-link crm-reply-btns-add" onClick={() => setButtons([""])}>
-              + Add reply buttons
-            </button>
-          )}
+          ) : null}
           {buttonProblem(buttons) ? <div className="crm-error">{buttonProblem(buttons)}</div> : null}
-          <div className="crm-inbox-send">
-            <span className="crm-hint">{windowLine(thread.window)}</span>
+          {/* WhatsApp's own bar: a rounded box and a round green send button. */}
+          <div className="wa-compose-row">
+            {!buttons.length ? (
+              <button
+                type="button"
+                className="wa-compose-icon"
+                title="Add reply buttons"
+                aria-label="Add reply buttons"
+                onClick={() => setButtons([""])}
+              >
+                +
+              </button>
+            ) : null}
+            <textarea
+              className="wa-compose-input"
+              rows={1}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (error) setError("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Message"
+            />
             <button
-              className="crm-btn crm-btn-primary"
+              className="wa-send-btn"
               type="submit"
+              aria-label="Send"
               disabled={sending || !text.trim() || Boolean(buttonProblem(buttons))}
             >
-              <WhatsAppIcon /> {sending ? "Sending…" : "Send"}
+              {sending ? "…" : <SendGlyph />}
             </button>
           </div>
+          <div className="wa-compose-hint">{windowLine(thread.window)}</div>
         </>
       ) : (
         <>
@@ -1099,6 +1867,25 @@ const Composer = ({ thread, templates, onSent }) => {
   );
 };
 
+const SendGlyph = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <path fill="currentColor" d="M1.101 21.757 23.8 12.028 1.101 2.3l.011 7.912 13.623 1.816-13.623 1.817-.011 7.912z" />
+  </svg>
+);
+
+/** WhatsApp's ticks: one grey, two grey, two blue. */
+const Ticks = ({ status }) => {
+  if (status === "failed") return <span className="wa-tick is-failed">!</span>;
+  if (status === "queued") return <span className="wa-tick">🕓</span>;
+  if (status === "sent") return <span className="wa-tick">✓</span>;
+  if (status === "delivered") return <span className="wa-tick">✓✓</span>;
+  if (status === "read") return <span className="wa-tick is-read">✓✓</span>;
+  return null;
+};
+
+const isDesktop = () =>
+  typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
+
 const Chats = () => {
   const [threads, setThreads] = useState(lastSeen.threads || []);
   const [openKey, setOpenKey] = useState(null);
@@ -1118,7 +1905,7 @@ const Chats = () => {
       lastSeen.threads = data.conversations || [];
       if (!quiet) {
         const temps = await crmApi.whatsappTemplates().catch(() => ({ templates: [] }));
-        setTemplates((temps.templates || []).filter((t) => t.status === "approved"));
+        setTemplates(visibleOnly((temps.templates || []).filter((t) => t.status === "approved")));
       }
     } catch (err) {
       if (!quiet) setError(errorMessage(err, "Could not read your conversations."));
@@ -1188,7 +1975,8 @@ const Chats = () => {
   // The first conversation opens itself, so the screen is never an empty
   // panel beside a list.
   useEffect(() => {
-    if (!openKey && threads.length) open(threads[0].key);
+    // Phones show the list first, like WhatsApp; a chat opens on tap.
+    if (!openKey && threads.length && isDesktop()) open(threads[0].key);
   }, [threads, openKey, open]);
 
   if (loading) return <Spinner />;
@@ -1218,15 +2006,15 @@ const Chats = () => {
     <>
       {error ? <div className="crm-error">{error}</div> : null}
 
-      <div className="crm-inbox">
+      <div className={`crm-inbox wa-ui ${openKey ? "has-open" : ""}`}>
         <div className="crm-inbox-list">
           <input
-            className="crm-input"
+            className="crm-input wa-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or number"
+            placeholder="Search"
           />
-          <div className="crm-tabs crm-tabs-sm">
+          <div className="crm-tabs crm-tabs-sm wa-chips">
             <button
               className={`crm-tab ${!unreadOnly ? "is-active" : ""}`}
               onClick={() => setUnreadOnly(false)}
@@ -1247,7 +2035,7 @@ const Chats = () => {
             shown.map((t) => (
               <button
                 key={t.key}
-                className={`crm-inbox-row ${openKey === t.key ? "is-open" : ""}`}
+                className={`crm-inbox-row ${openKey === t.key ? "is-open" : ""} ${t.unread ? "is-unread" : ""}`}
                 onClick={() => open(t.key)}
               >
                 <span className="crm-inbox-avatar">
@@ -1270,11 +2058,24 @@ const Chats = () => {
         </div>
 
         <div className="crm-inbox-thread">
-          {!thread ? (
+          {!openKey ? (
+            <div className="wa-empty">Select a chat to start messaging.</div>
+          ) : !thread ? (
             <Spinner />
           ) : (
             <>
               <div className="crm-inbox-head">
+                <button
+                  type="button"
+                  className="wa-back"
+                  aria-label="Back to chats"
+                  onClick={() => {
+                    setOpenKey(null);
+                    setThread(null);
+                  }}
+                >
+                  ←
+                </button>
                 <span className="crm-inbox-avatar">
                   {(thread.name || thread.number || "?").trim().charAt(0).toUpperCase()}
                 </span>
@@ -1294,7 +2095,10 @@ const Chats = () => {
                       {dayOf(m.at) !== dayOf(thread.messages[i - 1]?.at) ? (
                         <div className="crm-chat-day">{dayOf(m.at)}</div>
                       ) : null}
-                      <div className={`crm-bubble ${m.direction === "in" ? "is-them" : "is-us"}`}>
+                      <div
+                        className={`crm-bubble ${m.direction === "in" ? "is-them" : "is-us"}`}
+                        title={m.direction === "out" && m.actorName ? `Sent by ${m.actorName}` : undefined}
+                      >
                         {m.direction === "in" && m.kind === "interactive" ? (
                           <div className="crm-bubble-tapped">Tapped a button</div>
                         ) : null}
@@ -1321,8 +2125,7 @@ const Chats = () => {
                         ) : null}
                         <div className="crm-bubble-foot">
                           {timeOf(m.at)}
-                          {m.direction === "out" ? ` ${TICK[m.status] || m.status}` : ""}
-                          {m.direction === "out" && m.actorName ? ` · ${m.actorName}` : ""}
+                          {m.direction === "out" ? <Ticks status={m.status} /> : null}
                         </div>
 
                       </div>
@@ -1628,7 +2431,7 @@ const WhatsAppWorkspace = ({ onBack }) => {
         ) : null}
       </div>
 
-      <div className="crm-tabs">
+      <div className="crm-tabs wa-scroll-tabs">
         {TABS.map((t) => (
           <button
             key={t.key}

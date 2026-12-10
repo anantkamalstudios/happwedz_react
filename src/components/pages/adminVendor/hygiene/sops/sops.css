@@ -1,0 +1,114 @@
+/* SOPs, Schedules and Staff screens (Hygiene). Builds on hygiene.css; prefixes hy-sop- / hy-ppl-. */
+.hy-sop-hint { margin-top: 4px; font-size: 12px; color: var(--hy-muted, #6b7080); }
+.hy-sop-info { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: #eef4ff; color: #1d4ed8; font-size: 14px; }
+.hy-sop-ok { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--hy-green-soft, #e7f6ee); color: var(--hy-green, #16804a); font-size: 14px; }
+.hy-sop-btn-danger { background: var(--hy-red, #c62828); border-color: var(--hy-red, #c62828); color: #fff; }
+.hy-sop-btn-ghost { border-color: transparent; background: transparent; color: var(--hy-brand, #ed1173); }
+.hy-sop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.hy-sop-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.hy-sop-filters { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.hy-sop-filters .hy-field { margin-bottom: 10px; }
+.hy-sop-two { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.hy-sop-back { margin-bottom: 10px; font-size: 14px; }
+.hy-sop-h2 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
+.hy-sop-h3 { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+.hy-sop-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; word-break: break-word; }
+.hy-sop-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hy-sop-flags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.hy-sop-confirm { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--hy-bg, #f7f7fa); }
+.hy-sop-confirm p { margin: 0 0 8px; font-size: 14px; }
+.hy-sop-legend { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.hy-sop-fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.hy-sop-box { border: 1px solid var(--hy-line, #e7e8ee); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+
+/* Lists */
+.hy-sop-list { list-style: none; margin: 0; padding: 0; }
+.hy-sop-list > li { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--hy-line, #e7e8ee); }
+.hy-sop-list > li:last-child { border-bottom: 0; }
+.hy-sop-list-main { min-width: 0; flex: 1 1 260px; }
+.hy-sop-list-side { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.hy-sop-item-title { margin: 0; font-weight: 600; word-break: break-word; }
+.hy-sop-list p { margin: 2px 0 0; }
+.hy-sop-ro-items { margin: 0; padding: 0; list-style: none; }
+.hy-sop-ro-items > li { padding: 10px 0; border-bottom: 1px solid var(--hy-line, #e7e8ee); }
+.hy-sop-ro-items > li:last-child { border-bottom: 0; }
+.hy-sop-ro-items p { margin: 0 0 4px; }
+.hy-sop-check-wrap { margin-bottom: 6px; }
+.hy-sop-check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.hy-sop-check input { width: 20px; height: 20px; accent-color: var(--hy-brand, #ed1173); flex: 0 0 auto; }
+.hy-sop-check.is-disabled { opacity: 0.6; cursor: default; }
+.hy-sop-check-hint { margin-top: -4px; padding-left: 30px; }
+
+/* Pills (proof kinds, weekday pills) */
+.hy-sop-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.hy-sop-pill { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hy-line, #e7e8ee); background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--hy-ink, #1f2330); }
+.hy-sop-pill.is-on { background: var(--hy-brand, #ed1173); border-color: var(--hy-brand, #ed1173); color: #fff; }
+.hy-sop-pill:disabled { opacity: 0.45; cursor: default; }
+.hy-sop-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.hy-sop-tile { min-height: 60px; border: 1px dashed #c9cbd6; border-radius: 12px; background: #fff; color: var(--hy-brand, #ed1173); font-weight: 600; font-size: 13px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.hy-sop-tile:disabled { opacity: 0.5; cursor: default; }
+
+/* Builder items */
+.hy-sop-items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hy-line, #e7e8ee); border-radius: 12px; }
+.hy-sop-items > li { padding: 12px; border-bottom: 1px solid var(--hy-line, #e7e8ee); display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.hy-sop-items > li:last-child { border-bottom: 0; }
+.hy-sop-items > li.is-bad { background: var(--hy-red-soft, #fdecec); }
+.hy-sop-assigned { display: inline-block; margin-top: 6px; font-size: 12px; }
+.hy-sop-num { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--hy-bg, #f7f7fa); align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex: 0 0 auto; }
+
+/* WhatsApp preview */
+.hy-sop-wa { background: #e5ddd5; border-radius: 12px; padding: 12px; }
+.hy-sop-wa-bubble { background: #fff; border-radius: 10px; padding: 10px 12px; max-width: 22rem; margin-bottom: 6px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); font-size: 14px; }
+.hy-sop-wa-bubble p { margin: 0 0 4px; white-space: pre-wrap; word-break: break-word; }
+.hy-sop-wa-btn { background: #fff; border-radius: 10px; padding: 8px 12px; max-width: 22rem; margin-bottom: 4px; text-align: center; color: #0a7cff; font-weight: 600; font-size: 14px; }
+
+/* Sheets */
+.hy-sop-overlay { position: fixed; inset: 0; z-index: 1050; background: rgba(20, 22, 30, 0.45); display: flex; justify-content: flex-end; }
+.hy-sop-sheet { background: #fff; width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); color: var(--hy-ink, #1f2330); --hy-brand: #ed1173; --hy-brand-soft: #fde7f1; --hy-ink: #1f2330; --hy-muted: #6b7080; --hy-line: #e7e8ee; --hy-bg: #f7f7fa; --hy-green: #16804a; --hy-green-soft: #e7f6ee; --hy-amber: #b54708; --hy-amber-soft: #fff4e5; --hy-red: #c62828; --hy-red-soft: #fdecec; }
+.hy-sop-sheet.is-wide { max-width: 720px; }
+.hy-sop-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--hy-line); }
+.hy-sop-sheet-title { font-size: 18px; font-weight: 700; margin: 0; word-break: break-word; }
+.hy-sop-sheet-body { flex: 1 1 auto; overflow-y: auto; padding: 16px; }
+.hy-sop-sheet-foot { border-top: 1px solid var(--hy-line); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.hy-sop-x { border: 0; background: var(--hy-bg); width: 36px; height: 36px; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; flex: 0 0 auto; }
+.hy-sop-sheet .hy-input, .hy-sop-sheet .hy-select, .hy-sop-sheet .hy-textarea { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--hy-line); border-radius: 10px; background: #fff; font-size: 15px; color: var(--hy-ink); }
+.hy-sop-sheet .hy-label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.hy-sop-sheet .hy-field { margin-bottom: 12px; }
+.hy-sop-sheet .hy-field-error { margin-top: 4px; font-size: 13px; color: var(--hy-red); }
+.hy-sop-sheet .hy-alert { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--hy-red-soft); color: var(--hy-red); font-size: 14px; }
+.hy-sop-sheet .hy-note { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--hy-amber-soft); color: var(--hy-amber); font-size: 14px; }
+
+/* Avatars */
+.hy-sop-avatar { display: inline-flex; width: 40px; height: 40px; border-radius: 50%; background: var(--hy-brand-soft, #fde7f1); color: var(--hy-brand, #ed1173); align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 auto; }
+.hy-sop-avatar.is-big { width: 60px; height: 60px; font-size: 20px; }
+
+/* Assignee picker */
+.hy-sop-picker { border: 1px solid var(--hy-line, #e7e8ee); border-radius: 12px; padding: 10px; margin-top: 8px; max-height: 360px; overflow-y: auto; }
+.hy-sop-picker-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--hy-muted, #6b7080); margin: 8px 0 4px; }
+.hy-sop-person { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.hy-sop-person:hover, .hy-sop-person.is-on { background: var(--hy-bg, #f7f7fa); }
+.hy-sop-person.is-disabled { opacity: 0.55; cursor: default; }
+.hy-sop-person .hy-sop-avatar { width: 32px; height: 32px; font-size: 12px; }
+
+.hy-sop-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.hy-sop-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--hy-line, #e7e8ee); margin-bottom: 14px; }
+.hy-sop-tab { flex: 0 0 auto; border: 0; background: none; padding: 10px 12px; font-size: 14px; font-weight: 600; color: var(--hy-muted, #6b7080); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.hy-sop-tab.is-active { color: var(--hy-brand, #ed1173); border-bottom-color: var(--hy-brand, #ed1173); }
+
+@media (max-width: 767px) {
+  .hy-sop-sheet, .hy-sop-sheet.is-wide { max-width: 100%; }
+  .hy-sop-sheet .hy-input, .hy-sop-sheet .hy-select, .hy-sop-sheet .hy-textarea { font-size: 16px; }
+  .hy-sop-list-side { width: 100%; }
+  .hy-sop-row-actions .hy-btn { flex: 1 1 auto; }
+}
+.hy-sop-grow { flex: 1 1 180px; }
+.hy-sop-full { width: 100%; }
+
+/* Item row tools: small square icon buttons, top-aligned, not stretched to the row's height. */
+.hy-sop-row-actions { align-self: flex-start; align-items: center; }
+.hy-sop-item-tools { gap: 4px; flex-wrap: nowrap; }
+.hy-sop-tool { width: 34px; height: 34px; display: inline-grid; place-items: center; border: 1px solid var(--hy-line, #e7e8ee); background: #fff; border-radius: 8px; color: var(--hy-ink, #1f2330); font-size: 17px; cursor: pointer; padding: 0; transition: background .15s, border-color .15s, color .15s; }
+.hy-sop-tool:hover:not(:disabled) { background: var(--hy-brand-soft, #fde7f1); border-color: var(--hy-brand, #ed1173); color: var(--hy-brand, #ed1173); }
+.hy-sop-tool.is-danger:hover:not(:disabled) { background: var(--hy-red-soft, #fdecec); border-color: var(--hy-red, #c62828); color: var(--hy-red, #c62828); }
+.hy-sop-tool:disabled { opacity: .35; cursor: not-allowed; }
+@media (max-width: 600px) { .hy-sop-item-tools { width: 100%; justify-content: flex-end; } }

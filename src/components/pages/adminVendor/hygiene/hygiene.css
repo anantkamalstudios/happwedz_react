@@ -1,0 +1,156 @@
+/* Hygiene (HygieneTrack inside HappyWedz). Shared look for every section:
+   use these classes in the section screens so they all match. */
+.hy-page {
+  --hy-brand: #ed1173;
+  --hy-brand-soft: #fde7f1;
+  --hy-ink: #1f2330;
+  --hy-muted: #6b7080;
+  --hy-line: #e7e8ee;
+  --hy-bg: #f7f7fa;
+  --hy-green: #16804a;
+  --hy-green-soft: #e7f6ee;
+  --hy-amber: #b54708;
+  --hy-amber-soft: #fff4e5;
+  --hy-red: #c62828;
+  --hy-red-soft: #fdecec;
+  padding: 16px;
+  color: var(--hy-ink);
+}
+.hy-head { margin-bottom: 12px; }
+.hy-title { font-size: 24px !important; font-weight: 700 !important; color: var(--hy-brand); margin: 0; }
+.hy-muted { color: var(--hy-muted); }
+.hy-small { font-size: 13px; }
+
+.hy-card {
+  background: #fff;
+  border: 1px solid var(--hy-line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.hy-center { text-align: center; padding: 32px 16px; }
+.hy-hero { padding: 28px 20px; }
+.hy-hero h2 { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+.hy-hero p { margin: 0 0 16px; max-width: 620px; }
+
+.hy-subnav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+  margin-bottom: 14px;
+}
+.hy-subnav::-webkit-scrollbar { display: none; }
+.hy-subnav-btn {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--hy-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--hy-muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hy-subnav-btn.is-active { background: var(--hy-brand); border-color: var(--hy-brand); color: #fff; }
+
+.hy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--hy-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--hy-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hy-btn:disabled { opacity: 0.55; cursor: default; }
+.hy-btn-primary { background: var(--hy-brand); border-color: var(--hy-brand); color: #fff; }
+.hy-btn-sm { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.hy-link { border: 0; background: none; padding: 0; color: var(--hy-brand); font-weight: 600; cursor: pointer; }
+
+.hy-alert { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--hy-red-soft); color: var(--hy-red); font-size: 14px; }
+.hy-note { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--hy-amber-soft); color: var(--hy-amber); font-size: 14px; }
+
+.hy-field { margin-bottom: 12px; }
+.hy-label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--hy-ink); }
+.hy-input, .hy-select, .hy-textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--hy-line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 15px;
+  color: var(--hy-ink);
+}
+.hy-input:focus, .hy-select:focus, .hy-textarea:focus { outline: 2px solid var(--hy-brand-soft); border-color: var(--hy-brand); }
+.hy-field-error { margin-top: 4px; font-size: 13px; color: var(--hy-red); }
+
+.hy-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--hy-bg); color: var(--hy-muted); }
+.hy-badge-green { background: var(--hy-green-soft); color: var(--hy-green); }
+.hy-badge-amber { background: var(--hy-amber-soft); color: var(--hy-amber); }
+.hy-badge-red { background: var(--hy-red-soft); color: var(--hy-red); }
+
+.hy-list { list-style: none; margin: 0; padding: 0; }
+.hy-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hy-line); }
+.hy-row:last-child { border-bottom: 0; }
+.hy-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.hy-stat { font-size: 28px; font-weight: 700; line-height: 1.1; }
+
+.hy-img-placeholder { display: inline-block; background: var(--hy-bg); min-width: 48px; min-height: 48px; border-radius: 8px; }
+
+@media (max-width: 767px) {
+  .hy-page { padding: 12px 8px; }
+  .hy-input, .hy-select, .hy-textarea { font-size: 16px; }
+}
+
+/* Heading sizes. The site's global CSS sets h1–h6 to 48/40/32/22/18/16px with
+   !important, which blew up every heading in this section. These rules win
+   back control inside .hy-page only (the rest of the site is untouched). */
+.hy-page h1, .hy-page h2, .hy-page h3, .hy-page h4, .hy-page h5, .hy-page h6 { line-height: 1.3 !important; letter-spacing: normal; }
+.hy-page h1 { font-size: 20px !important; font-weight: 700 !important; }
+.hy-page h2 { font-size: 17px !important; font-weight: 700 !important; }
+.hy-page h3 { font-size: 15px !important; font-weight: 700 !important; }
+.hy-page h4 { font-size: 14px !important; font-weight: 600 !important; }
+.hy-page h5 { font-size: 13px !important; font-weight: 600 !important; }
+.hy-page h6 { font-size: 12px !important; font-weight: 600 !important; }
+
+.hy-page .hy-title { font-size: 20px !important; }
+.hy-page .hy-hero h2, .hy-page .hy-setup-intro h2 { font-size: 18px !important; }
+.hy-page .hy-setup-title { font-size: 19px !important; font-weight: 700 !important; }
+@media (min-width: 768px) { .hy-page .hy-setup-title { font-size: 21px !important; } }
+.hy-page .hy-setup-rail h3, .hy-page .hy-set-group-title { font-size: 11px !important; text-transform: uppercase; letter-spacing: .08em !important; color: var(--hy-muted); }
+.hy-page .hy-setup-wa-head h3, .hy-page .hy-set-h3, .hy-page .hy-cl-h3 { font-size: 15px !important; }
+.hy-page .hy-sop-h3, .hy-page .hy-today-fix-title { font-size: 14px !important; }
+.hy-page .hy-cl-h4, .hy-page .hy-set-h4, .hy-page .hy-today-subtitle { font-size: 13px !important; }
+.hy-page .hy-sop-h2, .hy-page .hy-cl-drawer-title, .hy-page .hy-set-sheet-head h3 { font-size: 16px !important; }
+.hy-page .hy-sop-sheet-title, .hy-page .hy-set-title, .hy-page .hy-cl-title, .hy-page .hy-sop-title { font-size: 18px !important; }
+.hy-page .hy-today-greeting { font-size: 19px !important; }
+@media (min-width: 992px) { .hy-page .hy-today-greeting { font-size: 21px !important; } }
+.hy-page label { font-size: 13px; }
+
+/* Line icons (react-icons/pi) in place of emoji. */
+.hy-page .hy-ico { width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
+.hy-page .hy-setup-icon { color: var(--hy-brand); }
+.hy-page .hy-setup-icon svg { width: 24px; height: 24px; }
+
+/* Tab rows scroll sideways only. overflow-x: auto turns overflow-y into auto
+   too, and the active tab's underline (margin-bottom: -1px) then gave every
+   tab row a tiny vertical scrollbar with up/down arrows. */
+.hy-page .hy-sop-tabs,
+.hy-page .hy-cl-tabs,
+.hy-page .hy-set-tabs,
+.hy-page .hy-subnav { overflow-y: hidden; scrollbar-width: none; }
+.hy-page .hy-sop-tabs::-webkit-scrollbar,
+.hy-page .hy-cl-tabs::-webkit-scrollbar,
+.hy-page .hy-set-tabs::-webkit-scrollbar,
+.hy-page .hy-subnav::-webkit-scrollbar { display: none; }

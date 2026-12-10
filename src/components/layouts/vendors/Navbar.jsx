@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useMemo } from "react";
+import axiosInstance from "../../../services/api/axiosInstance";
 import { useSelector } from "react-redux";
 import { FaGift, FaStore, FaEnvelope, FaStar, FaCog } from "react-icons/fa";
 import { LiaHomeSolid } from "react-icons/lia";
 import { FaRegStar } from "react-icons/fa";
-import { PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiUsersThreeLight, PiWhatsappLogoLight } from "react-icons/pi";
+import { PiBroomLight, PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiUsersThreeLight, PiWhatsappLogoLight } from "react-icons/pi";
 import { GoMail } from "react-icons/go";
 import { FiLock } from "react-icons/fi";
 import { IoSettingsOutline } from "react-icons/io5";
@@ -202,6 +203,21 @@ const Navbar = () => {
   const hasWhatsapp = Boolean(vendorAccess?.hasModule?.("whatsapp"));
   const hasInstagram = Boolean(vendorAccess?.hasModule?.("instagram"));
   const hasGoogleProfile = Boolean(vendorAccess?.hasModule?.("google_profile"));
+  const hasHygiene = Boolean(vendorAccess?.hasModule?.("hygiene"));
+
+  // Hygiene (HygieneTrack) is for venues only; the server decides who counts as one.
+  const [isVenue, setIsVenue] = useState(false);
+  useEffect(() => {
+    if (!vendor?.id) return undefined;
+    let cancelled = false;
+    axiosInstance
+      .get("/vendor/hygiene/status")
+      .then((r) => !cancelled && setIsVenue(Boolean(r.data?.eligible)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [vendor?.id]);
 
   const tabs = useMemo(() => {
     const baseTabs = [
@@ -292,6 +308,16 @@ const Navbar = () => {
       });
     }
 
+    if (isVenue) {
+      baseTabs.push({
+        id: "hygiene",
+        slug: "vendor-hygiene",
+        label: "Hygiene",
+        Icon: PiBroomLight,
+        locked: !hasHygiene,
+      });
+    }
+
     baseTabs.push({
       id: "instagram",
       slug: "vendor-instagram",
@@ -318,7 +344,7 @@ const Navbar = () => {
     });
 
     return baseTabs;
-  }, [isPhotographer, hasCrm, hasWhatsapp, hasInstagram, hasGoogleProfile]);
+  }, [isPhotographer, hasCrm, hasWhatsapp, hasInstagram, hasGoogleProfile, isVenue, hasHygiene]);
 
   useEffect(() => {
     const foundTab = tabs.find((tab) => tab.slug === slug);

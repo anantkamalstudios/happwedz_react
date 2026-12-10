@@ -208,7 +208,7 @@ const LocationModalWithCategories = () => {
     setShow(false);
     setSearchTerm("");
     setSelectedState(null);
-    document.body.style.overflow = "auto";
+    document.body.style.overflow = "";
 
     const isVenuesPage = location.pathname.includes("/venues") || location.pathname.includes("/wedding-venues");
     const isVendorsPage = location.pathname.startsWith("/vendors/") || location.pathname.startsWith("/vendors");

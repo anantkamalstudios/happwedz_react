@@ -1,0 +1,17 @@
+/* Hygiene → Settings → Licence & documents, Inspections & notices. Builds on ../settings.css. */
+.hy-set-fs-grid3 { display: grid; gap: 0 12px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .hy-set-fs-grid3 { grid-template-columns: repeat(3, 1fr); } }
+.hy-set-fs-grid2 { display: grid; gap: 0 12px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .hy-set-fs-grid2 { grid-template-columns: repeat(2, 1fr); } }
+.hy-set-fs-sub { border: 1px solid var(--hy-line); border-radius: 12px; padding: 12px; margin-top: 10px; background: var(--hy-bg); }
+.hy-set-fs-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; margin-top: 6px; }
+.hy-set-fs-danger { color: var(--hy-red) !important; }
+.hy-set-fs-details > summary { cursor: pointer; font-weight: 700; font-size: 15px; list-style: none; min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hy-set-fs-details > summary::-webkit-details-marker { display: none; }
+.hy-set-fs-details > summary::after { content: "+"; color: var(--hy-muted); font-size: 20px; }
+.hy-set-fs-details[open] > summary::after { content: "−"; }
+.hy-set-fs-details[open] > summary { margin-bottom: 10px; }
+.hy-set-fs-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hy-set-fs-file input[type="file"] { max-width: 100%; font-size: 14px; }
+.hy-set-fs-textarea { min-height: 90px; resize: vertical; }
+.hy-set-fs-section { margin-bottom: 18px; }

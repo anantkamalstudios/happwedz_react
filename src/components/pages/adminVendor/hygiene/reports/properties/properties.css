@@ -1,0 +1,30 @@
+/* Hygiene → Venues & areas. Builds on ../../hygiene.css and ../../settings/settings.css. */
+.hy-rep-list { padding: 0 16px; }
+.hy-rep-row { padding: 12px 0; border-bottom: 1px solid var(--hy-line); }
+.hy-rep-row:last-child { border-bottom: 0; }
+
+.hy-rep-prop {
+  display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 2px 0;
+  border: 0; background: none; text-align: left; color: var(--hy-ink); cursor: pointer;
+}
+.hy-rep-prop-name { font-size: 16px; font-weight: 700; color: var(--hy-brand); word-break: break-word; }
+.hy-rep-prop:hover .hy-rep-prop-name { text-decoration: underline; }
+.hy-rep-prop-line { font-size: 14px; }
+
+.hy-rep-inline-form { margin-top: 12px; padding: 14px; border-radius: 12px; background: var(--hy-bg); }
+.hy-rep-danger { background: var(--hy-red); border-color: var(--hy-red); color: #fff; }
+.hy-rep-check { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--hy-brand); }
+
+.hy-rep-shift-fields { display: grid; gap: 0 12px; grid-template-columns: 1fr 1fr; }
+.hy-rep-shift-name { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .hy-rep-shift-fields { grid-template-columns: 1fr 9rem 9rem; }
+  .hy-rep-shift-name { grid-column: auto; }
+}
+
+.hy-rep-map { display: block; width: 100%; height: 260px; border: 1px solid var(--hy-line); border-radius: 12px; background: var(--hy-bg); z-index: 0; }
+.hy-rep-pin {
+  display: block; width: 24px; height: 24px; transform: translate(-50%, -100%) rotate(45deg);
+  border-radius: 50% 50% 0 50%; border: 2px solid #fff; background: var(--hy-brand, #ed1173);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}

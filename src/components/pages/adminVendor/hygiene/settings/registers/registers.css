@@ -1,0 +1,23 @@
+/* Hygiene → Settings → Registers. Builds on ../settings.css. */
+.hy-set-reg-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--hy-line); }
+.hy-set-reg-row:last-child { border-bottom: 0; }
+.hy-set-reg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hy-set-reg-name { font-weight: 700; font-size: 15px; word-break: break-word; }
+.hy-set-reg-line { margin: 0; font-size: 13px; color: var(--hy-muted); word-break: break-word; }
+.hy-set-reg-line.is-warn { color: var(--hy-amber); }
+.hy-set-reg-line.is-bad { color: var(--hy-red); }
+.hy-set-reg-line.is-ink { color: var(--hy-ink); font-size: 14px; }
+.hy-set-reg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; margin-top: 2px; }
+.hy-set-reg-cell { display: inline-flex; flex-direction: column; gap: 2px; }
+.hy-set-reg-linkbtn { min-height: 36px; font-size: 14px; }
+.hy-set-reg-linkbtn.is-danger { color: var(--hy-red); }
+.hy-set-reg-linkbtn:disabled { opacity: 0.55; cursor: default; }
+.hy-set-reg-box { border: 1px solid var(--hy-line); border-radius: 12px; padding: 12px; margin-top: 8px; background: #fff; }
+.hy-set-reg-panel > summary { cursor: pointer; font-weight: 700; font-size: 15px; min-height: 24px; color: var(--hy-brand); }
+.hy-set-reg-checks { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+@media (min-width: 640px) { .hy-set-reg-checks { grid-template-columns: 1fr 1fr; } }
+.hy-set-reg-sub { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 3px solid var(--hy-line); }
+.hy-set-reg-sub > li { padding: 6px 0; font-size: 13px; }
+.hy-set-reg-intro { margin: 0 0 12px; font-size: 14px; color: var(--hy-muted); }
+.hy-set-reg-table td.is-num, .hy-set-reg-table th.is-num { text-align: right; }
+.hy-set-reg-table td.is-bad { color: var(--hy-red); font-weight: 700; }

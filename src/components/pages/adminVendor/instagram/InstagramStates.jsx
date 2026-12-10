@@ -38,7 +38,21 @@ export function FeedErrorBanner({ error, onRetry, onReconnect }) {
   );
 }
 
-export function RefreshButton({ onClick, busy, disabled }) {
+export function RefreshButton({ onClick, busy, disabled, compact = false }) {
+  if (compact) {
+    return (
+      <button
+        type="button"
+        className="igd-icon-btn"
+        onClick={onClick}
+        disabled={busy || disabled}
+        aria-label="Refresh"
+        title="Refresh"
+      >
+        {busy ? <Spinner animation="border" size="sm" /> : <FiRefreshCw size={18} />}
+      </button>
+    );
+  }
   return (
     <button type="button" className="igd-btn" onClick={onClick} disabled={busy || disabled}>
       {busy ? <Spinner animation="border" size="sm" /> : <FiRefreshCw size={16} />}

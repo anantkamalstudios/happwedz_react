@@ -596,25 +596,50 @@
 }
 
 /* ------------------------------------------------------------------ *
- * Direct messages
+ * Direct messages - laid out like Instagram's own inbox.
  *
- * Two panes on a desktop, one at a time on a phone: .has-open swaps the
- * list for the conversation rather than stacking them, because a chat
- * squeezed under a scrolling list is unusable on a small screen.
+ * Desktop: list on the left, chat on the right. Phone: one at a time, and an
+ * open chat fills the whole screen with the composer pinned to the bottom.
  * ------------------------------------------------------------------ */
-.igd-inbox {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
-  gap: 16px;
-  align-items: start;
+.igd-page {
+  --ig-blue: #0095f6;
+  --ig-text: #000;
+  --ig-muted: #737373;
+  --ig-line: #dbdbdb;
+  --ig-bubble-in: #efefef;
+  --ig-bubble-out: linear-gradient(180deg, #a033ff 0%, #6b4cff 45%, #3797f0 100%);
 }
 
-.igd-inbox-list {
-  background: #fff;
-  border: 1px solid #eef0f3;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+.igd-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   overflow: hidden;
+  background: #fafafa;
+  border: 1px solid #efefef;
+  color: #c13584;
+}
+.igd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.igd-avatar svg { width: 50%; height: 50%; }
+
+.igd-inbox {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) 1fr;
+  height: min(78vh, 760px);
+  background: #fff;
+  border: 1px solid var(--ig-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* --- conversation list --- */
+.igd-inbox-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--ig-line);
 }
 
 .igd-inbox-list-head {
@@ -622,17 +647,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 14px 16px;
-  border-bottom: 1px solid #eef0f3;
+  padding: 20px 20px 8px;
+}
+
+.igd-inbox-list-title {
+  font-size: 20px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ig-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.igd-inbox-list-sub {
+  padding: 8px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ig-text);
+}
+
+.igd-inbox-sync-error {
+  margin: 0 20px 8px;
+  font-size: 13px;
+  color: #ed4956;
 }
 
 .igd-inbox-list ul {
+  flex: 1;
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 64vh;
   overflow-y: auto;
 }
 
@@ -641,193 +685,216 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 16px;
+  padding: 8px 20px;
   border: 0;
-  border-bottom: 1px solid #f4f5f7;
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
+.igd-inbox-row:hover { background: #fafafa; }
+.igd-inbox-row.is-active { background: #efefef; }
 
-.igd-inbox-row:hover { background: #f9fafb; }
-.igd-inbox-row.is-active { background: #fdecf3; }
+.igd-inbox-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
 
-.igd-inbox-avatar {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  overflow: hidden;
-  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-  color: #fff;
-}
-
-.igd-inbox-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-.igd-inbox-row-main { min-width: 0; flex: 1; display: block; }
-
-.igd-inbox-row-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.igd-inbox-row-top strong {
-  color: #1f2937;
+.igd-inbox-row-name {
   font-size: 14px;
-  /* The username is the only thing identifying the person, so it gets the
-     space and the timestamp gives way. */
+  color: var(--ig-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.igd-inbox-row-top small { color: #98a2b3; font-size: 12px; white-space: nowrap; }
 
 .igd-inbox-row-preview {
-  display: block;
-  color: #5f6b7a;
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ig-muted);
   white-space: nowrap;
 }
+.igd-inbox-row-text { overflow: hidden; text-overflow: ellipsis; }
 
-.igd-inbox-unread {
+.igd-inbox-row.is-unread .igd-inbox-row-name,
+.igd-inbox-row.is-unread .igd-inbox-row-preview { font-weight: 700; color: var(--ig-text); }
+
+.igd-inbox-dot {
   flex: 0 0 auto;
-  min-width: 20px;
-  padding: 2px 6px;
-  border-radius: 10px;
-  background: var(--primary-color, #ed1173);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ig-blue);
 }
 
+/* --- open conversation --- */
 .igd-inbox-thread {
   display: flex;
   flex-direction: column;
-  min-height: 420px;
-  max-height: 72vh;
+  min-height: 0;
   background: #fff;
-  border: 1px solid #eef0f3;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  overflow: hidden;
 }
 
 .igd-inbox-placeholder {
   margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   padding: 32px;
-  color: #98a2b3;
+  color: var(--ig-muted);
+  font-size: 14px;
   text-align: center;
+}
+.igd-inbox-placeholder strong { color: var(--ig-text); font-size: 20px; font-weight: 400; }
+.igd-inbox-placeholder-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+  border: 2px solid var(--ig-text);
+  border-radius: 50%;
+  color: var(--ig-text);
+  font-size: 44px;
 }
 
 .igd-inbox-thread-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  border-bottom: 1px solid #eef0f3;
-  color: #1f2937;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ig-line);
+  background: #fff;
 }
+
+.igd-inbox-thread-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.igd-inbox-thread-title strong {
+  font-size: 16px;
+  color: var(--ig-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.igd-inbox-thread-title small { font-size: 12px; color: var(--ig-muted); }
 
 .igd-inbox-back {
   display: none;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: #5f6b7a;
+  color: var(--ig-text);
   cursor: pointer;
-}
-
-.igd-inbox-window {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #fff7ed;
-  color: #b54708;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .igd-inbox-messages {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
   padding: 16px;
   overflow-y: auto;
 }
 
-.igd-msg {
-  max-width: 78%;
-  padding: 8px 12px;
-  border-radius: 14px;
-  font-size: 14px;
-  line-height: 1.45;
+.igd-inbox-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 0 24px;
+}
+.igd-inbox-intro strong { margin-top: 8px; font-size: 18px; color: var(--ig-text); }
+.igd-inbox-intro small { font-size: 14px; color: var(--ig-muted); }
+
+.igd-msg-divider {
+  margin: 14px 0 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ig-muted);
 }
 
+.igd-msg-row { display: flex; align-items: flex-end; gap: 8px; }
+.igd-msg-row-out { justify-content: flex-end; }
+.igd-msg-avatar { flex: 0 0 28px; width: 28px; }
+
+.igd-msg {
+  max-width: 70%;
+  padding: 8px 12px;
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 1.35;
+}
 .igd-msg p { margin: 0; white-space: pre-wrap; word-break: break-word; }
 
-/* Theirs on the left in grey, ours on the right in the brand colour: the
-   same arrangement as every messaging app, so it needs no explaining. */
-.igd-msg-in { align-self: flex-start; background: #f1f3f6; color: #1f2937; }
-.igd-msg-out { align-self: flex-end; background: var(--primary-color, #ed1173); color: #fff; }
-
-.igd-msg-out.is-failed {
-  background: #fdecec;
-  color: #b42318;
-  border: 1px solid #f5c2c0;
+.igd-msg-in { background: var(--ig-bubble-in); color: var(--ig-text); }
+.igd-msg-out {
+  background: var(--ig-bubble-out);
+  background-attachment: fixed;
+  color: #fff;
 }
-
-.igd-msg-meta { display: block; margin-top: 4px; font-size: 11px; opacity: 0.75; }
+.igd-msg-out.is-failed { background: #efefef; color: var(--ig-muted); }
+.igd-msg-failed { align-self: flex-end; margin: 2px 4px 4px; font-size: 12px; color: #ed4956; }
 
 .igd-msg-image {
   display: block;
-  max-width: 100%;
-  margin-top: 4px;
-  border-radius: 10px;
+  max-width: 220px;
+  border-radius: 18px;
 }
 
-.igd-msg-attachment { font-size: 13px; }
-.igd-msg-out .igd-msg-attachment a { color: #fff; text-decoration: underline; }
+.igd-msg-attachment { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.igd-msg-attachment-label { font-style: italic; opacity: 0.85; }
+.igd-msg-attachment a { font-weight: 600; color: inherit; text-decoration: underline; }
 
-.igd-inbox-compose { padding: 12px 16px 14px; border-top: 1px solid #eef0f3; }
+/* --- composer: a rounded pill, with a blue "Send" once you type --- */
+.igd-inbox-compose { padding: 12px 16px 16px; background: #fff; }
 
-.igd-inbox-compose-row { display: flex; align-items: flex-end; gap: 10px; }
+.igd-inbox-compose-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px 4px 16px;
+  border: 1px solid var(--ig-line);
+  border-radius: 22px;
+}
 
 .igd-inbox-compose textarea {
   flex: 1;
-  padding: 10px 12px;
-  border: 1px solid #e4e7ec;
-  border-radius: 12px;
-  font-size: 14px;
-  resize: vertical;
-}
-
-.igd-inbox-compose textarea:focus {
+  max-height: 120px;
+  padding: 8px 0;
+  border: 0;
   outline: none;
-  border-color: var(--primary-color, #ed1173);
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.35;
+  resize: none;
 }
 
-.igd-inbox-counter { display: block; margin-top: 6px; color: #98a2b3; font-size: 12px; }
+.igd-inbox-send {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ig-blue);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.igd-inbox-send:hover { color: #00376b; }
+.igd-inbox-send:disabled { opacity: 0.5; }
+
+.igd-inbox-counter { display: block; margin: 4px 16px 0; color: var(--ig-muted); font-size: 12px; text-align: right; }
 
 .igd-inbox-closed {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-top: 1px solid #eef0f3;
-  background: #fafbfc;
-  color: #5f6b7a;
+  border-top: 1px solid var(--ig-line);
+  background: #fafafa;
+  color: var(--ig-muted);
   font-size: 13px;
+  text-align: center;
 }
-
-.igd-inbox-closed strong { color: #1f2937; }
+.igd-inbox-closed strong { color: var(--ig-text); }
 
 /* A badge on the Messages tab itself, so unread DMs are visible from the
    other tabs. */
@@ -842,15 +909,100 @@
   font-weight: 700;
   text-align: center;
 }
-
 .igd-tab.is-active .igd-tab-badge { background: rgba(255, 255, 255, 0.28); }
 
+/* --- phone bottom bar (hidden on desktop) --- */
+.igd-bottomnav { display: none; }
+
 @media (max-width: 767px) {
-  .igd-inbox { grid-template-columns: 1fr; }
-  .igd-inbox-thread { max-height: none; }
-  /* One pane at a time. */
+  /* The bottom bar replaces the tab row. */
+  .igd-tabs { display: none; }
+  .igd-page { padding-bottom: 80px; }
+
+  .igd-bottomnav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    height: 56px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+    border-top: 1px solid var(--ig-line);
+  }
+
+  .igd-bottomnav-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ig-text);
+    cursor: pointer;
+  }
+  .igd-bottomnav-btn svg { stroke-width: 1.8; }
+  .igd-bottomnav-btn.is-active svg { stroke-width: 2.8; }
+
+  .igd-bottomnav-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .igd-bottomnav-btn.is-active .igd-bottomnav-avatar { outline: 2px solid var(--ig-text); outline-offset: 1px; }
+
+  .igd-bottomnav-badge {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid #fff;
+    border-radius: 9px;
+    background: #ff3040;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  /* Inbox: full width, one pane at a time. */
+  .igd-inbox {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 60vh;
+    border: 0;
+    border-radius: 0;
+    margin: 0 -12px;
+  }
+  .igd-inbox-list { border-right: 0; }
+  .igd-inbox-list ul { max-height: none; }
   .igd-inbox.has-open .igd-inbox-list { display: none; }
   .igd-inbox:not(.has-open) .igd-inbox-thread { display: none; }
   .igd-inbox-back { display: inline-flex; }
-  .igd-msg { max-width: 88%; }
+
+  /* An open chat takes the whole screen, above the site's own header. */
+  .igd-inbox.has-open .igd-inbox-thread {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    height: 100dvh;
+  }
+  .igd-inbox-compose { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .igd-page.is-chat-open .igd-bottomnav { display: none; }
+  .igd-msg { max-width: 78%; }
+}
+
+/* Keep the AI helper bubble clear of the bottom bar on phones. */
+@media (max-width: 767px) {
+  body.igd-on-page .hw-gennie-launcher { bottom: 72px !important; right: 12px !important; width: 56px !important; height: 56px !important; }
 }

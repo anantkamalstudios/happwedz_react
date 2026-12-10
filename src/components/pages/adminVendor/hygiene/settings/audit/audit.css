@@ -1,0 +1,19 @@
+/* FSSAI self-audit and kitchen tablets (Settings). Prefix hy-set-. */
+.hy-set-star { color: var(--hy-amber); }
+.hy-set-audit-start { display: flex; flex-direction: column; gap: 4px; }
+@media (min-width: 640px) {
+  .hy-set-audit-start { flex-direction: row; align-items: flex-end; gap: 12px; }
+  .hy-set-audit-start .hy-field { margin-bottom: 0; min-width: 240px; }
+}
+.hy-set-audit-override { margin-top: 10px; padding: 12px; border: 1px solid var(--hy-line); border-radius: 12px; background: var(--hy-bg); }
+.hy-set-audit-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hy-set-audit-answer {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--hy-line); border-radius: 10px; background: #fff; font-size: 14px; cursor: pointer;
+}
+.hy-set-audit-answer.is-on { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
+.hy-set-audit-answer input { accent-color: var(--hy-brand); }
+.hy-set-audit-details > summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.hy-set-danger { border-color: var(--hy-red); color: var(--hy-red); }
+.hy-set-pin-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px; }
+.hy-set-pin-form .hy-input { width: 150px; letter-spacing: 0.2em; }
