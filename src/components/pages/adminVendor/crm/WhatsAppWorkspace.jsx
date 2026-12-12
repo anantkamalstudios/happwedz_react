@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import { crmApi, errorMessage } from "./crmApi";
 import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
 import { Spinner } from "./crmUi";
@@ -2417,13 +2418,62 @@ const History = () => {
 
 /* ─── The shell ─────────────────────────────────────────────────────────── */
 
+const SETTINGS_INTEGRATIONS = "/vendor-dashboard/vendor-setting?tab=integrations";
+
+/** Shown instead of the tabs until a WhatsApp account is connected. */
+const NotConnected = () => (
+  <div className="wa-not-connected" role="status">
+    <span className="wa-not-connected-icon" aria-hidden="true">
+      <WhatsAppIcon size={28} />
+    </span>
+    <h4 className="wa-not-connected-title">WhatsApp isn&apos;t connected yet</h4>
+    <p className="crm-muted mb-3">
+      Connect your WhatsApp Business account once, and you can chat with couples, send templates and
+      broadcasts, and share quotations from here.
+    </p>
+    <Link to={SETTINGS_INTEGRATIONS} className="crm-btn crm-btn-primary">
+      Connect WhatsApp
+    </Link>
+  </div>
+);
+
 const WhatsAppWorkspace = ({ onBack }) => {
-  const [tab, setTab] = useState("templates");
+  // Chats first: it is what a vendor opens this page to do.
+  const [tab, setTab] = useState("chats");
+  // null while asking; on an error (e.g. a team login that may not read the
+  // connection) the tabs show as before and each explains its own problem.
+  const [connection, setConnection] = useState(lastSeen.connection ?? null);
+
+  useEffect(() => {
+    let live = true;
+    crmApi
+      .whatsapp()
+      .then((data) => {
+        const state = data?.whatsapp ?? data ?? {};
+        // Configured but failing is still "connected": the tabs say what is wrong.
+        const next = state.connected || state.baseUrl ? "connected" : "missing";
+        lastSeen.connection = next;
+        if (live) setConnection(next);
+      })
+      .catch(() => live && setConnection("unknown"));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <div className="crm-card crm-card-pad">
       <div className="crm-head">
-        <h3 className="crm-title">WhatsApp</h3>
+        <div>
+          <h3 className="crm-title">WhatsApp</h3>
+          <p className="crm-muted mb-0 wa-subtitle">
+            Chat with couples and send messages from your WhatsApp Business number. Messages go through{" "}
+            <abbr title="Wapzio is the WhatsApp Business service you connect in Settings → Integrations. It sends and receives messages for your number.">
+              Wapzio
+            </abbr>
+            , the WhatsApp service you connect in Settings.
+          </p>
+        </div>
         {onBack ? (
           <button className="crm-btn" onClick={onBack}>
             Back
@@ -2431,10 +2481,29 @@ const WhatsAppWorkspace = ({ onBack }) => {
         ) : null}
       </div>
 
-      <div className="crm-tabs wa-scroll-tabs">
+      {connection === null ? (
+        <div className="py-4 text-center">
+          <Spinner />
+        </div>
+      ) : connection === "missing" ? (
+        <NotConnected />
+      ) : (
+        <WorkspaceTabs tab={tab} setTab={setTab} />
+      )}
+    </div>
+  );
+};
+
+const WorkspaceTabs = ({ tab, setTab }) => (
+  <>
+
+      <div className="crm-tabs wa-scroll-tabs" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
             className={`crm-tab ${tab === t.key ? "is-active" : ""}`}
             onClick={() => setTab(t.key)}
           >
@@ -2454,8 +2523,7 @@ const WhatsAppWorkspace = ({ onBack }) => {
       ) : (
         <History />
       )}
-    </div>
-  );
-};
+  </>
+);
 
 export default WhatsAppWorkspace;

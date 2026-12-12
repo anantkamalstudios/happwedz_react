@@ -95,17 +95,9 @@ const HomeAdmin = () => {
     },
   });
   const [loadingStats, setLoadingStats] = useState(true);
-  const [storefrontCompletion, setStorefrontCompletion] = useState(0);
   const { token: vendorToken, vendor } = useSelector(
     (state) => state.vendorAuth || {}
   );
-
-  useEffect(() => {
-    const stored = localStorage.getItem("storefrontCompletion");
-    if (stored) {
-      setStorefrontCompletion(parseInt(stored, 10));
-    }
-  }, []);
 
   // Persist dashboard filter state so selections survive navigation
   const FILTER_KEY = "homeAdmin_filters_v1";

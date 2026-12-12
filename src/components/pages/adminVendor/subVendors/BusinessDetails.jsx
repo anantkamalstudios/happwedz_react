@@ -10,7 +10,26 @@ import VerificationStatusBanner from "./kyc/VerificationStatusBanner";
 import BusinessDocumentsSection, {
   MAX_BUSINESS_DOCS,
 } from "./kyc/BusinessDocumentsSection";
-import { isIndia } from "../../../../services/api/geoApi";
+import { getCities, isIndia } from "../../../../services/api/geoApi";
+import StateSelect from "../shared/StateSelect";
+import {
+  normaliseIndianMobile,
+  normaliseState,
+  validateVendorContact,
+} from "../../../../utils/vendorValidation";
+
+const REQUIRED_FIELDS = ["businessName", "email", "phone", "city"];
+const FIELD_ORDER = ["businessName", "email", "phone", "city", "state", "zip", "gstin"];
+const fieldId = (name) => `bd-${name}`;
+
+/** Move to the first field with an error, so a long form never fails out of sight. */
+const focusFirstError = (errors) => {
+  const first = FIELD_ORDER.find((k) => errors[k]);
+  const el = first && document.getElementById(fieldId(first));
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.focus({ preventScroll: true });
+};
 
 const emptyBusinessDoc = () => ({
   id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -47,10 +66,27 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
   const [isLogoRemoved, setIsLogoRemoved] = React.useState(false);
   const [logoError, setLogoError] = React.useState("");
   const [validationErrors, setValidationErrors] = React.useState({});
+  const [cityOptions, setCityOptions] = React.useState([]);
 
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
   const foreignVendor = !isIndia(vendor?.country);
   const dispatch = useDispatch();
+
+  // The same city list the Storefront location tab and the public site use.
+  React.useEffect(() => {
+    if (foreignVendor) return;
+    getCities("India")
+      .then((list) => setCityOptions(Array.isArray(list) ? list : []))
+      .catch(() => setCityOptions([]));
+  }, [foreignVendor]);
+
+  /** Field errors for the contact block; India-only checks are skipped abroad. */
+  const contactErrors = (payload) => {
+    const checked = foreignVendor
+      ? Object.fromEntries([...REQUIRED_FIELDS, "gstin"].map((k) => [k, payload[k]]))
+      : payload;
+    return validateVendorContact(checked, { required: REQUIRED_FIELDS });
+  };
 
   // ── Onboarding verification ────────────────────────────────────────────────
   const [access, setAccess] = React.useState(null);
@@ -142,19 +178,14 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     setValidationErrors({});
 
     const payload = buildRegisterPayload();
-    const requiredFields = ["businessName", "email", "phone", "city"];
-    const fieldErrors = {};
-    requiredFields.forEach((f) => {
-      if (!payload[f] || String(payload[f]).trim() === "") {
-        fieldErrors[f] = "This field is required";
-      }
-    });
+    const fieldErrors = contactErrors(payload);
 
     const docErrors = validateKyc();
     setValidationErrors(fieldErrors);
     setKycErrors(docErrors);
 
     if (Object.keys(fieldErrors).length || Object.keys(docErrors).length) {
+      focusFirstError(fieldErrors);
       const first = Object.values(fieldErrors)[0] || Object.values(docErrors)[0];
       setError(first);
       addToast?.(first, "error");
@@ -262,6 +293,25 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       ...prev,
       attributes: { ...prev.attributes, [name]: value },
     }));
+    if (validationErrors[name]) {
+      setValidationErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+  };
+
+  /** Check one contact field as the vendor leaves it. */
+  const handleContactBlur = (e) => {
+    const { name } = e.target;
+    const message = contactErrors(buildRegisterPayload())[name];
+    setValidationErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[name] = message;
+      else delete next[name];
+      return next;
+    });
   };
 
   const [isDragging, setIsDragging] = React.useState(false);
@@ -433,9 +483,11 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     const payload = {
       businessName: a.businessName || "",
       email: a.email || "",
-      phone: a.phone || "",
-      city: a.city || "",
-      state: a.state || null,
+      // Stored the same way every time: 10 digits for an Indian mobile, and
+      // the state spelt as in the list ("maharashtra" → "Maharashtra").
+      phone: (!foreignVendor && normaliseIndianMobile(a.phone)) || a.phone || "",
+      city: (a.city || "").trim(),
+      state: (foreignVendor ? a.state : normaliseState(a.state)) || null,
       zip: a.zip || null,
       website: a.website || null,
       facebook_link: a.facebook_link || null,
@@ -473,15 +525,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     try {
       const payload = buildRegisterPayload();
 
-      // Validate required fields
-      const requiredFields = ["businessName", "email", "phone", "city"];
-      const errors = {};
-      requiredFields.forEach((f) => {
-        const value = payload[f];
-        if (value === undefined || value === null || `${value}`.trim() === "") {
-          errors[f] = "Required";
-        }
-      });
+      const errors = contactErrors(payload);
 
       // On register, password is required if creating new vendor (no vendor.id)
       const isNew = !vendor?.id;
@@ -491,7 +535,8 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
 
       if (Object.keys(errors).length) {
         setValidationErrors(errors);
-        throw new Error("Required fields missing");
+        focusFirstError(errors);
+        throw new Error(Object.values(errors)[0]);
       }
 
       if (vendor?.id) {
@@ -932,47 +977,61 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
         </div>
 
         <div className="mb-3">
-          <label className="form-label fs-16">Business Name *</label>
+          <label htmlFor={fieldId("businessName")} className="form-label fs-16">Business Name *</label>
           <input
+            id={fieldId("businessName")}
+            aria-invalid={!!validationErrors.businessName || undefined}
+            aria-describedby={validationErrors.businessName ? `${fieldId("businessName")}-error` : undefined}
             name="businessName"
             type="text"
             className="form-control fs-14"
             placeholder="Enter business name"
             value={formData.attributes?.businessName || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
           {validationErrors.businessName && (
-            <div className="text-danger small">
+            <div id={`${fieldId("businessName")}-error`} className="text-danger small">
               {validationErrors.businessName}
             </div>
           )}
         </div>
         <div className="mb-3">
-          <label className="form-label fs-16">Email *</label>
+          <label htmlFor={fieldId("email")} className="form-label fs-16">Email *</label>
           <input
+            id={fieldId("email")}
+            aria-invalid={!!validationErrors.email || undefined}
+            aria-describedby={validationErrors.email ? `${fieldId("email")}-error` : undefined}
             name="email"
             type="email"
             className="form-control fs-14"
             placeholder="Enter email"
             value={formData.attributes?.email || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
           {validationErrors.email && (
-            <div className="text-danger small">{validationErrors.email}</div>
+            <div id={`${fieldId("email")}-error`} className="text-danger small">{validationErrors.email}</div>
           )}
         </div>
         <div className="mb-3">
-          <label className="form-label fs-16">Mobile Number *</label>
+          <label htmlFor={fieldId("phone")} className="form-label fs-16">Mobile Number *</label>
           <input
+            id={fieldId("phone")}
+            aria-invalid={!!validationErrors.phone || undefined}
+            aria-describedby={validationErrors.phone ? `${fieldId("phone")}-error` : undefined}
             name="phone"
             type="text"
             className="form-control fs-14"
-            placeholder="Enter phone number"
+            placeholder={foreignVendor ? "Enter phone number" : "10-digit mobile, e.g. 98765 43210"}
+            inputMode="tel"
+            aria-required="true"
             value={formData.attributes?.phone || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
           {validationErrors.phone && (
-            <div className="text-danger small">{validationErrors.phone}</div>
+            <div id={`${fieldId("phone")}-error`} className="text-danger small">{validationErrors.phone}</div>
           )}
         </div>
         {/* <div className="mb-3">
@@ -995,40 +1054,81 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
           />
         </div> */}
         <div className="mb-3">
-          <label className="form-label fs-16">City</label>
+          <label htmlFor={fieldId("city")} className="form-label fs-16">City *</label>
           <input
+            id={fieldId("city")}
+            aria-invalid={!!validationErrors.city || undefined}
+            aria-describedby={validationErrors.city ? `${fieldId("city")}-error` : undefined}
             name="city"
             type="text"
             className="form-control fs-14"
-            placeholder="Enter city"
+            placeholder="Start typing your city"
+            list={cityOptions.length ? "bd-city-options" : undefined}
+            autoComplete="off"
+            aria-required="true"
             value={formData.attributes?.city || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
+          {cityOptions.length > 0 && (
+            <datalist id="bd-city-options">
+              {cityOptions.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          )}
           {validationErrors.city && (
-            <div className="text-danger small">{validationErrors.city}</div>
+            <div id={`${fieldId("city")}-error`} className="text-danger small">{validationErrors.city}</div>
           )}
         </div>
         <div className="mb-3">
-          <label className="form-label fs-16">State</label>
-          <input
-            name="state"
-            type="text"
-            className="form-control fs-14"
-            placeholder="Enter state"
-            value={formData.attributes?.state || ""}
-            onChange={handleAttributeChange}
-          />
+          <label htmlFor={fieldId("state")} className="form-label fs-16">State</label>
+          {foreignVendor ? (
+            <input
+              id={fieldId("state")}
+              name="state"
+              type="text"
+              className="form-control fs-14"
+              placeholder="State or region"
+              value={formData.attributes?.state || ""}
+              onChange={handleAttributeChange}
+            />
+          ) : (
+            <StateSelect
+              id={fieldId("state")}
+              value={formData.attributes?.state || ""}
+              onChange={(value) => handleAttributeChange({ target: { name: "state", value } })}
+              invalid={!!validationErrors.state}
+              describedBy={validationErrors.state ? `${fieldId("state")}-error` : undefined}
+            />
+          )}
+          {validationErrors.state && (
+            <div id={`${fieldId("state")}-error`} className="text-danger small">
+              {validationErrors.state}
+            </div>
+          )}
         </div>
         <div className="mb-3">
-          <label className="form-label fs-16">Zip</label>
+          <label htmlFor={fieldId("zip")} className="form-label fs-16">{foreignVendor ? "Postal code" : "PIN code"}</label>
           <input
+            id={fieldId("zip")}
+            aria-invalid={!!validationErrors.zip || undefined}
+            aria-describedby={validationErrors.zip ? `${fieldId("zip")}-error` : undefined}
             name="zip"
             type="text"
             className="form-control fs-14"
-            placeholder="Enter zip"
+            placeholder={foreignVendor ? "Postal code" : "6 digits, e.g. 422005"}
+            inputMode={foreignVendor ? undefined : "numeric"}
+            maxLength={foreignVendor ? 12 : 6}
             value={formData.attributes?.zip || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
+          {validationErrors.zip && (
+            <div id={`${fieldId("zip")}-error`} className="text-danger small">
+              {validationErrors.zip}
+            </div>
+          )}
         </div>
         {/* <div>
           <label className="form-label fs-16">Website</label>
@@ -1086,10 +1186,13 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
           />
         </div>
         <div className="mb-3">
-          <label className="form-label fs-16">
+          <label htmlFor={fieldId("gstin")} className="form-label fs-16">
             GSTIN <span className="text-muted fs-14">(optional)</span>
           </label>
           <input
+            id={fieldId("gstin")}
+            aria-invalid={!!validationErrors.gstin || undefined}
+            aria-describedby={`${fieldId("gstin")}-help${validationErrors.gstin ? ` ${fieldId("gstin")}-error` : ""}`}
             name="gstin"
             type="text"
             className="form-control fs-14"
@@ -1098,8 +1201,14 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
             style={{ textTransform: "uppercase" }}
             value={formData.attributes?.gstin || ""}
             onChange={handleAttributeChange}
+            onBlur={handleContactBlur}
           />
-          <small className="text-muted fs-14">
+          {validationErrors.gstin && (
+            <div id={`${fieldId("gstin")}-error`} className="text-danger small">
+              {validationErrors.gstin}
+            </div>
+          )}
+          <small id={`${fieldId("gstin")}-help`} className="text-muted fs-14">
             If your business is GST registered, add it here and your subscription invoices
             will be made out to it, so you can claim input credit.
           </small>

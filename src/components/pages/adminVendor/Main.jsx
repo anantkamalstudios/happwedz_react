@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import Navbar from "../../layouts/vendors/Navbar";
 import WhatsAppPage from "./crm/WhatsAppPage";
 import HomeAdmin from "./HomeAdmin";
@@ -21,6 +21,7 @@ import GoogleProfilePage from "./GoogleProfilePage";
 import PlanFeatureNotice from "./PlanFeatureNotice";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import { VendorAccessProvider } from "../../../context/VendorAccessContext";
+import { StorefrontStatusProvider } from "../../../context/StorefrontStatusContext";
 
 /**
  * A dashboard tool sold with a subscription plan. The tab is hidden when the plan
@@ -40,11 +41,6 @@ const FeatureGuard = ({ module, title, description, features, children }) => {
 
 const Main = () => {
   const { slug } = useParams();
-  const [storefrontCompletion, setStorefrontCompletion] = useState(() => {
-    const stored = localStorage.getItem("storefrontCompletion");
-    return stored ? parseInt(stored, 10) : 0;
-  });
-
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [slug]);
@@ -54,7 +50,7 @@ const Main = () => {
       case "vendor-home":
         return <HomeAdmin />;
       case "vendor-store-front":
-        return <Storefront setCompletion={setStorefrontCompletion} />;
+        return <Storefront />;
       case "vendor-reviews":
         return <ReviewsPage />;
       case "vendor-setting":
@@ -142,13 +138,15 @@ const Main = () => {
     // Fetched once here and shared by the navbar, the storefront and the settings tab,
     // so the dashboard does not ask the server the same question three times per load.
     <VendorAccessProvider>
+      <StorefrontStatusProvider>
       {/* The navigation is a rail down the left on a desktop and a row
           across the top on a phone, so the page it sits beside has to be a
           column of its own rather than everything below it. */}
       <div className="vendor-shell">
-        <Navbar storefrontCompletion={storefrontCompletion} />
+        <Navbar />
         <div className="vendor-shell-main">{renderContent()}</div>
       </div>
+      </StorefrontStatusProvider>
     </VendorAccessProvider>
   );
 };

@@ -3673,3 +3673,41 @@ textarea.crm-input {
 .crm-pass-eye:hover { background: var(--crm-bg, #f7f7fa); color: var(--crm-ink, #1f2330); }
 .crm-auth .crm-input { min-height: 44px; font-size: 15px; }
 .crm-auth .crm-input:disabled { background: var(--crm-bg, #f7f7fa); color: var(--crm-muted, #6b7080); }
+
+/* WhatsApp: shown in place of the tabs until an account is connected. */
+.crm .wa-subtitle {
+  font-size: 13px;
+  max-width: 62ch;
+}
+.crm .wa-subtitle abbr {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+.crm .wa-not-connected {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 16px 32px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.crm .wa-not-connected-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #e8f7ee;
+  color: #128c4a;
+  margin-bottom: 14px;
+}
+.crm .wa-not-connected-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.crm .wa-not-connected .crm-btn {
+  text-decoration: none;
+}

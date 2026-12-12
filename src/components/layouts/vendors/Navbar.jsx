@@ -6,12 +6,12 @@ import { LiaHomeSolid } from "react-icons/lia";
 import { FaRegStar } from "react-icons/fa";
 import { PiBroomLight, PiAddressBookLight, PiInstagramLogoLight, PiMapPinLight, PiOfficeChairLight, PiUsersThreeLight, PiWhatsappLogoLight } from "react-icons/pi";
 import { GoMail } from "react-icons/go";
-import { FiLock } from "react-icons/fi";
+import { FiExternalLink, FiLock } from "react-icons/fi";
 import { IoSettingsOutline } from "react-icons/io5";
 import { IoStorefrontOutline } from "react-icons/io5";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import vendorServicesApi from "../../../services/api/vendorServicesApi";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
+import { useStorefrontStatus } from "../../../context/StorefrontStatusContext";
 import { API_BASE_URL, STORE_ORIGIN } from "../../../config/constants";
 import VendorTrialFunnel from "../../pages/adminVendor/subscription/VendorTrialFunnel";
 import "../../pages/adminVendor/subscription/VendorTrialFunnel.css";
@@ -22,7 +22,8 @@ const Navbar = () => {
   const { token, vendor } = useSelector((state) => state.vendorAuth || {});
   const vendorAccess = useVendorAccess();
   const [activeTab, setActiveTab] = useState("home");
-  const [storedCompletion, setStoredCompletion] = useState(0);
+  // Same figure as the Home checklist and the Storefront tab marks.
+  const { percent: storedCompletion } = useStorefrontStatus();
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth <= 576 : false
   );
@@ -31,13 +32,6 @@ const Navbar = () => {
     const stored = localStorage.getItem("showEnquiryCountBadge");
     return stored !== null ? stored === "true" : true;
   });
-
-  useEffect(() => {
-    const stored = localStorage.getItem("storefrontCompletion");
-    if (stored) {
-      setStoredCompletion(parseInt(stored, 10));
-    }
-  }, []);
 
   // listen for resize to adapt navbar for small screens
   useEffect(() => {
@@ -48,82 +42,6 @@ const Navbar = () => {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-
-  // Fetch storefront completion from backend API
-  useEffect(() => {
-    const fetchCompletion = async () => {
-      // Always resolve service ID from logged-in vendor (avoid stale localStorage)
-      let serviceId = null;
-      if (vendor?.id && token) {
-        serviceId = await vendorServicesApi.getServiceIdByVendorId(
-          vendor.id,
-          token
-        );
-        if (serviceId) {
-          localStorage.setItem("vendorServiceId", serviceId.toString());
-        }
-      }
-
-      if (!serviceId || !token) return;
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/vendor-services/${serviceId}/storefront-completion`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-        if (response.ok) {
-          const data = await response.json();
-
-          // Handle both response formats and coerce to a safe numeric value
-          let completionValue = undefined;
-          if (data && typeof data === "object") {
-            if (
-              data.service &&
-              typeof data.service === "object" &&
-              data.service.storefront_completion !== undefined
-            ) {
-              completionValue = Number(data.service.storefront_completion);
-            } else if (data.storefront_completion !== undefined) {
-              completionValue = Number(data.storefront_completion);
-            }
-          }
-
-          if (!Number.isFinite(completionValue)) {
-            console.log(
-              "Navbar: invalid completion value, defaulting to 0",
-              completionValue
-            );
-            completionValue = 0;
-          }
-
-          // Clamp to 0..100
-          completionValue = Math.max(
-            0,
-            Math.min(100, Math.round(completionValue))
-          );
-
-          setStoredCompletion(completionValue);
-          localStorage.setItem(
-            "storefrontCompletion",
-            completionValue.toString()
-          );
-        }
-      } catch (error) {
-        console.error("Failed to fetch storefront completion:", error);
-        // Fall back to localStorage if API fails
-        const stored = localStorage.getItem("storefrontCompletion");
-        if (stored) {
-          setStoredCompletion(parseInt(stored, 10));
-        }
-      }
-    };
-    fetchCompletion();
-  }, [vendor?.id, token]);
 
   // Fetch unread enquiry count
   useEffect(() => {
@@ -340,6 +258,7 @@ const Navbar = () => {
       id: "my-store",
       href: `${STORE_ORIGIN}/vendor`,
       label: "My Store",
+      external: "Opens HappyWedz Store in a new tab",
       Icon: IoStorefrontOutline,
     });
 
@@ -355,10 +274,7 @@ const Navbar = () => {
 
   const handleTabClick = (tab) => {
     // Another site: open it alongside rather than leaving the HappyWedz dashboard.
-    if (tab.href) {
-      window.open(tab.href, "_blank", "noopener");
-      return;
-    }
+    // (An external tab is a real <a target="_blank">, so it never gets here.)
     setActiveTab(tab.id);
     navigate(`/vendor-dashboard/${tab.slug}`);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -404,9 +320,15 @@ const Navbar = () => {
               maxWidth: "100%",
             }}
           >
-            {tabs.map((tab) => (
-              <button
+            {tabs.map((tab) => {
+              const TabTag = tab.href ? "a" : "button";
+              const linkProps = tab.href
+                ? { href: tab.href, target: "_blank", rel: "noopener noreferrer" }
+                : { type: "button", onClick: () => handleTabClick(tab) };
+              return (
+              <TabTag
                 key={tab.id}
+                {...linkProps}
                 // No p-0 either, for the same reason — it is
                 // `padding: 0 !important`. The padding is set below, where
                 // it can be seen next to the width it works with.
@@ -435,9 +357,20 @@ const Navbar = () => {
                     activeTab === tab.id ? "var(--primary-color)" : "#2c3e50",
                   marginRight: isMobile ? 4 : undefined,
                 }}
-                onClick={() => handleTabClick(tab)}
-                title={tab.locked ? `${tab.label} — not in your plan` : undefined}
-                aria-label={tab.locked ? `${tab.label}, not in your plan` : undefined}
+                title={
+                  tab.external
+                    ? tab.external
+                    : tab.locked
+                      ? `${tab.label} — not in your plan`
+                      : undefined
+                }
+                aria-label={
+                  tab.external
+                    ? `${tab.label} (${tab.external.toLowerCase()})`
+                    : tab.locked
+                      ? `${tab.label}, not in your plan`
+                      : undefined
+                }
               >
                 <div style={{ position: "relative" }}>
                   {tab.Icon ? (
@@ -510,9 +443,17 @@ const Navbar = () => {
                   }}
                 >
                   {tab.label}
+                  {tab.external && (
+                    <FiExternalLink
+                      size={11}
+                      aria-hidden="true"
+                      style={{ marginLeft: 4, verticalAlign: "-1px" }}
+                    />
+                  )}
                 </span>
-              </button>
-            ))}
+              </TabTag>
+              );
+            })}
           </div>
 
           {/* The plan and the setup bar, on one line each.

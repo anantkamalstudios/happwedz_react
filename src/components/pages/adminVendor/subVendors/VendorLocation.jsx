@@ -9,7 +9,22 @@ import {
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
-import { getCountries, getCities } from "../../../../services/api/geoApi";
+import { getCountries, getCities, isIndia } from "../../../../services/api/geoApi";
+import StateSelect from "../shared/StateSelect";
+import { distanceKm, isRealStreetAddress, isValidPin, normaliseState } from "../../../../utils/vendorValidation";
+
+// A pin further than this from the city it claims is almost certainly misplaced.
+const PIN_WARN_KM = 50;
+
+// Links from elsewhere in the dashboard (the Google Profile tab's "Street address
+// is missing") name the field to fix: ?section=vendor-location&field=address.
+const FIELD_INPUT_IDS = {
+  address: "sf-location-address",
+  city: "sf-location-city",
+  state: "sf-location-state",
+  pin: "sf-location-pincode",
+  pincode: "sf-location-pincode",
+};
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -74,6 +89,17 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const searchDebounceRef = useRef(null);
   const searchWrapRef = useRef(null);
+
+  const [errors, setErrors] = useState({});
+
+  // Focus the field a deep link asked for, once the form is on screen.
+  useEffect(() => {
+    const field = new URLSearchParams(window.location.search).get("field");
+    const el = field && FIELD_INPUT_IDS[field] && document.getElementById(FIELD_INPUT_IDS[field]);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+  }, []);
 
   const [markerPos, setMarkerPos] = useState(() => {
     const lat = parseFloat(location.latitude);
@@ -161,7 +187,7 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
         longitude: String(lng),
         ...(extras.address != null ? { address: extras.address } : {}),
         ...(extras.city != null ? { city: extras.city } : {}),
-        ...(extras.state != null ? { state: extras.state } : {}),
+        ...(extras.state != null ? { state: normaliseState(extras.state) } : {}),
         ...(extras.pincode != null ? { pincode: extras.pincode } : {}),
         ...(extras.country != null ? { country: extras.country } : {}),
       },
@@ -171,6 +197,13 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
   }, [setFormData]);
 
   const handleInputChange = (field, value) => {
+    if (errors[field]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
     setFormData((prev) => ({
       ...prev,
       ...(field === "city" ? { city: value } : {}),
@@ -265,6 +298,98 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
       <Marker position={[markerPos.lat, markerPos.lng]} />
     ) : null;
   };
+
+  // Each rule for one field, so a field can be checked when the vendor leaves
+  // it as well as all together on Save.
+  const fieldRules = {
+    address: () => {
+      const address = String(location.address || "").trim();
+      if (!address) return "Enter your street address (building, street, area).";
+      if (!isRealStreetAddress(address, { city: cityInput, state: location.state, pincode: location.pincode })) {
+        return "This is only your city or state. Add the building, street or area, e.g. 12 College Road.";
+      }
+      return null;
+    },
+    city: () => (String(cityInput || "").trim() ? null : "Enter your city."),
+    state: () =>
+      isIndia(selectedCountry) && !String(location.state || "").trim() ? "Choose your state." : null,
+    pincode: () => {
+      if (!isIndia(selectedCountry)) return null;
+      if (!String(location.pincode || "").trim()) return "Enter your 6-digit PIN code.";
+      return isValidPin(location.pincode) ? null : "A PIN code has 6 digits, e.g. 422005.";
+    },
+  };
+
+  const validate = () => {
+    const next = {};
+    for (const [key, rule] of Object.entries(fieldRules)) {
+      const message = rule();
+      if (message) next[key] = message;
+    }
+    return next;
+  };
+
+  /** Check one field as the vendor leaves it. */
+  const checkField = (key) => {
+    const message = fieldRules[key]?.();
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[key] = message;
+      else delete next[key];
+      return next;
+    });
+  };
+
+  // Where the city is on the map, to tell whether the pin is anywhere near it.
+  const [cityPoint, setCityPoint] = useState(null);
+  useEffect(() => {
+    const name = String(cityInput || "").trim();
+    if (name.length < 3) {
+      setCityPoint(null);
+      return undefined;
+    }
+    let live = true;
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchLocations(
+          [name, location.state, isIndia(selectedCountry) ? "India" : selectedCountry].filter(Boolean).join(", "),
+        );
+        const first = results[0];
+        const lat = parseFloat(first?.lat);
+        const lng = parseFloat(first?.lon);
+        if (live) setCityPoint(isFinite(lat) && isFinite(lng) ? { lat, lng } : null);
+      } catch {
+        if (live) setCityPoint(null);
+      }
+    }, 800);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [cityInput, location.state, selectedCountry]);
+
+  const pinDistance = markerPos && cityPoint ? distanceKm(markerPos, cityPoint) : null;
+  const pinLooksWrong = pinDistance !== null && pinDistance > PIN_WARN_KM;
+
+  const handleSave = () => {
+    const next = validate();
+    setErrors(next);
+    const first = ["address", "city", "state", "pincode"].find((k) => next[k]);
+    if (first) {
+      const el = document.getElementById(FIELD_INPUT_IDS[first]);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      return;
+    }
+    onSave?.();
+  };
+
+  const fieldError = (key) =>
+    errors[key] ? (
+      <div id={`${FIELD_INPUT_IDS[key]}-error`} className="invalid-feedback d-block">
+        {errors[key]}
+      </div>
+    ) : null;
 
   const filteredCities = cities.filter((c) =>
     c.toLowerCase().includes(cityInput.toLowerCase()),
@@ -361,6 +486,26 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
               <ClickMarker />
             </MapContainer>
           </div>
+          {pinLooksWrong && (
+            <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 mt-2 mb-0 py-2 fs-14" role="status">
+              <span>
+                Your map pin is about {Math.round(pinDistance)} km from {cityInput}. Couples use it for
+                directions — check that it is on your venue.
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={() => {
+                  applyCoordinates(cityPoint.lat, cityPoint.lng);
+                  patchVenueIdentityFields({
+                    map_pin_url: `https://www.google.com/maps?q=${cityPoint.lat},${cityPoint.lng}`,
+                  });
+                }}
+              >
+                Move pin to {cityInput}
+              </button>
+            </div>
+          )}
           {markerPos && (
             <p className="text-muted fs-12 mt-2 mb-0">
               Pin: {markerPos.lat.toFixed(6)}, {markerPos.lng.toFixed(6)}
@@ -370,14 +515,22 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
 
         <div className="row">
           <div className="col-12 mb-3">
-            <label className="form-label fs-16 fw-semibold">Address *</label>
+            <label htmlFor={FIELD_INPUT_IDS.address} className="form-label fs-16 fw-semibold">
+              Street address *
+            </label>
             <input
+              id={FIELD_INPUT_IDS.address}
               type="text"
-              className="form-control fs-14"
-              value={location.address}
+              className={`form-control fs-14${errors.address ? " is-invalid" : ""}`}
+              value={location.address || ""}
               onChange={(e) => handleInputChange("address", e.target.value)}
-              placeholder="Enter address"
+              onBlur={() => checkField("address")}
+              placeholder="Building, street, area — e.g. 12 College Road, Gangapur"
+              aria-required="true"
+              aria-invalid={!!errors.address || undefined}
+              aria-describedby={errors.address ? `${FIELD_INPUT_IDS.address}-error` : undefined}
             />
+            {fieldError("address")}
           </div>
 
           <div className="col-md-6 mb-3">
@@ -404,17 +557,24 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
           </div>
 
           <div className="col-md-6 mb-3 position-relative">
-            <label className="form-label fs-16 fw-semibold">City *</label>
+            <label htmlFor={FIELD_INPUT_IDS.city} className="form-label fs-16 fw-semibold">City *</label>
             <input
+              id={FIELD_INPUT_IDS.city}
               type="text"
-              className="form-control fs-14"
+              className={`form-control fs-14${errors.city ? " is-invalid" : ""}`}
+              aria-required="true"
+              aria-invalid={!!errors.city || undefined}
+              aria-describedby={errors.city ? `${FIELD_INPUT_IDS.city}-error` : undefined}
               value={cityInput}
               onChange={(e) => {
                 setCityInput(e.target.value);
                 handleInputChange("city", e.target.value);
                 setShowSuggestions(true);
               }}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+              onBlur={() => {
+                setTimeout(() => setShowSuggestions(false), 200);
+                checkField("city");
+              }}
               placeholder="Enter city"
               autoComplete="off"
             />
@@ -439,28 +599,54 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
                 ))}
               </ul>
             )}
+            {fieldError("city")}
           </div>
 
           <div className="col-md-4 mb-3">
-            <label className="form-label fs-16 fw-semibold">State *</label>
-            <input
-              type="text"
-              className="form-control fs-14"
-              value={location.state}
-              onChange={(e) => handleInputChange("state", e.target.value)}
-              placeholder="Enter state"
-            />
+            <label htmlFor={FIELD_INPUT_IDS.state} className="form-label fs-16 fw-semibold">
+              State *
+            </label>
+            {isIndia(selectedCountry) ? (
+              <StateSelect
+                id={FIELD_INPUT_IDS.state}
+                value={location.state}
+                onChange={(v) => handleInputChange("state", v)}
+                invalid={!!errors.state}
+                describedBy={errors.state ? `${FIELD_INPUT_IDS.state}-error` : undefined}
+                required
+              />
+            ) : (
+              <input
+                id={FIELD_INPUT_IDS.state}
+                type="text"
+                className="form-control fs-14"
+                value={location.state || ""}
+                onChange={(e) => handleInputChange("state", e.target.value)}
+                placeholder="Enter state or region"
+              />
+            )}
+            {fieldError("state")}
           </div>
 
           <div className="col-md-4 mb-3">
-            <label className="form-label fs-16 fw-semibold">Pincode *</label>
+            <label htmlFor={FIELD_INPUT_IDS.pincode} className="form-label fs-16 fw-semibold">
+              PIN code *
+            </label>
             <input
+              id={FIELD_INPUT_IDS.pincode}
               type="text"
-              className="form-control fs-14"
-              value={location.pincode}
-              onChange={(e) => handleInputChange("pincode", e.target.value)}
-              placeholder="Enter pincode"
+              inputMode="numeric"
+              maxLength={isIndia(selectedCountry) ? 6 : 12}
+              className={`form-control fs-14${errors.pincode ? " is-invalid" : ""}`}
+              value={location.pincode || ""}
+              onChange={(e) => handleInputChange("pincode", e.target.value.trim())}
+              onBlur={() => checkField("pincode")}
+              placeholder="6 digits, e.g. 422005"
+              aria-required="true"
+              aria-invalid={!!errors.pincode || undefined}
+              aria-describedby={errors.pincode ? `${FIELD_INPUT_IDS.pincode}-error` : undefined}
             />
+            {fieldError("pincode")}
           </div>
 
           <div className="col-md-4 mb-3">
@@ -520,7 +706,7 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
         <button
           className="btn btn-primary mt-2 fs-14"
           type="button"
-          onClick={() => onSave?.()}
+          onClick={handleSave}
         >
           Save Location Details
         </button>

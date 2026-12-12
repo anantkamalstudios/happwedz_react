@@ -74,11 +74,20 @@
   user-select: none !important;
 }
 
-.storefront-sidebar-card .sidebar-nav-item:hover {
-  background-color: #fff1f6 !important;
-  color: #ed1173 !important;
-  border-color: #fce7f3 !important;
-  transform: none !important;
+/* Hover is neutral, never pink: pink means "this is the tab you are on". A
+   pink hover made the item under the resting cursor (usually the one below
+   the tab just clicked, once the page scrolled) look selected as well. */
+@media (hover: hover) {
+  .storefront-sidebar-card .sidebar-nav-item:not(.active):hover {
+    background-color: #f1f5f9 !important;
+    color: #1e293b !important;
+    border-color: #e2e8f0 !important;
+    transform: none !important;
+  }
+}
+.storefront-sidebar-card .sidebar-nav-item:focus-visible {
+  outline: 2px solid #be185d !important;
+  outline-offset: 2px !important;
 }
 
 .storefront-sidebar-card .sidebar-nav-item.active {
@@ -97,8 +106,10 @@
   transition: color 0.18s ease !important;
 }
 
-.storefront-sidebar-card .sidebar-nav-item:hover svg {
-  color: #ed1173 !important;
+@media (hover: hover) {
+  .storefront-sidebar-card .sidebar-nav-item:not(.active):hover svg {
+    color: #1e293b !important;
+  }
 }
 
 .storefront-sidebar-card .sidebar-nav-item.active svg {

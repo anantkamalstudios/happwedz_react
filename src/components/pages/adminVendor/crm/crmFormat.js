@@ -50,13 +50,8 @@ export const GST_RATES = [0, 5, 12, 18, 28];
 
 export const EVENT_SUGGESTIONS = ["Roka", "Engagement", "Mehendi", "Haldi", "Sangeet", "Cocktail", "Wedding", "Reception", "Pre-wedding shoot"];
 
-export const INDIAN_STATES = [
-  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh",
-  "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana",
-  "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep",
-  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry",
-  "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
-];
+// One list for the whole vendor dashboard; see utils/vendorValidation.
+export { INDIAN_STATES } from "../../../../utils/vendorValidation";
 
 export const labelOf = (list, id) => list.find((item) => item.id === id)?.label || id || "";
 

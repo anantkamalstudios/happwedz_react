@@ -22,6 +22,7 @@ import VideoGallery from "./subVendors/VideoGallery";
 import VendorBasicInfo from "./subVendors/VendorBasicInfo";
 import VendorContact from "./subVendors/VendorContact";
 import VendorLocation from "./subVendors/VendorLocation";
+import { useStorefrontStatus } from "../../../context/StorefrontStatusContext";
 import VendorMedia from "./subVendors/VendorMedia";
 import VendorPricing from "./subVendors/VendorPricing";
 import VendorFacilities from "./subVendors/VendorFacilities";
@@ -127,9 +128,16 @@ const safeStringifyFormData = (value) => {
   }
 };
 
-const Storefront = ({ setCompletion }) => {
+const Storefront = () => {
   const [active, setActive] = useState("business");
   const [showModal, setShowModal] = useState(false);
+  // Completion (sidebar, Home, tab marks) is worked out from the saved listing.
+  // Every successful save here ends by opening the success modal, so that is
+  // when the shared status re-reads it.
+  const { refresh: refreshStorefrontStatus } = useStorefrontStatus();
+  useEffect(() => {
+    if (showModal) refreshStorefrontStatus();
+  }, [showModal, refreshStorefrontStatus]);
   const { token, vendor } = useSelector((state) => state.vendorAuth || {});
   const access = useVendorAccess();
 
@@ -538,37 +546,6 @@ const Storefront = ({ setCompletion }) => {
   useEffect(() => {
     fetchServiceData();
   }, [fetchServiceData]);
-
-  // Fetch and load storefront completion from backend
-  useEffect(() => {
-    const fetchStorefrontCompletion = async () => {
-      if (!formData.id || !token) return;
-
-      try {
-        const response = await axiosInstance.get(
-          `/vendor-services/${formData.id}/storefront-completion`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = response.data;
-        console.log("Storefront completion response:", data);
-
-        if (data?.service?.storefront_completion !== undefined) {
-          const completion = data.service.storefront_completion;
-          localStorage.setItem("storefrontCompletion", completion.toString());
-          console.log("Stored storefrontCompletion:", completion);
-        }
-      } catch (error) {
-        console.error("Error fetching storefront completion:", error);
-      }
-    };
-
-    fetchStorefrontCompletion();
-  }, [formData.id, token]);
 
   // Persist service ID to localStorage so Navbar can access it
   useEffect(() => {
@@ -1500,190 +1477,8 @@ const Storefront = ({ setCompletion }) => {
     );
   }, [vendorTypeName]);
 
-  const allowedMenuTypes = React.useMemo(() => ["venues", "caterers"], []);
   const showMenusTab = isVenueType || isCatererType;
   const normalizedVendorTypeName = (vendorTypeName || "").trim().toLowerCase();
-
-  // Calculate completion percentage
-  const calculateCompletion = useCallback(() => {
-    const sections = [
-      { id: "business", fields: ["attributes.Name", "attributes.about_us"] },
-      {
-        id: "vendor-basic",
-        fields: ["attributes.vendor_name", "attributes.tagline"],
-      },
-      // FAQ handled specially below
-      { id: "faq", fields: [] },
-      {
-        id: "vendor-contact",
-        fields: ["contact.contactName", "contact.phone", "contact.email"],
-      },
-      {
-        id: "vendor-location",
-        fields: ["location.city", "location.state", "location.addressLine1"],
-      },
-      { id: "photos", fields: ["photoDrafts"] },
-      { id: "videos", fields: ["videoDrafts"] },
-      {
-        id: "vendor-pricing",
-        fields: ["startingPrice", "priceRange.min", "priceRange.max"],
-      },
-      { id: "vendor-facilities", fields: [] },
-      { id: "promotions", fields: ["deals"] },
-      {
-        id: "vendor-policies",
-        fields: ["tnc", "cancellationPolicy", "refundPolicy"],
-      },
-      // { id: "vendor-availability", fields: ["timing.open", "timing.close"] },
-      { id: "vendor-availability", fields: ["attributes.available_slots"] },
-      { id: "vendor-marketing", fields: ["primaryCTA"] },
-    ];
-
-    if (showMenusTab) {
-      sections.push({
-        id: "vendor-menus",
-        fields: [
-          "attributes.menus",
-          "veg_price",
-          "non_veg_price",
-          "menu_description",
-        ],
-      });
-    }
-
-    const venueMasterHasData = (vm) => {
-      if (!vm || typeof vm !== "object") return false;
-      const walk = (obj) => {
-        for (const v of Object.values(obj)) {
-          if (v == null) continue;
-          if (typeof v === "string" && v.trim()) return true;
-          if (typeof v === "number" && !Number.isNaN(v)) return true;
-          if (Array.isArray(v)) {
-            for (const item of v) {
-              if (item == null) continue;
-              if (typeof item === "object" && walk(item)) return true;
-              if (typeof item === "string" && item.trim()) return true;
-              if (typeof item === "number" && !Number.isNaN(item)) return true;
-            }
-          } else if (typeof v === "object" && walk(v)) return true;
-        }
-        return false;
-      };
-      return walk(vm);
-    };
-
-    let completed = 0;
-    sections.forEach((section) => {
-      let hasData = false;
-      if (section.id === "vendor-facilities") {
-        if (isVenueType) {
-          const vm =
-            formData.venue_master || formData.attributes?.venue_master;
-          hasData = venueMasterHasData(vm);
-        } else if (isCatererType) {
-          const cm =
-            formData.caterer_master || formData.attributes?.caterer_master;
-          hasData = venueMasterHasData(cm);
-        } else if (normalizedVendorTypeName.includes("photograph")) {
-          const pm =
-            formData.photographer_master ||
-            formData.attributes?.photographer_master;
-          hasData = venueMasterHasData(pm);
-        } else if (
-          normalizedVendorTypeName.includes("makeup") ||
-          (normalizedVendorTypeName.includes("bridal") &&
-            normalizedVendorTypeName.includes("artist")) ||
-          normalizedVendorTypeName.includes("mua")
-        ) {
-          const mum =
-            formData.makeup_artist_master ||
-            formData.attributes?.makeup_artist_master;
-          hasData = venueMasterHasData(mum);
-        } else if (
-          normalizedVendorTypeName.includes("jewell") ||
-          normalizedVendorTypeName.includes("jewelry") ||
-          normalizedVendorTypeName.includes("accessor")
-        ) {
-          const jm =
-            formData.jewellery_master ||
-            formData.accessories_master ||
-            formData.flower_jewellery_master ||
-            formData.attributes?.jewellery_master ||
-            formData.attributes?.accessories_master ||
-            formData.attributes?.flower_jewellery_master;
-          hasData = venueMasterHasData(jm);
-        } else {
-          hasData = !!(
-            formData.happywedz_since ||
-            formData.offerings ||
-            formData.travel_info ||
-            formData.delivery_time
-          );
-        }
-      } else if (section.id === "faq") {
-        // Count FAQ completed only if at least one non-empty answer exists
-        const faqs = formData?.faqs;
-        if (faqs && typeof faqs === "object") {
-          hasData = Object.values(faqs).some((ans) => {
-            if (ans == null) return false;
-            if (Array.isArray(ans)) return ans.filter(Boolean).length > 0;
-            if (typeof ans === "object") return Object.keys(ans).length > 0;
-            const s = String(ans).trim();
-            return s.length > 0;
-          });
-        }
-      } else {
-        hasData = section.fields.some((field) => {
-          if (field === "photoDrafts") return photoDrafts.length > 0;
-          if (field === "videoDrafts") return videoDrafts.length > 0;
-          const keys = field.split(".");
-          let value = formData;
-          for (const key of keys) {
-            value = value?.[key];
-          }
-          return value && value !== "" && value !== null && value !== undefined;
-        });
-      }
-      if (hasData) completed++;
-    });
-
-    const percentage = Math.round((completed / sections.length) * 100);
-    return percentage;
-  }, [
-    formData,
-    photoDrafts,
-    videoDrafts,
-    normalizedVendorTypeName,
-    allowedMenuTypes,
-  ]);
-
-  useEffect(() => {
-    const percentage = calculateCompletion();
-    if (setCompletion) setCompletion(percentage);
-    // Also save to localStorage so it persists across navigation
-    localStorage.setItem("storefrontCompletion", percentage.toString());
-
-    // Send completion percentage to backend API
-    const sendCompletionToBackend = async () => {
-      if (!formData.id || !token) return;
-      try {
-        await axiosInstance.put(
-          `/vendor-services/${formData.id}/storefront-completion`,
-          { completion: percentage },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-      } catch (error) {
-        console.error("Error sending storefront completion to backend:", error);
-      }
-    };
-
-    sendCompletionToBackend();
-  }, [calculateCompletion, setCompletion, formData.id, token]);
 
   const contentRef = React.useRef(null);
   // Helper to set active tab and persist selection
@@ -2044,8 +1839,6 @@ const Storefront = ({ setCompletion }) => {
     }
   };
 
-  const completionPercentage = calculateCompletion();
-
   return (
     <div className="container py-3 store-front-navbar">
       <div className="row g-4">
@@ -2067,6 +1860,7 @@ const Storefront = ({ setCompletion }) => {
                       active === item.id ? "active" : ""
                     }`}
                     title={locked ? "View only" : undefined}
+                    aria-current={active === item.id ? "page" : undefined}
                   >
                     {item.icon}
                     <span>{item.label}</span>

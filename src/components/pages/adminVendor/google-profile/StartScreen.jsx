@@ -2,12 +2,18 @@ import React, { useId, useState } from "react";
 import { Spinner } from "react-bootstrap";
 import { FiArrowRight, FiLock, FiMapPin, FiSearch, FiStar, FiTrendingUp } from "react-icons/fi";
 import { Callout, FixLink } from "./GpParts";
+import { tidyCase } from "../../../../utils/vendorValidation";
 import { EMAIL_MAX, GROWTHOS_PRIVACY_URL, GROWTHOS_TERMS_URL, STOREFRONT_PATH, WEEKDAYS, isEmail, sameEmail, toTimeInput } from "./gpFormat";
 
-/** A Storefront link that opens the section to fix (Storefront reads ?section=), e.g. vendor-location. */
-const withSection = (url, tab) => {
+/**
+ * A Storefront link that opens the section to fix (Storefront reads ?section=),
+ * e.g. vendor-location, and the field in it (?field=, read by that section).
+ */
+const withSection = (url, tab, field) => {
   if (!tab || !url || !url.includes("/vendor-dashboard/vendor-store-front")) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}section=${encodeURIComponent(tab)}`;
+  const params = new URLSearchParams({ section: tab });
+  if (field) params.set("field", field);
+  return `${url}${url.includes("?") ? "&" : "?"}${params}`;
 };
 
 const ANSWERS = [
@@ -76,6 +82,9 @@ export default function StartScreen({ view, busy, problem, onSubmit, askOwnerEma
   const ids = useId();
   const storefront = view?.storefront || {};
   const missing = Array.isArray(storefront.missing) ? storefront.missing : [];
+  // The address shown is assembled from city, state and PIN too, so it can look
+  // filled while the street line, which Google needs, is empty.
+  const streetMissing = missing.some((m) => m.field === "address");
   const hours = storefront.hours || {};
 
   const [openingTime, setOpeningTime] = useState(() => toTimeInput(hours.opening_time));
@@ -151,7 +160,15 @@ export default function StartScreen({ view, busy, problem, onSubmit, askOwnerEma
             </h2>
             <p className="gp-lead">
               Couples search {searchExample} on Google. Set up your Google Business Profile from your HappyWedz
-              storefront. GrowthOS does the setup, and the profile stays in your own Google account.
+              storefront.{" "}
+              <abbr
+                title="GrowthOS is the HappyWedz partner that creates and manages Google Business Profiles for vendors."
+                style={{ textDecoration: "underline dotted", cursor: "help" }}
+              >
+                GrowthOS
+              </abbr>
+              , our Google Business Profile partner, does the setup, and the profile stays in your own Google
+              account.
             </p>
           </div>
         </div>
@@ -159,9 +176,9 @@ export default function StartScreen({ view, busy, problem, onSubmit, askOwnerEma
         <div className="gp-stack-sm">
           <h3 className="gp-h3">We'll use these details from your storefront</h3>
           <dl className="gp-facts">
-            <Fact label="Business name" value={storefront.business_name} />
+            <Fact label="Business name" value={tidyCase(storefront.business_name)} />
             <Fact label="Category" value={storefront.category} />
-            <Fact label="Owner" value={storefront.owner_name} />
+            <Fact label="Owner" value={tidyCase(storefront.owner_name)} />
             <Fact
               label="Email"
               value={storefront.email}
@@ -174,7 +191,11 @@ export default function StartScreen({ view, busy, problem, onSubmit, askOwnerEma
               }
             />
             <Fact label="Mobile" value={storefront.mobile} />
-            <Fact label="Address" value={storefront.address} />
+            <Fact
+              label="Address"
+              value={tidyCase(storefront.address)}
+              note={streetMissing ? "Street address is missing — see below." : null}
+            />
             <Fact label="Website" value={storefront.website} />
           </dl>
           <FixLink to={STOREFRONT_PATH} className="gp-note gp-link">
@@ -216,8 +237,10 @@ export default function StartScreen({ view, busy, problem, onSubmit, askOwnerEma
             <ul className="gp-list">
               {missing.map((item) => (
                 <li key={item.field || item.label}>
-                  <FixLink to={withSection(item.fix_url || STOREFRONT_PATH, item.tab)} className="gp-link">
-                    {item.label || item.field}
+                  {item.label || item.field}{" "}
+                  {item.field === "pin" ? "is missing or isn't 6 digits." : "is missing."}{" "}
+                  <FixLink to={withSection(item.fix_url || STOREFRONT_PATH, item.tab, item.field)} className="gp-link">
+                    Add it
                   </FixLink>
                 </li>
               ))}
