@@ -126,6 +126,7 @@ import VenueFAQ from "./VenueFAQ";
 import Breadcrumbs from "../common/Breadcrumbs";
 import StructuredData from "../common/StructuredData";
 import { formatDate, toDate } from "../../utils/dateFormat";
+import { vendorPhone } from "../../utils/vendorPhone";
 
 const capitalizeWords = (str) => {
   if (!str) return "";
@@ -7091,7 +7092,7 @@ const Detailed = () => {
           capacity:
             venueData.attributes?.venue_master?.space_capacity?.max_guests,
           description: `Book ${activeVendor.name} on HappyWedz.`,
-          phone: venueData.attributes?.contact_phone || venueData.vendor?.phone,
+          phone: vendorPhone(venueData),
         }}
       />
       <Container className="py-2">
