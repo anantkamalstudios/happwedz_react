@@ -737,3 +737,90 @@
     transition: none;
   }
 }
+
+/* Listing not visible to couples (Home and Storefront, issue 19) */
+.vd-visibility-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+.vd-visibility-banner-icon {
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #92400e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+.vd-visibility-banner-text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: #78350f;
+  font-size: 0.9rem;
+}
+.vd-visibility-banner-text strong {
+  color: #451a03;
+  font-size: 0.95rem;
+}
+.vd-visibility-banner-btn {
+  background: #ed1173;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.5rem 1.1rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.vd-visibility-banner-btn:hover,
+.vd-visibility-banner-btn:focus-visible {
+  background: #c40e5f;
+  color: #fff;
+}
+.vd-visibility-banner-btn:focus-visible {
+  outline: 3px solid rgba(237, 17, 115, 0.4);
+  outline-offset: 2px;
+}
+
+/* Storefront tab status marks (issue 18) */
+.sf-tab-mark {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sf-tab-mark--done {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 0.7rem;
+}
+.sf-tab-mark--todo {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  margin-right: 4px;
+}
+.sf-tab-group-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 0.6rem 0.9rem 0.25rem;
+}

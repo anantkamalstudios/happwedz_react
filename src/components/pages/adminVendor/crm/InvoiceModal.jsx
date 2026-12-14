@@ -70,7 +70,7 @@ const InvoiceModal = ({ client, events, profile, quotations, defaultQuotationId,
           <div className="crm-notice crm-notice-info">
             <span>
               This invoice won't include GST because your GSTIN isn't saved.{" "}
-              <button type="button" className="crm-link" onClick={onOpenBusiness}>Add it in Business details</button> if you're registered.
+              <button type="button" className="crm-link" onClick={onOpenBusiness}>Add it in Invoice &amp; billing details</button> if you're registered.
             </span>
           </div>
         ) : (

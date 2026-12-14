@@ -9,7 +9,7 @@ import { useToast } from "../../../layouts/toasts/Toast";
 // one can do is written out below rather than left to the owner to work out.
 
 const ROLE_HELP = {
-  manager: "Sees every client and works on all of them. Cannot change the team, the plan or your business details.",
+  manager: "Sees every client and works on all of them. Cannot change the team, the plan or your invoice and billing details.",
   staff: "Sees only the clients given to them, and does everything with those — quotations, invoices and payments included.",
 };
 

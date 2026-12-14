@@ -682,7 +682,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
           <div className="crm-doc-row">
             <div className="crm-muted">
               {profile?.gstin ? `GST invoices from ${profile.gstin}.` : "Invoices without GST."}{" "}
-              <button className="crm-link" onClick={onOpenBusiness}>Business details</button>
+              <button className="crm-link" onClick={onOpenBusiness}>Invoice &amp; billing details</button>
             </div>
             <button className="crm-btn crm-btn-primary crm-btn-sm" onClick={() => setModal({ type: "invoice" })}>
               <Plus size={14} /> New invoice

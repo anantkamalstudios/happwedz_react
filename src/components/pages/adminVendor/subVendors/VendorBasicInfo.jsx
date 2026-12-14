@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { Modal, Toast } from "react-bootstrap";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import SummernoteEditor from "../../../ui/SummernoteEditor";
+import { BASIC_TOOLBAR } from "../../../ui/summernoteToolbars";
+import { plainTextLength } from "../storefront/storefrontChecklist";
 import { API_BASE_URL } from "../../../../config/constants";
 
 const normalizeUiStatus = (value) => {
@@ -204,8 +207,11 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
 
           {/* Description */}
           <div className="col-12 mb-3">
-            <label className="form-label fw-semibold fs-16">About US</label>
+            <label className="form-label fw-semibold fs-16">About us</label>
             <SummernoteEditor
+              toolbar={BASIC_TOOLBAR}
+              height={260}
+              placeholder="Tell couples who you are, what you do best and what makes your work special…"
               value={formData.attributes?.about_us || ""}
               onChange={(val) =>
                 handleAttributeChange({
@@ -213,6 +219,12 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
                 })
               }
             />
+            <div className="form-text d-flex justify-content-between">
+              <span>A few short paragraphs work best.</span>
+              <span aria-live="polite">
+                {plainTextLength(formData.attributes?.about_us).toLocaleString("en-IN")} characters
+              </span>
+            </div>
           </div>
 
           {/* Vendor Type */}
@@ -223,7 +235,12 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
               className="form-control fs-14"
               value={vendorTypeName}
               disabled
+              aria-describedby="vendor-type-help"
             />
+            <div id="vendor-type-help" className="form-text">
+              Vendor type can't be changed here.{" "}
+              <Link to="/contact-us">Contact support</Link> to change it.
+            </div>
 
             {/* Subcategories (multi-select) */}
             <div className="mt-3 position-relative" ref={dropdownRef}>
@@ -304,18 +321,26 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
             </div>
           </div>
 
-          {/* Ad Status */}
+          {/* Listing visibility (stored as status: publish / hide) */}
           <div className="col-md-6 mb-3">
-            <label className="form-label fw-semibold fs-16">Ad Status</label>
+            <label className="form-label fw-semibold fs-16" htmlFor="visibility">
+              Listing visibility
+            </label>
             <select
+              id="visibility"
               name="status"
               className="form-select"
+              aria-describedby="visibility-help"
               value={normalizeUiStatus(formData.status)}
               onChange={handleRootChange}
             >
-              <option value="publish">Published</option>
-              <option value="hide">Hidden</option>
+              <option value="publish">Visible to couples</option>
+              <option value="hide">Hidden from couples</option>
             </select>
+            <div id="visibility-help" className="form-text">
+              Choose whether couples can find your listing on HappyWedz. Hide it if you are
+              taking a break; your details stay saved.
+            </div>
           </div>
         </div>
         <button type="button" className="btn btn-primary mt-2" onClick={async () => {

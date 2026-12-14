@@ -38,7 +38,7 @@ const BusinessProfile = ({ onBack }) => {
         setForm(values);
         setLogoUrl(profile.logoUrl || "");
       })
-      .catch((err) => setError(errorMessage(err, "Could not load your business details.")));
+      .catch((err) => setError(errorMessage(err, "Could not load your invoice and billing details.")));
   }, []);
 
   if (error && !form) return <div className="crm-card crm-empty"><h3>{error}</h3></div>;
@@ -94,7 +94,7 @@ const BusinessProfile = ({ onBack }) => {
       <button type="button" className="crm-back" onClick={onBack}><ArrowLeft size={15} /> Clients</button>
       <div className="crm-head">
         <div>
-          <h2 className="crm-title">Business details</h2>
+          <h2 className="crm-title">Invoice &amp; billing details</h2>
           <div className="crm-sub">Printed on your quotations, invoices and receipts.</div>
         </div>
         <button type="submit" className="crm-btn crm-btn-primary" disabled={saving}>{saving ? "Saving…" : "Save"}</button>

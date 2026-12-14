@@ -7,6 +7,7 @@ import "./HomeAdmin.css";
 import VendorPriceOffers from "./VendorPriceOffers";
 import VendorPaymentClaims from "./VendorPaymentClaims";
 import ListingChecklist from "./home/ListingChecklist";
+import ListingVisibilityBanner from "./shared/ListingVisibilityBanner";
 import { Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -274,6 +275,7 @@ const HomeAdmin = () => {
       <VendorPriceOffers vendorToken={vendorToken} />
       <VendorPaymentClaims vendorToken={vendorToken} />
 
+      <ListingVisibilityBanner />
       <ListingChecklist noActivity={noActivity} />
 
       <Row className="g-4 mb-4">

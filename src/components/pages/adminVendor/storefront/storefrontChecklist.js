@@ -20,6 +20,9 @@ const text = (v) =>
       ? ""
       : String(v).trim();
 
+/** Visible characters of rich text (tags dropped, spaces collapsed): used by the About us counter. */
+export const plainTextLength = (v) => text(v).replace(/\s+/g, " ").length;
+
 const filled = (...values) => values.some((v) => text(v) !== "");
 
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);

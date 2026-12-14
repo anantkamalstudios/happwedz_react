@@ -28,6 +28,7 @@ import {
 import InstagramConnect from "./subVendors/InstagramConnect";
 import WhatsAppConnect from "./crm/WhatsAppConnect";
 import SubscriptionSettings from "./subscription/SubscriptionSettings";
+import AccountSecurity from "./settings/AccountSecurity";
 import PayoutSettings from "./PayoutSettings";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 
@@ -46,7 +47,7 @@ const Settings = () => {
   const hasIntegrations = hasInstagram || hasWhatsapp;
   const [activeTab, setActiveTab] = useState(() => {
     const requested = searchParams.get("tab");
-    return ["notifications", "billing", "integrations"].includes(requested)
+    return ["notifications", "billing", "integrations", "security", "getting-paid"].includes(requested)
       ? requested
       : "notifications";
   });
@@ -153,6 +154,15 @@ const Settings = () => {
                     >
                       <FiDollarSign className="me-2" />
                       Getting Paid
+                    </Nav.Link>
+                  </Nav.Item>
+                  <Nav.Item>
+                    <Nav.Link
+                      active={activeTab === "security"}
+                      onClick={() => setActiveTab("security")}
+                    >
+                      <FiShield className="me-2" />
+                      Account &amp; Security
                     </Nav.Link>
                   </Nav.Item>
                   {hasIntegrations && (
@@ -471,73 +481,8 @@ const Settings = () => {
               </Card>
             )}
 
-            {/* Security */}
-            {activeTab === "security" && (
-              <Card className="settings-card">
-                <Card.Header>
-                  <div className="d-flex align-items-center">
-                    <div className="setting-icon-wrapper">
-                      <FiShield size={20} />
-                    </div>
-                    <h5 className="card-title mb-0 text-black">
-                      Security Settings
-                    </h5>
-                  </div>
-                </Card.Header>
-                <Card.Body className="p-4">
-                  <Row>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>Current Password</Form.Label>
-                        <Form.Control
-                          type="password"
-                          placeholder="Enter current password"
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>New Password</Form.Label>
-                        <Form.Control
-                          type="password"
-                          placeholder="Enter new password"
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>Confirm New Password</Form.Label>
-                        <Form.Control
-                          type="password"
-                          placeholder="Confirm new password"
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group className="mb-3">
-                        <Form.Label>Two-Factor Authentication</Form.Label>
-                        <div className="d-flex align-items-center">
-                          <Form.Check type="switch" className="me-3" />
-                          <span className="text-muted">
-                            Enable 2FA for extra security
-                          </span>
-                        </div>
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                  <div className="d-flex justify-content-end">
-                    <Button
-                      variant="primary"
-                      className="folder-item"
-                      onClick={handleSave}
-                    >
-                      <FiSave className="me-2" />
-                      Update Security
-                    </Button>
-                  </div>
-                </Card.Body>
-              </Card>
-            )}
+            {/* Account & Security: change password (moved from Business details) */}
+            {activeTab === "security" && <AccountSecurity />}
 
             {/* Business Hours */}
             {activeTab === "business" && (

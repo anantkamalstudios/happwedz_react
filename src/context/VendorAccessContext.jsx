@@ -40,6 +40,9 @@ const EMPTY_ACCESS = {
 export const VendorAccessProvider = ({ children }) => {
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
   const [access, setAccess] = useState(null);
+  // { statusEnforced, accountApproved }: whether hiding a listing takes effect
+  // on the site at all, and whether the account is approved. Null until loaded.
+  const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -53,6 +56,7 @@ export const VendorAccessProvider = ({ children }) => {
     try {
       const { data } = await axiosInstance.get("/vendor/me/access");
       setAccess(data.access || null);
+      setListing(data.listing || null);
       setError("");
       return data.access;
     } catch (err) {
@@ -78,6 +82,7 @@ export const VendorAccessProvider = ({ children }) => {
 
     return {
       ...resolved,
+      listing,
       loading,
       error,
       refresh,
@@ -95,7 +100,7 @@ export const VendorAccessProvider = ({ children }) => {
       hasModule: (moduleId) => Boolean(access) && (access.modules || []).includes(moduleId),
       isLocked: Boolean(access) && access.stage !== "active" && access.stage !== "legacy_grace",
     };
-  }, [access, loading, error, refresh]);
+  }, [access, listing, loading, error, refresh]);
 
   return (
     <VendorAccessContext.Provider value={value}>

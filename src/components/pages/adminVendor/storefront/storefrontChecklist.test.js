@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STOREFRONT_SECTIONS, evaluateStorefront, storefrontLink, tabStatuses } from "./storefrontChecklist";
+import { STOREFRONT_SECTIONS, evaluateStorefront, plainTextLength, storefrontLink, tabStatuses } from "./storefrontChecklist";
 
 const businessOnly = {
   businessName: "Asha Decor",
@@ -96,5 +96,13 @@ describe("storefrontLink", () => {
   it("opens the section and the field", () => {
     const location = STOREFRONT_SECTIONS.find((s) => s.id === "location");
     expect(storefrontLink(location)).toBe("/vendor-dashboard/vendor-store-front?section=vendor-location&field=address");
+  });
+});
+
+describe("plainTextLength", () => {
+  it("counts what couples read, not the HTML", () => {
+    expect(plainTextLength("<p>Hello&nbsp;<b>world</b></p>")).toBe(11);
+    expect(plainTextLength("<p><br></p>")).toBe(0);
+    expect(plainTextLength(null)).toBe(0);
   });
 });

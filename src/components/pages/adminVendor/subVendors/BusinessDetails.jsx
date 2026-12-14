@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import vendorsAuthApi, {
   vendorsApi,
@@ -39,16 +40,9 @@ const emptyBusinessDoc = () => ({
 
 const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => {
   const { addToast } = useToast();
-  const [showPasswordFields, setShowPasswordFields] = React.useState(false);
-  const [currentPassword, setCurrentPassword] = React.useState("");
-  const [newPassword, setNewPassword] = React.useState("");
-  const [confirmPassword, setConfirmPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState("");
   const [success, setSuccess] = React.useState("");
-  const [changePwdLoading, setChangePwdLoading] = React.useState(false);
-  const [changePwdErrors, setChangePwdErrors] = React.useState({});
-  const [showPasswords, setShowPasswords] = React.useState(false);
   const [profileImageFile, setProfileImageFile] = React.useState(null);
   const [profileImagePreview, setProfileImagePreview] = React.useState(null);
   const [isImageRemoved, setIsImageRemoved] = React.useState(false);
@@ -68,7 +62,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
   const [validationErrors, setValidationErrors] = React.useState({});
   const [cityOptions, setCityOptions] = React.useState([]);
 
-  const { vendor, token } = useSelector((state) => state.vendorAuth || {});
+  const { vendor } = useSelector((state) => state.vendorAuth || {});
   const foreignVendor = !isIndia(vendor?.country);
   const dispatch = useDispatch();
 
@@ -466,17 +460,6 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     };
   }, [logoFile, isLogoRemoved, vendor]);
 
-  const getPasswordStrength = (pwd) => {
-    if (!pwd) return null;
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^A-Za-z0-9]/.test(pwd)) score++;
-    if (score <= 1) return "Weak";
-    if (score === 2 || score === 3) return "Medium";
-    return "Strong";
-  };
 
   const buildRegisterPayload = () => {
     const a = formData.attributes || {};
@@ -502,9 +485,6 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       // a GSTIN is issued and how the server validates it.
       gstin: (a.gstin || "").trim().toUpperCase() || null,
     };
-    if (newPassword && newPassword === confirmPassword) {
-      payload.password = newPassword;
-    }
     // Add profileImageFile for update (will be handled separately in FormData)
     if (profileImageFile) {
       payload.profileImage = profileImageFile;
@@ -618,54 +598,6 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
     }
   };
 
-  // Change password handler
-  const handleChangePassword = async () => {
-    setChangePwdErrors({});
-    setError("");
-    setSuccess("");
-
-    // Basic validation
-    const errs = {};
-    if (!currentPassword || `${currentPassword}`.trim() === "") {
-      errs.oldPassword = "Required";
-    }
-    if (!newPassword || `${newPassword}`.trim() === "") {
-      errs.newPassword = "Required";
-    }
-    if (newPassword !== confirmPassword) {
-      errs.confirmPassword = "Passwords do not match";
-    }
-    if (Object.keys(errs).length) {
-      setChangePwdErrors(errs);
-      return;
-    }
-
-    setChangePwdLoading(true);
-    try {
-      const payload = {
-        vendorId: vendor?.id,
-        oldPassword: currentPassword,
-        newPassword: newPassword,
-      };
-
-      const result = await vendorsAuthApi.changePassword(payload, token);
-      // vendorsAuthApi returns parsed data or throws on non-2xx
-      if (result) {
-        setSuccess(result.message || "Password changed successfully.");
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-        setShowPasswordFields(false);
-      }
-    } catch (e) {
-      const serverMsg = e?.response?.data?.message || e?.message;
-      setError(
-        typeof serverMsg === "string" ? serverMsg : "Failed to change password"
-      );
-    } finally {
-      setChangePwdLoading(false);
-    }
-  };
 
   return (
     <div className="">
@@ -1227,113 +1159,14 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
           />
         )}
 
-        <div className="p-3 border rounded mb-4 bg-white">
-          <h6 className="mb-3 fw-bold">Change Password</h6>
-          {!showPasswordFields ? (
-            <button
-              type="button"
-              className="btn btn-outline-secondary fs-14"
-              onClick={() => {
-                setShowPasswordFields(true);
-                setError("");
-                setSuccess("");
-              }}
-            >
-              Change Password
-            </button>
-          ) : (
-            <div>
-              <div className="mb-3">
-                <label className="form-label fs-16">Current Password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  className="form-control fs-14"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
-                {changePwdErrors.oldPassword && (
-                  <div className="text-danger small">
-                    {changePwdErrors.oldPassword}
-                  </div>
-                )}
-              </div>
-              <div className="mb-3">
-                <label className="form-label fs-16">New Password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  className="form-control fs-14"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-                {changePwdErrors.newPassword && (
-                  <div className="text-danger small">
-                    {changePwdErrors.newPassword}
-                  </div>
-                )}
-                {newPassword ? (
-                  <div className="small mt-1">
-                    Strength:{" "}
-                    <strong>{getPasswordStrength(newPassword)}</strong>
-                  </div>
-                ) : null}
-              </div>
-              <div className="mb-3">
-                <label className="form-label fs-16">Confirm New Password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  className="form-control fs-14"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
-                {changePwdErrors.confirmPassword && (
-                  <div className="text-danger small">
-                    {changePwdErrors.confirmPassword}
-                  </div>
-                )}
-              </div>
-              <div className="d-flex flex-column flex-md-row gap-2 align-items-md-center mt-2">
-                <div className="d-flex align-items-center mb-2 mb-md-0">
-                  <input
-                    id="showPasswords"
-                    type="checkbox"
-                    className="form-check-input me-2"
-                    checked={showPasswords}
-                    onChange={(e) => setShowPasswords(e.target.checked)}
-                    style={{ verticalAlign: "middle" }}
-                  />
-                  <label
-                    htmlFor="showPasswords"
-                    className="form-check-label mb-0 fs-14"
-                  >
-                    Show passwords
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary fs-14"
-                  style={{ minWidth: 120 }}
-                  onClick={handleChangePassword}
-                  disabled={changePwdLoading}
-                >
-                  {changePwdLoading ? "Updating..." : "Update Password"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary fs-14"
-                  style={{ minWidth: 100 }}
-                  onClick={() => {
-                    setShowPasswordFields(false);
-                    setCurrentPassword("");
-                    setNewPassword("");
-                    setConfirmPassword("");
-                    setChangePwdErrors({});
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="p-3 border rounded mb-4 bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div>
+            <h6 className="mb-1 fw-bold">Password</h6>
+            <span className="text-muted small">Change your password in Settings → Account &amp; Security.</span>
+          </div>
+          <Link to="/vendor-dashboard/vendor-setting?tab=security" className="btn btn-outline-secondary btn-sm fs-14">
+            Change password
+          </Link>
         </div>
       </div>
       {error && <div className="alert alert-danger mt-2">{error}</div>}

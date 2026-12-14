@@ -200,7 +200,7 @@ const CrmHome = ({ onOpenClient, onOpenBusiness }) => {
         </div>
         <div className="crm-actions">
           <button className="crm-btn" onClick={onOpenBusiness}>
-            <Settings2 size={15} /> Business details
+            <Settings2 size={15} /> Invoice &amp; billing details
           </button>
           <button className="crm-btn" onClick={exportExcel} disabled={exporting || !total}>
             <Download size={15} /> {exporting ? "Exporting…" : "Export Excel"}

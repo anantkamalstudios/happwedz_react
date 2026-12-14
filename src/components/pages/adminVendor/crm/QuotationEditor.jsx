@@ -6,7 +6,7 @@ import ItemsEditor from "./ItemsEditor";
 import { blankItem, itemsFromEvents, itemsFromSaved, itemsToPayload, validateItems } from "./itemRows";
 
 const TAX_NOTES = {
-  none: "No GST — add your GSTIN in Business details to charge GST.",
+  none: "No GST — add your GSTIN in Invoice & billing details to charge GST.",
   intra: "CGST + SGST — the client is in your state (or no state is set).",
   inter: "IGST — the client is in another state.",
 };
@@ -81,7 +81,7 @@ const QuotationEditor = ({ client, events, profile, quotation, onClose, onSaved,
               {TAX_NOTES[taxMode]}{" "}
               {taxMode === "none" && (
                 <button type="button" className="crm-link" onClick={onOpenBusiness}>
-                  Business details
+                  Invoice &amp; billing details
                 </button>
               )}
             </div>
@@ -98,7 +98,7 @@ const QuotationEditor = ({ client, events, profile, quotation, onClose, onSaved,
           <div className="crm-field">
             <label className="crm-label">Terms &amp; conditions</label>
             <textarea className="crm-input" value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="e.g. 50% advance to confirm the booking" maxLength={4000} />
-            {!profile?.terms && <div className="crm-hint">Save default terms in Business details to fill this in every time.</div>}
+            {!profile?.terms && <div className="crm-hint">Save default terms in Invoice &amp; billing details to fill this in every time.</div>}
           </div>
         </div>
 

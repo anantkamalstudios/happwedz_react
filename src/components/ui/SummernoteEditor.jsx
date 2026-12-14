@@ -129,22 +129,25 @@ import "summernote/dist/summernote-lite.css";
 import $ from "jquery";
 import "summernote/dist/summernote-lite.js";
 
-const SummernoteEditor = ({ value, onChange }) => {
+const FULL_TOOLBAR = [
+  ["style", ["bold", "italic", "underline", "clear"]],
+  ["para", ["ul", "ol", "paragraph"]],
+  ["insert", ["link", "picture", "video"]],
+  ["view", ["fullscreen", "codeview"]],
+  ["mybuttons", ["h1", "h2", "body"]],
+];
+
+const SummernoteEditor = ({ value, onChange, toolbar = FULL_TOOLBAR, placeholder = "", height = 350 }) => {
   const editorRef = React.useRef();
 
   React.useEffect(() => {
     $(editorRef.current).summernote({
-      height: 350,
+      height,
       tabsize: 2,
       tooltip: false, // IMPORTANT – disable tooltip everywhere
+      placeholder,
 
-      toolbar: [
-        ["style", ["bold", "italic", "underline", "clear"]],
-        ["para", ["ul", "ol", "paragraph"]],
-        ["insert", ["link", "picture", "video"]],
-        ["view", ["fullscreen", "codeview"]],
-        ["mybuttons", ["h1", "h2", "body"]],
-      ],
+      toolbar,
 
       buttons: {
         h1: function () {

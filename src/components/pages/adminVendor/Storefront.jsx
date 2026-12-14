@@ -23,6 +23,8 @@ import VendorBasicInfo from "./subVendors/VendorBasicInfo";
 import VendorContact from "./subVendors/VendorContact";
 import VendorLocation from "./subVendors/VendorLocation";
 import { useStorefrontStatus } from "../../../context/StorefrontStatusContext";
+import { STOREFRONT_SECTIONS, tabStatuses } from "./storefront/storefrontChecklist";
+import ListingVisibilityBanner from "./shared/ListingVisibilityBanner";
 import VendorMedia from "./subVendors/VendorMedia";
 import VendorPricing from "./subVendors/VendorPricing";
 import VendorFacilities from "./subVendors/VendorFacilities";
@@ -58,7 +60,7 @@ import SocialDetails from "./subVendors/SocialDetails";
 import axiosInstance from "../../../services/api/axiosInstance";
 import { TbView360Number } from "react-icons/tb";
 import View360 from "./subVendors/View360";
-import { FiLock } from "react-icons/fi";
+import { FiCheck, FiLock } from "react-icons/fi";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import LockedTabOverlay from "./LockedTabOverlay";
 // Reusable New Tag component
@@ -134,7 +136,7 @@ const Storefront = () => {
   // Completion (sidebar, Home, tab marks) is worked out from the saved listing.
   // Every successful save here ends by opening the success modal, so that is
   // when the shared status re-reads it.
-  const { refresh: refreshStorefrontStatus } = useStorefrontStatus();
+  const { refresh: refreshStorefrontStatus, items: storefrontItems } = useStorefrontStatus();
   useEffect(() => {
     if (showModal) refreshStorefrontStatus();
   }, [showModal, refreshStorefrontStatus]);
@@ -1595,6 +1597,17 @@ const Storefront = () => {
     },
   ];
 
+  // Issue 18: required tabs first, each with its status from the shared
+  // completion config (✓ done, amber dot = needs attention, nothing = optional).
+  const tabStatus = tabStatuses(storefrontItems || []);
+  const requiredTabIds = [...new Set(STOREFRONT_SECTIONS.filter((s) => s.required).map((s) => s.tab))];
+  const requiredTabs = requiredTabIds.map((id) => menuItems.find((m) => m.id === id)).filter(Boolean);
+  const optionalTabs = menuItems.filter((m) => !requiredTabIds.includes(m.id));
+  const tabGroups = [
+    { label: "Required", items: requiredTabs },
+    { label: "More details", items: optionalTabs },
+  ];
+
   // Scroll to top on mount
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -1631,6 +1644,27 @@ const Storefront = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey, normalizedVendorTypeName]);
+
+  // A link may also name a field (?field=visibility). Once its section is showing,
+  // scroll to that input and focus it. Tabs load their data first, so retry briefly.
+  const focusedFieldRef = useRef(null);
+  useEffect(() => {
+    const field = new URLSearchParams(window.location.search).get("field");
+    if (!field || focusedFieldRef.current === field) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el =
+        document.getElementById(field) ||
+        document.querySelector(`[name="${CSS.escape(field)}"]`);
+      if (el) {
+        focusedFieldRef.current = field;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus({ preventScroll: true });
+      }
+      if (el || ++tries >= 20) clearInterval(timer);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [active]);
 
   const renderContent = () => {
     switch (active) {
@@ -1847,11 +1881,15 @@ const Storefront = () => {
           style={{ alignSelf: "flex-start", position: "sticky", top: "70px", zIndex: 10 }}
         >
           <div className="storefront-sidebar-card" style={{ position: "relative", top: "unset", maxHeight: "calc(100vh - 90px)" }}>
-            <Nav className="flex-column custom-sidebar">
-              {menuItems.map((item) => {
+            <Nav className="flex-column custom-sidebar" aria-label="Storefront sections">
+              {tabGroups.map((group) => (
+                <React.Fragment key={group.label}>
+                  <div className="sf-tab-group-label">{group.label}</div>
+              {group.items.map((item) => {
                 // Locked tabs still open — the vendor can look around, they just
                 // cannot edit. The glyph sets that expectation before they click.
                 const locked = !isTabEditable(item.id);
+                const status = tabStatus[item.id];
                 return (
                   <Nav.Link
                     key={item.id}
@@ -1864,10 +1902,21 @@ const Storefront = () => {
                   >
                     {item.icon}
                     <span>{item.label}</span>
+                    {status === "done" && (
+                      <span className="sf-tab-mark sf-tab-mark--done" title="Complete">
+                        <FiCheck aria-hidden="true" />
+                        <span className="visually-hidden">(complete)</span>
+                      </span>
+                    )}
+                    {status === "todo" && (
+                      <span className="sf-tab-mark sf-tab-mark--todo" title="Needs attention">
+                        <span className="visually-hidden">(needs attention)</span>
+                      </span>
+                    )}
                     {locked && (
                       <FiLock
                         size={13}
-                        className="ms-auto flex-shrink-0"
+                        className={`${status ? "ms-2" : "ms-auto"} flex-shrink-0`}
                         style={{ opacity: 0.55 }}
                         aria-label="View only"
                       />
@@ -1875,11 +1924,14 @@ const Storefront = () => {
                   </Nav.Link>
                 );
               })}
+                </React.Fragment>
+              ))}
             </Nav>
           </div>
         </div>
 
         <div className="col-lg-9 col-md-8 storefront-content-area" ref={contentRef}>
+          <ListingVisibilityBanner />
           <LockedTabOverlay
             access={access}
             tabId={active}
