@@ -171,6 +171,8 @@ const HomeAdmin = () => {
       borderColor: s.color,
       backgroundColor: s.fill,
       tension: 0.35,
+      // Smooth without bulging past the real counts (no peaks that never happened).
+      cubicInterpolationMode: "monotone",
       fill: true,
       yAxisID: s.axis,
       borderWidth: 2.5,
