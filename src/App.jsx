@@ -30,6 +30,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import ScrollToTop from "./components/ScrollToTop";
 import useAutoDetectLocation from "./hooks/useAutoDetectLocation";
+import { getJwtExpiryMs } from "./utils/jwt";
 import UserPreference from "./components/ui/UserPreference";
 
 // Pull in the page-specific half of the old App.css without blocking first paint.
@@ -357,12 +358,21 @@ function App() {
     const tokenTimestamp = localStorage.getItem("tokenTimestamp");
 
     if (user && token) {
-      if (tokenTimestamp) {
+      // The token says when it expires (exp), and the server sets that from
+      // USER_TOKEN_EXPIRES_IN. Reading it here keeps the website in step with
+      // the server: a fixed 2-day timer here used to log couples out after 2
+      // days whatever the token said. Only a token with no readable expiry
+      // falls back to the old 2 days from login.
+      const expiresAt = getJwtExpiryMs(token);
+      if (expiresAt != null || tokenTimestamp) {
         const now = Date.now();
-        const elapsed = now - parseInt(tokenTimestamp, 10);
-        const TOKEN_EXPIRATION_TIME = 2 * 24 * 60 * 60 * 1000;
+        const LEGACY_TOKEN_LIFETIME = 2 * 24 * 60 * 60 * 1000;
+        const expired =
+          expiresAt != null
+            ? now >= expiresAt
+            : now - parseInt(tokenTimestamp, 10) >= LEGACY_TOKEN_LIFETIME;
 
-        if (elapsed >= TOKEN_EXPIRATION_TIME) {
+        if (expired) {
           // Token expired — clear auth in both localStorage and Redux so
           // UserPrivateRoute doesn't keep treating the user as logged in.
           dispatch(logout());
