@@ -2465,7 +2465,7 @@ const WhatsAppWorkspace = ({ onBack }) => {
     <div className="crm-card crm-card-pad">
       <div className="crm-head">
         <div>
-          <h3 className="crm-title">WhatsApp</h3>
+          {/* The page's title is the dashboard's PageHeader. */}
           <p className="crm-muted mb-0 wa-subtitle">
             Chat with couples and send messages from your WhatsApp Business number. Messages go through{" "}
             <abbr title="Wapzio is the WhatsApp Business service you connect in Settings → Integrations. It sends and receives messages for your number.">

@@ -332,16 +332,6 @@ const EnquiryManagement = () => {
   return (
     <div className="enquiry-dashboard py-3 py-md-4 px-2 px-md-4">
       <div className="container-fluid">
-        {/* Header */}
-        <div className="row mb-3">
-          <div className="col-12">
-            <h4 className="mb-1 fw-bold text-dark">Enquiry Management</h4>
-            <p className="text-muted mb-0 fs-14">
-              Track and respond to client inquiries and bookings seamlessly.
-            </p>
-          </div>
-        </div>
-
         {/* Anything a couple is waiting on an answer to, above the inbox.
             A price offer and a payment both hang off an enquiry, so this is
             the page they belong on - and unlike the leads page, it is in the

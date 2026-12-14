@@ -154,10 +154,6 @@ export default function InstagramPage() {
   return (
     <div className={`igd-page ${chatOpen && activeTab === "messages" ? "is-chat-open" : ""}`}>
       <div className="igd-container">
-        <header className="igd-header">
-          <h1 className="igd-title">Instagram</h1>
-        </header>
-
         <div className="igd-layout">
           <nav className="igd-tabs" role="tablist" aria-label="Instagram sections">
             {TABS.map(({ id, label, Icon }) => (

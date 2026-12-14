@@ -439,14 +439,12 @@ export default function GoogleProfilePage() {
   return (
     <div className="gp-page">
       <div className="gp-container">
-        <header className="gp-header">
-          <h1 className="gp-title" ref={headingRef} tabIndex={-1}>
-            Google Business Profile
-          </h1>
-          <span className="gp-crumbs">
-            <b>Dashboard</b> · Google Profile
-          </span>
-        </header>
+        {/* The page title is the dashboard's PageHeader. This heading only
+            takes focus when the screen changes, so a screen reader hears
+            where it is. */}
+        <h2 className="visually-hidden" ref={headingRef} tabIndex={-1}>
+          Google Business Profile
+        </h2>
 
         {showSteps && <StepStrip done={STEP_FOR_SCREEN[screen]} />}
         {checkedAt && screen !== "live" && <p className="gp-note gp-checked">Status last checked {checkedAt}</p>}

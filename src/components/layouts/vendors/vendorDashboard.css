@@ -1,0 +1,739 @@
+/* The vendor dashboard's own chrome: slim header, grouped sidebar, minimal
+   footer. Only used under /vendor-dashboard (see VendorDashboardLayout). */
+
+.vd-app {
+  --vd-header-h: 60px;
+  --vd-sidebar-w: 248px;
+  --vd-pink: #ed1173;
+  --vd-pink-soft: #fff2f8;
+  --vd-ink: #1f2937;
+  --vd-muted: #6b7280;
+  --vd-line: #e5e7eb;
+  --vd-surface: #ffffff;
+  --vd-bg: #f8f9fb;
+  /* Status colours, shared by every dashboard page (issue 27). */
+  --vd-ok: #15803d;
+  --vd-ok-bg: #ecfdf3;
+  --vd-warn: #b45309;
+  --vd-warn-bg: #fffbeb;
+  --vd-bad: #b91c1c;
+  --vd-bad-bg: #fef2f2;
+  --vd-info: #1d4ed8;
+  --vd-info-bg: #eff6ff;
+  /* The public site's sticky offset, which old dashboard rules still read. */
+  --hw-header-h: var(--vd-header-h);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--vd-bg);
+  color: var(--vd-ink);
+}
+
+.vd-app-main {
+  flex: 1 0 auto;
+  outline: none;
+}
+
+/* ---------- skip link ---------- */
+.vd-skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 1100;
+  padding: 8px 14px;
+  background: var(--vd-ink);
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.vd-skip:focus {
+  top: 8px;
+  color: #fff;
+}
+
+/* ---------- header ---------- */
+.vd-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  height: var(--vd-header-h);
+  background: var(--vd-surface);
+  border-bottom: 1px solid var(--vd-line);
+}
+
+.vd-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 20px;
+}
+
+.vd-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--vd-muted);
+}
+.vd-logo-mark {
+  display: block;
+  width: 120px;
+  height: 30px;
+  background-color: var(--vd-pink);
+  -webkit-mask: url("/images/logo-sm-300.webp") no-repeat left center / contain;
+  mask: url("/images/logo-sm-300.webp") no-repeat left center / contain;
+}
+.vd-logo-tag {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border-left: 1px solid var(--vd-line);
+  padding-left: 8px;
+}
+
+.vd-header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- buttons ---------- */
+.vd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* Doubled class: global link colours (a, a:hover) must not turn the text pink. */
+.vd-btn.vd-btn-primary,
+.vd-btn.vd-btn-primary:visited {
+  background: var(--vd-pink);
+  border-color: var(--vd-pink);
+  color: #fff;
+}
+.vd-btn.vd-btn-primary:hover,
+.vd-btn.vd-btn-primary:focus-visible {
+  background: #d10f66;
+  border-color: #d10f66;
+  color: #fff;
+}
+.vd-btn-outline {
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+  border-color: var(--vd-line);
+}
+.vd-btn-outline:hover {
+  border-color: var(--vd-pink);
+  color: var(--vd-pink);
+}
+.vd-btn-block {
+  width: 100%;
+}
+
+.vd-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vd-ink);
+  cursor: pointer;
+}
+.vd-icon-btn:hover {
+  background: #f3f4f6;
+}
+
+.vd-btn:focus-visible,
+.vd-icon-btn:focus-visible,
+.vd-profile-btn:focus-visible,
+.vd-popover-row:focus-visible,
+.vd-nav-item:focus-visible,
+.vd-plan-meter:focus-visible,
+.vd-footer a:focus-visible {
+  outline: 2px solid var(--vd-pink);
+  outline-offset: 2px;
+}
+
+.vd-menu-toggle {
+  display: none;
+}
+
+.vd-dot-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--vd-pink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ---------- popovers (notifications, profile) ---------- */
+.vd-menu {
+  position: relative;
+}
+
+.vd-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -40px;
+  z-index: 1040;
+  min-width: 240px;
+  padding: 6px;
+  background: var(--vd-surface);
+  border: 1px solid var(--vd-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.12);
+}
+.vd-popover-right {
+  right: 0;
+}
+.vd-popover-left {
+  left: 0;
+  right: auto;
+}
+
+/* ---------- Explore HappyWedz (the public site's sections) ---------- */
+.vd-explore {
+  margin-left: 8px;
+}
+.vd-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vd-ink);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.vd-explore-btn:hover,
+.vd-explore-btn[aria-expanded="true"] {
+  background: var(--vd-pink-soft);
+  color: var(--vd-pink);
+}
+.vd-explore-btn:focus-visible {
+  outline: 2px solid var(--vd-pink);
+  outline-offset: 2px;
+}
+.vd-explore .vd-popover {
+  min-width: 220px;
+}
+
+/* Desktop shows the header menu; the drawer copy is for small screens only. */
+.vd-nav-site {
+  display: none;
+}
+
+.vd-popover-title {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.vd-popover-title small {
+  font-weight: 400;
+  color: var(--vd-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vd-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vd-ink);
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vd-popover-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.vd-popover-row:hover {
+  background: #f3f4f6;
+  color: var(--vd-ink);
+}
+
+.vd-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--vd-pink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  justify-content: center;
+}
+.vd-count.is-zero {
+  background: #f3f4f6;
+  color: var(--vd-muted);
+}
+
+.vd-popover-empty {
+  margin: 4px 10px 8px;
+  color: var(--vd-muted);
+  font-size: 13px;
+}
+
+.vd-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--vd-line);
+  border-radius: 999px;
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+  cursor: pointer;
+}
+.vd-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--vd-pink-soft);
+  color: var(--vd-pink);
+  font-weight: 600;
+  font-size: 14px;
+}
+.vd-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vd-profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* ---------- footer ---------- */
+.vd-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--vd-line);
+  background: var(--vd-surface);
+  color: var(--vd-muted);
+  font-size: 13px;
+}
+.vd-footer nav {
+  display: flex;
+  gap: 18px;
+}
+.vd-footer a {
+  color: var(--vd-muted);
+  text-decoration: none;
+}
+.vd-footer a:hover {
+  color: var(--vd-pink);
+  text-decoration: underline;
+}
+
+/* ---------- shell: sidebar beside the page ---------- */
+.vd-shell {
+  display: flex;
+  align-items: flex-start;
+}
+.vd-shell-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 20px 24px 32px;
+}
+
+.vd-sidebar {
+  flex: 0 0 var(--vd-sidebar-w);
+  width: var(--vd-sidebar-w);
+  /* Sticky under the header and exactly one screen tall: the list scrolls on
+     its own and the plan card stays pinned at the bottom, so nothing is cut
+     off on a short laptop screen (issue 11). */
+  position: sticky;
+  top: var(--vd-header-h);
+  height: calc(100vh - var(--vd-header-h));
+  display: flex;
+  flex-direction: column;
+  background: var(--vd-surface);
+  border-right: 1px solid var(--vd-line);
+  z-index: 20;
+}
+
+.vd-sidebar-top {
+  display: none;
+}
+
+.vd-sidebar > .vendor-trial-funnel,
+.vd-sidebar > div:not(.vd-sidebar-top):not(.vd-plan) {
+  flex: 0 0 auto;
+}
+
+.vd-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 10px;
+  scrollbar-width: thin;
+}
+
+.vd-nav-group + .vd-nav-group {
+  margin-top: 14px;
+}
+
+.vd-nav-label {
+  display: block;
+  padding: 0 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+
+.vd-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vd-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--vd-ink);
+  font-size: 14px;
+  text-decoration: none;
+  position: relative;
+}
+.vd-nav-item:hover {
+  background: #f3f4f6;
+  color: var(--vd-ink);
+}
+.vd-nav-item.is-active {
+  background: var(--vd-pink-soft);
+  color: var(--vd-pink);
+  font-weight: 600;
+}
+.vd-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--vd-pink);
+}
+.vd-nav-icon {
+  flex: 0 0 auto;
+}
+.vd-nav-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vd-nav-lock {
+  color: #9ca3af;
+}
+
+.vd-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--vd-pink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ---------- plan card, pinned at the sidebar's foot ---------- */
+.vd-plan {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--vd-line);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--vd-surface);
+}
+
+.vd-plan-meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--vd-ink);
+  text-decoration: none;
+  font-size: 13px;
+}
+.vd-plan-meter:hover {
+  background: #f9fafb;
+  color: var(--vd-ink);
+}
+.vd-plan-meter-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.vd-plan-meter-title {
+  font-weight: 600;
+}
+.vd-plan-next {
+  color: var(--vd-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.vd-ring {
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+}
+.vd-ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.vd-ring-track,
+.vd-ring-fill {
+  fill: none;
+  stroke-width: 5;
+}
+.vd-ring-track {
+  stroke: #f3f4f6;
+}
+.vd-ring-fill {
+  stroke: var(--vd-pink);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+.vd-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vd-ink);
+}
+
+.vd-plan-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px;
+}
+.vd-plan-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.vd-plan-detail {
+  color: var(--vd-muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.vd-scrim {
+  display: none;
+}
+
+/* ---------- page header (title, description, breadcrumb, actions) ---------- */
+.vd-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+.vd-page-header-text {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.vd-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--vd-muted);
+}
+.vd-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 6px;
+  color: #d1d5db;
+}
+.vd-breadcrumb a {
+  color: var(--vd-muted);
+  text-decoration: none;
+}
+.vd-breadcrumb a:hover {
+  color: var(--vd-pink);
+}
+.vd-page-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--vd-ink);
+}
+.vd-page-desc {
+  margin: 4px 0 0;
+  color: var(--vd-muted);
+  font-size: 14px;
+  max-width: 70ch;
+}
+.vd-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- tablet and phone: the sidebar becomes a drawer ---------- */
+@media (max-width: 991.98px) {
+  .vd-menu-toggle {
+    display: inline-flex;
+  }
+
+  .vd-explore {
+    display: none;
+  }
+  .vd-nav-site {
+    display: block;
+  }
+
+  .vd-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+    width: min(300px, 86vw);
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: 4px 0 24px rgba(17, 24, 39, 0.16);
+    visibility: hidden;
+  }
+  .vd-sidebar.is-open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .vd-sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 10px 0 20px;
+  }
+  .vd-sidebar-heading {
+    font-weight: 600;
+  }
+
+  .vd-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1045;
+    background: rgba(17, 24, 39, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .vd-scrim.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .vd-shell-main {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .vd-hide-sm {
+    display: none;
+  }
+  .vd-header-inner {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .vd-logo-tag,
+  .vd-profile-name {
+    display: none;
+  }
+  .vd-page-title {
+    font-size: 20px;
+  }
+  .vd-footer {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-ring-fill,
+  .vd-sidebar,
+  .vd-scrim {
+    transition: none;
+  }
+}

@@ -1,5 +1,7 @@
 import React, { useEffect } from "react";
-import Navbar from "../../layouts/vendors/Navbar";
+import VendorSidebar from "../../layouts/vendors/VendorSidebar";
+import PageHeader from "./shared/PageHeader";
+import { navItemForSlug } from "./vendorNav";
 import WhatsAppPage from "./crm/WhatsAppPage";
 import HomeAdmin from "./HomeAdmin";
 import Storefront from "./Storefront";
@@ -20,8 +22,6 @@ import CrmPage from "./crm/CrmPage";
 import GoogleProfilePage from "./GoogleProfilePage";
 import PlanFeatureNotice from "./PlanFeatureNotice";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
-import { VendorAccessProvider } from "../../../context/VendorAccessContext";
-import { StorefrontStatusProvider } from "../../../context/StorefrontStatusContext";
 
 /**
  * A dashboard tool sold with a subscription plan. The tab is hidden when the plan
@@ -129,25 +129,22 @@ const Main = () => {
     }
   };
 
+  // Unknown slugs fall back to Home (as renderContent does), so the header does too.
+  const page = navItemForSlug(slug) || navItemForSlug("vendor-home");
+  const crumbs = page.slug === "vendor-home" ? [] : [{ label: "Home", slug: "vendor-home" }, { label: page.label }];
+
   return (
-    // The route sits inside MainLayout, which already renders the HappyWedz
-    // header (sticky, so it stays while the dashboard scrolls) and the
-    // FilterProvider. Rendering either again here drew a second navigation bar
-    // under the first one as soon as the page was scrolled.
-    //
-    // Fetched once here and shared by the navbar, the storefront and the settings tab,
-    // so the dashboard does not ask the server the same question three times per load.
-    <VendorAccessProvider>
-      <StorefrontStatusProvider>
-      {/* The navigation is a rail down the left on a desktop and a row
-          across the top on a phone, so the page it sits beside has to be a
-          column of its own rather than everything below it. */}
-      <div className="vendor-shell">
-        <Navbar />
-        <div className="vendor-shell-main">{renderContent()}</div>
+    // VendorDashboardLayout (picked by MainLayout on /vendor-dashboard paths)
+    // draws the slim header and footer and provides plan access, storefront
+    // status and unread counts. The sidebar is a rail down the left on a
+    // desktop and a drawer on a phone.
+    <div className="vd-shell">
+      <VendorSidebar />
+      <div className="vd-shell-main">
+        <PageHeader title={page.label} description={page.description} crumbs={crumbs} />
+        {renderContent()}
       </div>
-      </StorefrontStatusProvider>
-    </VendorAccessProvider>
+    </div>
   );
 };
 

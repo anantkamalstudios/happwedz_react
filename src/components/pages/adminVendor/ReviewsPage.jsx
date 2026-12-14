@@ -16,6 +16,7 @@ import {
 import ReviewsCollector from "./subVendors/ReviewsCollector";
 import ReviewWidget from "./subVendors/ReviewWidget";
 import axiosInstance from "../../../services/api/axiosInstance";
+import { useVendorCounts } from "../../../context/VendorCountsContext";
 import { formatDate } from "../../../utils/dateFormat";
 
 const getAvatarBg = (name = "") => {
@@ -44,6 +45,11 @@ const getInitials = (name = "") => {
 };
 
 const ReviewsPage = () => {
+  // Opening Reviews counts as seeing them: clears the sidebar's "new" badge.
+  const { markReviewsSeen } = useVendorCounts();
+  useEffect(() => {
+    markReviewsSeen();
+  }, [markReviewsSeen]);
   const [activeSection, setActiveSection] = useState("reviews");
   const { vendor, token: vendorToken } = useSelector(
     (state) => state.vendorAuth
@@ -304,19 +310,6 @@ const ReviewsPage = () => {
           <ReviewWidget />
         ) : (
           <div>
-            {/* Header */}
-            <div className="text-center mb-4">
-                <h3
-                className="fw-bold mb-2 reviews-page-title"
-                style={{ color: "#0f172a", fontSize: "1.6rem", letterSpacing: "-0.02em" }}
-              >
-                Wedding Reviews
-              </h3>
-              <p className="text-muted mb-0 fs-14">
-                Real experiences and verified feedback from happy couples
-              </p>
-            </div>
-
             {loading ? (
               <div className="text-center py-5">
                 <div

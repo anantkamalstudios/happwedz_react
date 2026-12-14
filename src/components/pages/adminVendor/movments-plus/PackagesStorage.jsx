@@ -276,7 +276,7 @@ const PackagesStorage = () => {
   return (
     <div className="packages-storage-container">
       <div className="packages-header mb-5">
-        <h1 className="packages-main-title inter">Packages & Storage</h1>
+        <h2 className="packages-main-title inter">Packages & Storage</h2>
         <p className="packages-subtitle inter">
           Choose the perfect plan for your photography business
         </p>

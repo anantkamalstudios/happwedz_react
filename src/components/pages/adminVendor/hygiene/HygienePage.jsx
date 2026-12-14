@@ -131,9 +131,6 @@ export default function HygienePage() {
 
   return (
     <div className="hy-page">
-      <header className="hy-head">
-        <h1 className="hy-title">Hygiene</h1>
-      </header>
       {body}
     </div>
   );

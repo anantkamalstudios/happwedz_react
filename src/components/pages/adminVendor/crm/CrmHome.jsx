@@ -191,7 +191,7 @@ const CrmHome = ({ onOpenClient, onOpenBusiness }) => {
     <>
       <div className="crm-head">
         <div>
-          <h1 className="crm-title">Clients</h1>
+          <h2 className="crm-title">Clients</h2>
           <div className="crm-sub">
             {viewer?.role === "staff"
               ? "The clients you are looking after: events, quotations, invoices and payments."

@@ -1,10 +1,11 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
-import { Outlet, useParams } from "react-router-dom";
+import { Outlet, useLocation, useParams } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import { MyProvider } from "../../context/useContext";
 import { FilterProvider } from "../../context/realWedding.context.jsx";
 import SEO from "../common/SEO";
+import VendorDashboardLayout from "./vendors/VendorDashboardLayout";
 
 // The Gennie chat widget is a floating button in the bottom-right corner — it is
 // never part of first paint, but its ~33KB of source (plus the lucide-react icon
@@ -36,6 +37,40 @@ export default function MainLayout() {
   const params = useParams();
   const idle = useIdle();
   const isShaadiAi = params.section === "shaadi-ai";
+  // The vendor dashboard has its own slim header and footer; the public
+  // site's Header and Footer stay exactly as they are everywhere else.
+  const isVendorDashboard = useLocation().pathname.startsWith("/vendor-dashboard");
+
+  const chatbot = idle ? (
+    <div
+      style={{
+        position: "fixed",
+        bottom: "10vh",
+        right: "60px",
+        zIndex: "99",
+      }}
+    >
+      <Suspense fallback={null}>
+        <HomeGennie />
+      </Suspense>
+    </div>
+  ) : null;
+
+  if (isVendorDashboard) {
+    return (
+      <>
+        <SEO />
+        <MyProvider>
+          <FilterProvider>
+            <VendorDashboardLayout>
+              <Outlet />
+            </VendorDashboardLayout>
+            {chatbot}
+          </FilterProvider>
+        </MyProvider>
+      </>
+    );
+  }
 
   return (
     <>
@@ -46,20 +81,7 @@ export default function MainLayout() {
           <main style={{ minHeight: "70vh" }}>
             <Outlet />
           </main>
-          {!isShaadiAi && idle && (
-            <div
-              style={{
-                position: "fixed",
-                bottom: "10vh",
-                right: "60px",
-                zIndex: "99",
-              }}
-            >
-              <Suspense fallback={null}>
-                <HomeGennie />
-              </Suspense>
-            </div>
-          )}
+          {!isShaadiAi && chatbot}
           {!isShaadiAi && <Footer />}
         </FilterProvider>
       </MyProvider>

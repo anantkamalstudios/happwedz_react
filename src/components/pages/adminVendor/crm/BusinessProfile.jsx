@@ -94,7 +94,7 @@ const BusinessProfile = ({ onBack }) => {
       <button type="button" className="crm-back" onClick={onBack}><ArrowLeft size={15} /> Clients</button>
       <div className="crm-head">
         <div>
-          <h1 className="crm-title">Business details</h1>
+          <h2 className="crm-title">Business details</h2>
           <div className="crm-sub">Printed on your quotations, invoices and receipts.</div>
         </div>
         <button type="submit" className="crm-btn crm-btn-primary" disabled={saving}>{saving ? "Saving…" : "Save"}</button>

@@ -336,7 +336,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
       <div className="crm-client-head">
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h1 className="crm-title">{client.name}</h1>
+            <h2 className="crm-title">{client.name}</h2>
             <Badge status={client.status}>{labelOf(CLIENT_STATUSES, client.status)}</Badge>
           </div>
           <div className="crm-client-meta">

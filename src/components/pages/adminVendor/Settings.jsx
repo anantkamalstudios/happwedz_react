@@ -112,13 +112,6 @@ const Settings = () => {
       style={{ backgroundColor: "#f8f9fa", minHeight: "100vh" }}
     >
       <Container className="settings-container">
-        <header className="settings-header">
-          <h1 className="settings-title">Settings</h1>
-          <p className="settings-subtitle">
-            Your plan, your notifications, and the services connected to this account.
-          </p>
-        </header>
-
         <Row className="settings-row">
           <Col lg={3} md={4} className="settings-side">
             <Card className="settings-card">

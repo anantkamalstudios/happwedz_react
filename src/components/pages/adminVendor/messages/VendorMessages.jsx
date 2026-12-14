@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useVendorCounts } from "../../../../context/VendorCountsContext";
 import { useSelector } from "react-redux";
 import { FiSend, FiSmile, FiSearch, FiMessageSquare } from "react-icons/fi";
 import vendorMessagesApi from "../../../../services/api/vendorMessagesApi";
@@ -75,6 +76,7 @@ const VendorMessages = () => {
   const { token: vendorToken } = useSelector((s) => s.vendorAuth || {});
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
+  const { refresh: refreshCounts } = useVendorCounts();
   const [messages, setMessages] = useState([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -274,6 +276,8 @@ const VendorMessages = () => {
 
         if (!isMounted) return;
         setMessages(mapped);
+        // Opening a chat marks it read on the server; update the sidebar badge now.
+        refreshCounts();
       } catch (e) {
         if (!isMounted) return;
         setError(e.message || "Failed to load messages");
@@ -286,6 +290,9 @@ const VendorMessages = () => {
     return () => {
       isMounted = false;
     };
+    // refreshCounts is stable (useCallback); leaving it out keeps this effect
+    // tied to the open conversation only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorToken, activeConversationId]);
 
   // Polling: conversations (10s)

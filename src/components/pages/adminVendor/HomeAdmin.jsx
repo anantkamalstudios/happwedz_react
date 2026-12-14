@@ -710,18 +710,6 @@ const SparklineWave = ({ color = "#3b82f6" }) => (
 
   return (
     <Container className="vendor-crm-dashboard">
-      {/* Top Bar with Title and Breadcrumb */}
-      <div className="vendor-crm-topbar">
-        <h4 className="vendor-crm-page-title">Dashboard</h4>
-        <div className="vendor-crm-breadcrumb">
-          <Link to="/vendor-dashboard" className="vendor-crm-breadcrumb-link">
-            Dashboard
-          </Link>
-          <span>-</span>
-          <span>CRM</span>
-        </div>
-      </div>
-
       {/* A price offer or a payment is waiting on an answer from this vendor,
           and both are time sensitive, so they sit on the page a vendor lands
           on at sign-in. Each renders nothing when there is nothing waiting. */}
