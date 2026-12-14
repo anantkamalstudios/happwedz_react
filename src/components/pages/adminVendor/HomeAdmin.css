@@ -237,54 +237,179 @@
   color: var(--hw-primary-pink) !important;
 }
 
-/* Stat Pill Boxes (Users, Vendors, Profit) */
-.admin-stat-pills-row {
+/* Chart legend: also the toggle that shows or hides each line */
+.admin-chart-legend {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-chart-legend-item {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid #fbcfe8;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-chart-legend-item:hover {
+  border-color: var(--hw-primary-pink);
+}
+
+.admin-chart-legend-item:focus-visible,
+.admin-stat-card-link:focus-visible,
+.listing-checklist-item:focus-visible {
+  outline: 3px solid rgba(237, 17, 115, 0.45);
+  outline-offset: 2px;
+}
+
+.admin-chart-legend-item.is-off {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.admin-chart-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.admin-chart-legend-item.is-off .admin-chart-legend-swatch {
+  opacity: 0.35;
+}
+
+.admin-stat-card-link {
+  display: block;
+  height: 100%;
+  text-decoration: none;
+  border-radius: 16px;
+}
+
+.admin-apply-btn {
+  background-color: #ed1173 !important;
+  border-color: #ed1173 !important;
+  border-radius: 8px !important;
+  font-size: 0.85rem !important;
+}
+
+/* "Get your listing live" checklist (new or incomplete listings) */
+.listing-checklist {
+  background: #fff;
+  border: 1px solid #fbcfe8;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 12px rgba(237, 17, 115, 0.04);
+}
+
+.listing-checklist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
 }
 
-.admin-stat-pill-box {
-  background: #ffffff;
-  border: 1px solid #fce7f3;
-  border-radius: 12px;
-  padding: 0.65rem 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  min-width: 140px;
-  box-shadow: 0 1px 3px rgba(237, 17, 115, 0.03);
-  transition: all 0.2s ease;
-}
-
-.admin-stat-pill-box:hover {
-  border-color: var(--hw-primary-pink);
-  box-shadow: 0 3px 8px rgba(237, 17, 115, 0.08);
-}
-
-.admin-stat-pill-icon {
-  font-size: 1.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.admin-stat-pill-label {
-  font-size: 0.775rem;
-  font-weight: 600;
-  color: #64748b;
-  line-height: 1.2;
-}
-
-.admin-stat-pill-value {
+.listing-checklist-title {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--hw-text-dark);
+  margin: 0 0 0.2rem;
+}
+
+.listing-checklist-sub {
+  font-size: 0.875rem;
+  color: var(--hw-text-muted);
   margin: 0;
-  line-height: 1.2;
+}
+
+.listing-checklist-count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9d174d;
+  background: #fdf2f8;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  white-space: nowrap;
+}
+
+.listing-checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.5rem;
+}
+
+.listing-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  color: #1e293b;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.listing-checklist-item:hover {
+  border-color: #fbcfe8;
+  background: #fff7fb;
+  color: #1e293b;
+}
+
+.listing-checklist-item.is-done {
+  color: #475569;
+}
+
+.listing-checklist-mark {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #f9a8d4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.listing-checklist-item.is-done .listing-checklist-mark {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.listing-checklist-label {
+  flex: 1;
+}
+
+.listing-checklist-go {
+  color: #ed1173;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 575.98px) {
+  .listing-checklist {
+    padding: 1rem;
+  }
+  .admin-chart-canvas-container {
+    height: 280px;
+  }
 }
 
 /* Chart Canvas Container */
