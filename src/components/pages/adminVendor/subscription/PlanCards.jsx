@@ -296,9 +296,14 @@ const PlanCards = ({
                   </div>
                 )}
 
-                {/* The price has always included GST; until there is a GSTIN
-                    we are simply not allowed to say so. A free plan has no
-                    tax in it to mention. */}
+                {/* Prices exclude GST, which is added at checkout once HappyWedz
+                    is registered; before that none is charged or mentioned.
+                    A free plan has no tax to mention. */}
+                {gst?.exclusive && Number(plan.price_inr) > 0 && (
+                  <div className="hw-gst-note">
+                    + {gst.rate ? `${Number(gst.rate)}% ` : ""}GST
+                  </div>
+                )}
                 {gst?.inclusive && Number(plan.price_inr) > 0 && (
                   <div className="hw-gst-note">
                     Including {gst.rate ? `${Number(gst.rate)}% ` : ""}GST
