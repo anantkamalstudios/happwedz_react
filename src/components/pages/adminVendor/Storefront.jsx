@@ -991,6 +991,8 @@ const Storefront = () => {
         // address: data.location?.addressLine1 || "",
         country: data.location?.country || "India",
         pincode: data.location?.pincode || "",
+        // Location → Landmark is edited into location.landmark; without this it was never saved.
+        landmark: data.location?.landmark || "",
       },
       // packages: formData.packages || [],
       // subtitle: formData.attributes?.subtitle || "",
