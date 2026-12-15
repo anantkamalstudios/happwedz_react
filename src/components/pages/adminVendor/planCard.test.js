@@ -11,6 +11,14 @@ const plans = [
 ];
 
 describe("planCardState", () => {
+  it("shows the free plan with no end date and offers Upgrade", () => {
+    const withFree = [{ id: 0, price_inr: 0, modules: [], allowed_tabs: ["business"] }, ...plans];
+    const r = planCardState({ subscription: { isFree: true, planId: 0, planName: "FREE", endsAt: null }, plans: withFree, now });
+    expect(r.title).toBe("FREE");
+    expect(r.detail).toBe("Free · no end date");
+    expect(r.action).toEqual({ label: "Upgrade", tone: "quiet" });
+  });
+
   it("names the plan and when it renews, with no button on the top plan", () => {
     const r = planCardState({
       subscription: { planId: 3, planName: "Premium", endsAt: "2027-12-10T00:00:00Z", onAutopay: true },

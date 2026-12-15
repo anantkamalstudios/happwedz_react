@@ -264,9 +264,15 @@ const SubscriptionSettings = () => {
                   {sub.planName}
                 </div>
                 <div style={{ color: MUTED, fontSize: ".9rem", marginTop: 6 }}>
-                  {date(sub.startsAt)} — {date(sub.endsAt)}
-                  {left !== null && left >= 0 && (
-                    <> · {left} day{left === 1 ? "" : "s"} remaining</>
+                  {sub.isFree ? (
+                    "Free forever · no end date"
+                  ) : (
+                    <>
+                      {date(sub.startsAt)} — {date(sub.endsAt)}
+                      {left !== null && left >= 0 && (
+                        <> · {left} day{left === 1 ? "" : "s"} remaining</>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

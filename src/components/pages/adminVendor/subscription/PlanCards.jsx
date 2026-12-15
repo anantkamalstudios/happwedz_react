@@ -340,6 +340,16 @@ const PlanCards = ({
                   <button className="hw-btn hw-btn--done" disabled>
                     Your current plan
                   </button>
+                ) : Number(plan.price_inr) === 0 ? (
+                  // Nothing to buy: every verified vendor without a paid plan is on
+                  // the free plan automatically, and checkout refuses a zero price.
+                  <button
+                    className="hw-btn hw-btn--done"
+                    disabled
+                    title="You move to this plan automatically whenever no paid plan is running"
+                  >
+                    Included free
+                  </button>
                 ) : (
                   <button
                     className={`hw-btn ${plan.is_popular ? "hw-btn--solid" : "hw-btn--ghost"}`}

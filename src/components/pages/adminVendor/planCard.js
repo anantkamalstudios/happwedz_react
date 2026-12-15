@@ -59,6 +59,17 @@ export function planCardState({ subscription, stage, plans = [], now = new Date(
   }
 
   const name = subscription.planName || "Your plan";
+
+  // The free plan has no end date and needs no renewing: only an upgrade is worth offering.
+  if (subscription.isFree) {
+    const current = plans.find((p) => Number(p.id) === Number(subscription.planId));
+    const higherExists = current ? plans.some((p) => isUpgradeFrom(current, p)) : plans.length > 0;
+    return {
+      title: name,
+      detail: "Free · no end date",
+      action: higherExists ? { label: "Upgrade", tone: "quiet" } : null,
+    };
+  }
   const end = subscription.isTrial ? subscription.trialEndsAt || subscription.endsAt : subscription.endsAt;
   const daysLeft = end ? Math.ceil((new Date(end).getTime() - now.getTime()) / DAY) : null;
   const renewsItself = Boolean(subscription.onAutopay) && !subscription.graceUntil;
