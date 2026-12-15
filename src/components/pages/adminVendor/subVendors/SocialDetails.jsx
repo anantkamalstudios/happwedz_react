@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa6";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { isValidWebsite } from "../../../../utils/vendorValidation";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const Globe = () => <i className="fa-solid fa-globe" aria-hidden="true"></i>;
 
@@ -49,9 +50,12 @@ export default function SocialDetails({
   onSave,
   onShowSuccess,
 }) {
+  // Saved from the shared save bar (Storefront). Links go to the vendor account, not
+  // the listing, so this tab says itself whether the save worked.
+  useStorefrontSave({ save: () => handleSubmit({ preventDefault() {} }) });
   const { vendor } = useSelector((state) => state.vendorAuth || {});
   const dispatch = useDispatch();
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState("");
 
@@ -78,7 +82,7 @@ export default function SocialDetails({
     const first = LINKS.find((l) => found[l.key]);
     if (first) {
       document.getElementById(`social-${first.key}`)?.focus();
-      return;
+      return false;
     }
 
     setLoading(true);
@@ -116,12 +120,14 @@ export default function SocialDetails({
       // 2. Update Vendor Service (Storefront) via parent handler
       // if (onSave) await onSave();
       if (onShowSuccess) onShowSuccess();
+      return true;
     } catch (err) {
       // It used to report success even when this failed.
       console.error("Error saving social links:", err);
       setSaveError(
         err?.response?.data?.message || "Your links could not be saved. Please try again.",
       );
+      return false;
     } finally {
       setLoading(false);
     }
@@ -172,22 +178,6 @@ export default function SocialDetails({
             </div>
           </div>
         )}
-
-        {/* Save button */}
-        <div className="col-12">
-          <button
-            type="submit"
-            className="btn fs-14"
-            disabled={loading}
-            style={{
-              backgroundColor: "#e83e8c",
-              color: "white",
-              border: "none",
-            }}
-          >
-            {loading ? "Saving..." : "Save Links"}
-          </button>
-        </div>
       </form>
     </div>
   );

@@ -1,4 +1,5 @@
 import React from "react";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const defaultContact = {
   contactName: "",
@@ -11,6 +12,9 @@ const defaultContact = {
 };
 
 const VendorContact = ({ formData, setFormData, onSave }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => onSave?.() });
+
   const contact = formData.contact || defaultContact;
 
   const handleInputChange = (field, value) => {
@@ -111,13 +115,6 @@ const VendorContact = ({ formData, setFormData, onSave }) => {
             />
           </div> */}
         </div>
-        <button
-          className="btn btn-primary mt-2 fs-14"
-          type="button"
-          onClick={() => onSave?.()}
-        >
-          Save Contact Details
-        </button>
       </div>
     </div>
   );

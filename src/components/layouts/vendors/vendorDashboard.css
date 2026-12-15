@@ -824,3 +824,62 @@
   color: #64748b;
   padding: 0.6rem 0.9rem 0.25rem;
 }
+
+/* ---------- shared save bar (Storefront tabs) ---------- */
+.vd-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: var(--vd-surface, #fff);
+  border: 1px solid var(--vd-line, #e8e2e6);
+  border-radius: 12px;
+  box-shadow: 0 -4px 16px rgba(20, 10, 20, 0.06);
+}
+.vd-savebar.is-dirty {
+  border-color: #f0c36b;
+}
+.vd-savebar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--vd-muted, #5f5a66);
+}
+.vd-savebar.is-dirty .vd-savebar-status {
+  color: var(--vd-ink, #1d1d24);
+  font-weight: 500;
+}
+.vd-savebar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5a316;
+}
+.vd-savebar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.vd-savebar .vd-btn {
+  min-height: 40px;
+  padding: 8px 18px;
+}
+.vd-savebar .vd-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 575.98px) {
+  .vd-savebar-actions {
+    width: 100%;
+  }
+  .vd-savebar-actions .vd-btn {
+    flex: 1;
+  }
+}

@@ -31,7 +31,11 @@ import VendorFacilities from "./subVendors/VendorFacilities";
 import VendorPolicies from "./subVendors/VendorPolicies";
 import VendorAvailability from "./subVendors/VendorAvailability";
 import VendorMarketing from "./subVendors/VendorMarketing";
-import SuccessModal from "../../ui/SuccessModal";
+import SaveBar from "./shared/SaveBar";
+import { StorefrontSaveProvider } from "./storefront/StorefrontSaveContext";
+import { firstFieldError, snapshotKey } from "./storefront/saveSnapshot";
+import { useToast } from "../../layouts/toasts/Toast";
+import { useNavigate } from "react-router-dom";
 import { PiForkKnife, PiPhoneCall } from "react-icons/pi";
 import { IoIosInformationCircleOutline } from "react-icons/io";
 import { HiOutlineDocument } from "react-icons/hi2";
@@ -132,14 +136,20 @@ const safeStringifyFormData = (value) => {
 
 const Storefront = () => {
   const [active, setActive] = useState("business");
-  const [showModal, setShowModal] = useState(false);
-  // Completion (sidebar, Home, tab marks) is worked out from the saved listing.
-  // Every successful save here ends by opening the success modal, so that is
-  // when the shared status re-reads it.
   const { refresh: refreshStorefrontStatus, items: storefrontItems } = useStorefrontStatus();
-  useEffect(() => {
-    if (showModal) refreshStorefrontStatus();
-  }, [showModal, refreshStorefrontStatus]);
+  const { addToast } = useToast() || {};
+  const navigate = useNavigate();
+  // A save started from the save bar is announced by the bar. handleSave records how
+  // it went (true saved, false failed and already explained) for the bar to read.
+  const barSavingRef = useRef(false);
+  const saveOutcomeRef = useRef(null);
+  // Completion (sidebar, Home, tab marks) is worked out from the saved listing, so
+  // it is re-read after every save. Saves made outside the bar (Promotions' per-deal
+  // saves) still get a toast here.
+  const notifySaved = useCallback(() => {
+    refreshStorefrontStatus();
+    if (!barSavingRef.current) addToast?.("Your changes are saved.", "success");
+  }, [refreshStorefrontStatus, addToast]);
   const { token, vendor } = useSelector((state) => state.vendorAuth || {});
   const access = useVendorAccess();
 
@@ -787,6 +797,7 @@ const Storefront = () => {
   const handleSave = async (saveData) => {
     // Stop here rather than firing a request the server will refuse with a 403. The
     // vendor gets the reason and the way out instead of a generic failure toast.
+    saveOutcomeRef.current = false;
     if (!isTabEditable(active)) {
       const result = await Swal.fire({
         icon: "info",
@@ -861,7 +872,8 @@ const Storefront = () => {
       }
 
       await fetchServiceData();
-      setShowModal(true);
+      saveOutcomeRef.current = true;
+      notifySaved();
     } catch (e) {
       const status = e?.status;
       let message =
@@ -887,8 +899,9 @@ const Storefront = () => {
     }
   };
 
-  // Expose show success modal to subcomponents
-  const showSuccessModal = useMemo(() => () => setShowModal(true), []);
+  // Tabs call onShowSuccess after saving; it now refreshes completion and, outside
+  // the save bar, shows a toast (it used to open a modal, even after a failed save).
+  const showSuccessModal = notifySaved;
 
   // This effect is removed since we now load data from API instead of localStorage
 
@@ -1434,7 +1447,7 @@ const Storefront = () => {
           );
         }
       }
-      setShowModal(true);
+      notifySaved();
     } catch (e) {
       // alert(
       //   `Failed to submit. ${
@@ -1485,9 +1498,176 @@ const Storefront = () => {
   const normalizedVendorTypeName = (vendorTypeName || "").trim().toLowerCase();
 
   const contentRef = React.useRef(null);
+
+  // ---------- Save bar (issue 20) ----------
+  // The active tab registers its save through useStorefrontSave. What it would save
+  // is the shared listing (formData, photo/video/360 drafts), compared with a snapshot
+  // taken when the tab opened or last saved. Changes made before the vendor touches
+  // anything (data loading, tabs tidying values on mount) move the snapshot instead
+  // of counting as edits.
+  const [tabSave, setTabSave] = useState(null);
+  const [, setSaveTick] = useState(0);
+  const saveCtx = useMemo(
+    () => ({
+      register: (ref) => {
+        setTabSave(ref);
+        return () => setTabSave((cur) => (cur === ref ? null : cur));
+      },
+      changed: () => setSaveTick((t) => t + 1),
+    }),
+    [],
+  );
+  const [saving, setSaving] = useState(false);
+  const [contentKey, setContentKey] = useState(0);
+  const editedRef = useRef(false);
+  const editable = useMemo(
+    () => ({ formData, photoDrafts, videoDrafts, view360Images, view360Videos, view360Url }),
+    [formData, photoDrafts, videoDrafts, view360Images, view360Videos, view360Url],
+  );
+  const editableKey = useMemo(() => snapshotKey(editable), [editable]);
+  const baselineRef = useRef({ key: editableKey, data: editable });
+  const latestRef = useRef({ key: editableKey, data: editable });
+  latestRef.current = { key: editableKey, data: editable };
+  useEffect(() => {
+    if (!editedRef.current) baselineRef.current = { key: editableKey, data: editable };
+  }, [editableKey, editable]);
+
+  const tabReg = tabSave?.current;
+  const dirty = Boolean((editedRef.current && editableKey !== baselineRef.current.key) || tabReg?.dirty);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  /** Start counting changes from what is on screen now. */
+  const rebaseline = useCallback(() => {
+    editedRef.current = false;
+    baselineRef.current = latestRef.current;
+  }, []);
+
+  /** Any input, pick or button press inside the tab (not the bar) counts as editing. */
+  const markEdited = useCallback((e) => {
+    if (e.target?.closest?.(".vd-savebar")) return;
+    editedRef.current = true;
+  }, []);
+  const markClickEdited = useCallback(
+    (e) => {
+      if (e.target?.closest?.("button, input, select, textarea, label, [role='button'], [contenteditable]")) markEdited(e);
+    },
+    [markEdited],
+  );
+
+  /** Put back what was last saved and re-open the tab so its own state re-reads it. */
+  const discardChanges = useCallback(() => {
+    const saved = baselineRef.current.data;
+    if (saved) {
+      setFormData(saved.formData);
+      setPhotoDrafts(saved.photoDrafts);
+      setVideoDrafts(saved.videoDrafts);
+      setView360Images(saved.view360Images);
+      setView360Videos(saved.view360Videos);
+      setView360Url(saved.view360Url);
+    }
+    editedRef.current = false;
+    setContentKey((k) => k + 1);
+  }, []);
+
+  const confirmDiscard = useCallback(async () => {
+    if (!dirtyRef.current) return true;
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "Discard unsaved changes?",
+      text: "You have changes on this tab that aren't saved yet.",
+      showCancelButton: true,
+      confirmButtonText: "Discard changes",
+      cancelButtonText: "Keep editing",
+      confirmButtonColor: "#c2185b",
+      reverseButtons: true,
+    });
+    return result.isConfirmed;
+  }, []);
+
+  const runSave = useCallback(async () => {
+    const reg = tabSave?.current;
+    if (!reg?.save || barSavingRef.current) return;
+    setSaving(true);
+    barSavingRef.current = true;
+    saveOutcomeRef.current = null;
+    let ok = false;
+    try {
+      const result = await reg.save();
+      // A tab saving through its own API says how it went; the rest go through
+      // handleSave, which records it. Nothing recorded = the tab stopped at its checks.
+      ok = typeof result === "boolean" ? result : saveOutcomeRef.current === true;
+    } catch (err) {
+      console.error("Save failed:", err);
+    } finally {
+      barSavingRef.current = false;
+      setSaving(false);
+    }
+    if (ok) {
+      // The reload after saving lands after this; until the vendor edits again it
+      // moves the snapshot rather than counting as a change.
+      rebaseline();
+      if (!reg.ownToast) addToast?.("Your changes are saved.", "success");
+      return;
+    }
+    if (saveOutcomeRef.current === false) return; // handleSave already said why
+    // Validation stopped the save: show the first problem.
+    requestAnimationFrame(() => {
+      const el = firstFieldError(contentRef.current);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const field = el.matches("input, select, textarea")
+        ? el
+        : el.parentElement?.querySelector("input, select, textarea");
+      field?.focus({ preventScroll: true });
+    });
+  }, [tabSave, rebaseline, addToast]);
+
+  // Closing or reloading the page with unsaved changes asks first.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  // So does following a link to another dashboard page (sidebar, header, banners).
+  useEffect(() => {
+    const onClick = (e) => {
+      if (!dirtyRef.current || e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target?.closest?.("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const href = a.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      e.preventDefault();
+      e.stopPropagation();
+      confirmDiscard().then((leave) => {
+        if (!leave) return;
+        discardChanges();
+        navigate(`${url.pathname}${url.search}${url.hash}`);
+      });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [confirmDiscard, discardChanges, navigate]);
+
   // Helper to set active tab and persist selection
   const handleSetActive = useCallback(
-    (id) => {
+    async (id) => {
+      // The listing is one record: unsaved edits left on one tab would otherwise go
+      // out with the next tab's save. Leaving asks, and discards on yes.
+      if (id !== active && dirtyRef.current) {
+        if (!(await confirmDiscard())) return;
+        discardChanges();
+      }
+      editedRef.current = false;
       setActive(id);
       try {
         localStorage.setItem(storageKey, id);
@@ -1499,7 +1679,7 @@ const Storefront = () => {
         behavior: "smooth",
       });
     },
-    [storageKey]
+    [storageKey, active, confirmDiscard, discardChanges]
   );
 
   const menuItems = [
@@ -1932,23 +2112,37 @@ const Storefront = () => {
           </div>
         </div>
 
-        <div className="col-lg-9 col-md-8 storefront-content-area" ref={contentRef}>
+        <div
+          className="col-lg-9 col-md-8 storefront-content-area"
+          ref={contentRef}
+          onInputCapture={markEdited}
+          onChangeCapture={markEdited}
+          onDropCapture={markEdited}
+          onClickCapture={markClickEdited}
+        >
           <ListingVisibilityBanner />
-          <LockedTabOverlay
-            access={access}
-            tabId={active}
-            showBanner={active !== "business"}
-          >
-            {renderContent()}
-          </LockedTabOverlay>
+          <StorefrontSaveProvider value={saveCtx}>
+            <LockedTabOverlay
+              access={access}
+              tabId={active}
+              showBanner={active !== "business"}
+            >
+              <React.Fragment key={`${active}:${contentKey}`}>{renderContent()}</React.Fragment>
+            </LockedTabOverlay>
+          </StorefrontSaveProvider>
+          {tabReg && isTabEditable(active) && (
+            <SaveBar
+              dirty={dirty}
+              canSave={tabReg.canSave ?? dirty}
+              saving={saving}
+              saveLabel={tabReg.label || "Save changes"}
+              onSave={runSave}
+              onDiscard={discardChanges}
+            />
+          )}
         </div>
       </div>
 
-      <SuccessModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        message="Your details have been saved successfully!"
-      />
     </div>
   );
 };

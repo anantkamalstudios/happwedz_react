@@ -12,6 +12,7 @@ import L from "leaflet";
 import { getCountries, getCities, isIndia } from "../../../../services/api/geoApi";
 import StateSelect from "../shared/StateSelect";
 import { distanceKm, isRealStreetAddress, isValidPin, normaliseState } from "../../../../utils/vendorValidation";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 // A pin further than this from the city it claims is almost certainly misplaced.
 const PIN_WARN_KM = 50;
@@ -62,6 +63,9 @@ function MapRecenter({ center, zoom }) {
 }
 
 const VendorLocation = ({ formData, setFormData, onSave }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const city =
     (formData.location && formData.location.city) || formData.city || "";
   const location = formData.location || {
@@ -381,7 +385,7 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
       el?.focus({ preventScroll: true });
       return;
     }
-    onSave?.();
+    return onSave?.();
   };
 
   const fieldError = (key) =>
@@ -703,13 +707,6 @@ const VendorLocation = ({ formData, setFormData, onSave }) => {
           </div>
         </div>
 
-        <button
-          className="btn btn-primary mt-2 fs-14"
-          type="button"
-          onClick={handleSave}
-        >
-          Save Location Details
-        </button>
       </div>
     </div>
   );

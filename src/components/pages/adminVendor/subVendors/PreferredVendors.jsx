@@ -3,8 +3,12 @@ import axios from "axios";
 import { CiLocationOn, CiStar } from "react-icons/ci";
 import { FaStar } from "react-icons/fa";
 import { API_BASE_URL } from "../../../../config/constants";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const PreferredVendors = ({ formData, setFormData, onSave, onShowSuccess }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState([]);
@@ -128,15 +132,6 @@ const PreferredVendors = ({ formData, setFormData, onSave, onShowSuccess }) => {
               value={query}
               onChange={handleQueryChange}
             />
-          </div>
-          <div className="col-md-4 text-md-end">
-            <button
-              className="btn btn-primary fs-14"
-              onClick={handleSave}
-              disabled={loading}
-            >
-              {loading ? "Loading..." : "Save Preferred Vendors"}
-            </button>
           </div>
         </div>
 

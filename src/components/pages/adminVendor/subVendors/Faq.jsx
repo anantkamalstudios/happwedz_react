@@ -3,14 +3,18 @@ import { useSelector } from "react-redux";
 import { FaqQuestions } from "./FaqData.js";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import { API_BASE_URL } from "../../../../config/constants";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 function Faq({ formData, setFormData, onSave }) {
+  // Saved from the shared save bar (Storefront); answers reach formData.faqs, which
+  // is how the bar knows they changed.
+  useStorefrontSave({ save: () => handleSave() });
   const { vendor } = useSelector((state) => state.vendorAuth);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState(formData.faqs || {});
   const [subcategories, setSubcategories] = useState([]);
   const vendorTypeId = Number(vendor?.vendor_type_id || vendor?.vendorType?.id) || null;
-  const [isSaving, setIsSaving] = useState(false);
+  const [, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState(null);
 
@@ -347,7 +351,7 @@ function Faq({ formData, setFormData, onSave }) {
       // and honours the configured API base, so this works in every environment.
       await axiosInstance.post("/faq-answers/save", payload);
       setSaveSuccess(true);
-      if (onSave) onSave();
+      if (onSave) await onSave();
       setTimeout(() => setSaveSuccess(false), 5000);
     } catch (err) {
       const data = err.response?.data;
@@ -603,16 +607,6 @@ function Faq({ formData, setFormData, onSave }) {
           {saveError}
         </div>
       )}
-      <div className="w-100 fs-14 d-flex justify-content-center align-content-center">
-        <button
-          type="submit"
-          onClick={handleSave}
-          disabled={isSaving}
-          className="px-4 py-2 rounded btn-primary"
-        >
-          {isSaving ? "Saving..." : "Submit"}
-        </button>
-      </div>
     </div>
   );
 }

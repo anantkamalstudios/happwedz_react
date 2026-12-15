@@ -18,6 +18,7 @@ import {
   normaliseState,
   validateVendorContact,
 } from "../../../../utils/vendorValidation";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const REQUIRED_FIELDS = ["businessName", "email", "phone", "city"];
 const FIELD_ORDER = ["businessName", "email", "phone", "city", "state", "zip", "gstin"];
@@ -183,7 +184,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       const first = Object.values(fieldErrors)[0] || Object.values(docErrors)[0];
       setError(first);
       addToast?.(first, "error");
-      return;
+      return false;
     }
 
     setSubmitting(true);
@@ -212,6 +213,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       await loadVerificationStatus();
       onVerificationSubmitted?.(data.access);
       window.scrollTo({ top: 0, behavior: "smooth" });
+      return true;
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -219,6 +221,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
         "We could not submit your documents. Please try again.";
       setError(msg);
       addToast?.(msg, "error");
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -588,16 +591,39 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
         : "Business details saved successfully.";
       setSuccess(successMsg);
       addToast(successMsg, "success");
+      return true;
     } catch (e) {
       // Prefer server message if available
       const serverMsg =
         e?.response?.data?.message || e?.response?.data || e?.message;
       setError(typeof serverMsg === "string" ? serverMsg : "Failed to save");
+      return false;
     } finally {
       setSubmitting(false);
     }
   };
 
+
+  // One action, three meanings, now on the shared save bar: while verification is
+  // outstanding, saving is submitting (enabled even with nothing edited); under review
+  // nothing can be sent. Text fields live in the Storefront's formData; pictures and
+  // documents picked here are this tab's own unsaved changes.
+  const filesPicked = Boolean(
+    profileImageFile ||
+      logoFile ||
+      isImageRemoved ||
+      isLogoRemoved ||
+      kyc.aadhaar ||
+      kyc.pan ||
+      kyc.businessDocs.some((d) => d.file),
+  );
+  useStorefrontSave({
+    save: () => (needsVerification ? handleSubmitVerification() : handleSubmitRegister()),
+    dirty: filesPicked,
+    canSave: isUnderReview ? false : needsVerification ? true : undefined,
+    label: isUnderReview ? "Under review" : needsVerification ? "Submit for verification" : undefined,
+    ownToast: true,
+  });
 
   return (
     <div className="">
@@ -1172,28 +1198,6 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
       {error && <div className="alert alert-danger mt-2">{error}</div>}
       {success && <div className="alert alert-success mt-2">{success}</div>}
 
-      {/* One button, three meanings. While onboarding is outstanding, saving and
-          submitting for verification are the same action from the vendor's point of
-          view, so splitting them into two buttons would only invite half-submissions. */}
-      {isUnderReview ? (
-        <button className="btn btn-secondary mt-2 fs-14" disabled>
-          Under review
-        </button>
-      ) : (
-        <button
-          className="btn btn-primary mt-2 fs-14"
-          onClick={needsVerification ? handleSubmitVerification : handleSubmitRegister}
-          disabled={submitting}
-        >
-          {submitting
-            ? needsVerification
-              ? "Submitting..."
-              : "Saving..."
-            : needsVerification
-              ? "Submit for verification"
-              : "Save Business Details"}
-        </button>
-      )}
 
       {needsVerification && !submitting && (
         <p className="text-muted small mt-2 mb-0">

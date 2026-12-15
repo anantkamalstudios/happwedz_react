@@ -4,13 +4,16 @@ import {
   FiUploadCloud,
   FiImage,
   FiTrash2,
-  FiCheckCircle,
   FiAlertCircle,
   FiPlus,
 } from "react-icons/fi";
 import { IMAGE_BASE_URL } from "../../../../config/constants";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const PhotoGallery = ({ images = [], onImagesChange, onSave, onShowSuccess }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const [localImages, setLocalImages] = useState(images);
   const [showAll, setShowAll] = useState(false);
   const fileInputRef = useRef(null);
@@ -104,7 +107,7 @@ const PhotoGallery = ({ images = [], onImagesChange, onSave, onShowSuccess }) =>
     }
   };
 
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
 
   // Sync images from parent prop
   useEffect(() => {
@@ -376,32 +379,6 @@ const PhotoGallery = ({ images = [], onImagesChange, onSave, onShowSuccess }) =>
         </div>
       </div>
 
-      {/* Save Button */}
-      <div className="d-flex justify-content-end">
-        <button
-          className="btn btn-primary px-4 py-2 rounded-pill fw-semibold fs-15 d-inline-flex align-items-center gap-2 shadow-sm"
-          style={{
-            backgroundColor: "#ed1173",
-            borderColor: "#ed1173",
-            opacity: saving ? 0.7 : 1,
-            cursor: saving ? "not-allowed" : "pointer",
-          }}
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <>
-              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-              <span>Saving Photos...</span>
-            </>
-          ) : (
-            <>
-              <FiCheckCircle size={17} />
-              <span>Save Gallery Photos</span>
-            </>
-          )}
-        </button>
-      </div>
     </div>
   );
 };

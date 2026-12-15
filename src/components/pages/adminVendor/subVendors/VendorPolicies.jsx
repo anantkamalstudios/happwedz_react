@@ -1,6 +1,10 @@
 import React from "react";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const VendorPolicies = ({ formData, setFormData, onSave }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => onSave?.() });
+
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({
       ...prev,
@@ -77,13 +81,6 @@ const VendorPolicies = ({ formData, setFormData, onSave }) => {
           </div>
         </div>
 
-        <button
-          className="btn btn-primary mt-2 fs-14"
-          type="button"
-          onClick={() => onSave?.()}
-        >
-          Save Policies & Terms
-        </button>
       </div>
     </div>
   );

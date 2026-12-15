@@ -1,6 +1,10 @@
 import React, { useMemo } from "react";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSaveMenus() });
+
   // Extract existing menus or initialize
   const existingMenus = useMemo(() => {
     return Array.isArray(formData.attributes?.menus)
@@ -136,7 +140,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
     updateMenusState({}, { items: nextItems.length > 0 ? nextItems : [""] });
   };
 
-  const handleSaveMenus = () => {
+  const handleSaveMenus = async () => {
     setFormData((prev) => {
       const vPrice = prev.veg_price ?? vegPrice ?? "";
       const nvPrice = prev.non_veg_price ?? nonVegPrice ?? "";
@@ -179,7 +183,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
       };
     });
 
-    if (onSave) onSave();
+    if (onSave) await onSave();
     if (onShowSuccess) onShowSuccess();
   };
 
@@ -330,16 +334,6 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
           </button>
         </div>
 
-        {/* Save Button */}
-        <div className="d-flex gap-2 mt-4">
-          <button
-            type="button"
-            className="btn btn-primary fs-14"
-            onClick={handleSaveMenus}
-          >
-            Save Menus
-          </button>
-        </div>
       </div>
     </div>
   );

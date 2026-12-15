@@ -10,6 +10,7 @@ import {
   quoteForGuests,
   slabLabel,
 } from "../../../../utils/guestPricing";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const VendorPricing = ({
   formData,
@@ -18,6 +19,9 @@ const VendorPricing = ({
   onShowSuccess,
   vendorTypeName,
 }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const [previewGuests, setPreviewGuests] = useState("200");
@@ -959,16 +963,6 @@ const VendorPricing = ({
           </div>
         </div>
 
-        <div className="row g-3 mt-3 justify-content-center">
-          <div className="col-12 col-sm-6 col-md-4">
-            <button
-              className="btn btn-primary w-100 py-2 fs-14"
-              onClick={handleSave}
-            >
-              Save Pricing Details
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

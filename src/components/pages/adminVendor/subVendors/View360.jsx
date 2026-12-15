@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Button } from "react-bootstrap";
 import { getSafe360Url } from "../../../../utils/view360Helper";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const View360 = ({
   images = [],
@@ -12,6 +13,9 @@ const View360 = ({
   onSave,
   onShowSuccess,
 }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   // const [activeTab, setActiveTab] = useState("images");
   const [activeTab, setActiveTab] = useState("videos");
   const [urlError, setUrlError] = useState("");
@@ -47,7 +51,7 @@ const View360 = ({
       setUrlError("Enter a full link starting with http:// or https://");
       return;
     }
-    onSave?.();
+    return onSave?.();
   };
 
   const tabClass = (tab) =>
@@ -200,16 +204,6 @@ const View360 = ({
         </div>
       )}
 
-      <div className="d-flex justify-content-start gap-2 w-100 col-12 col-md-auto">
-        <Button
-          variant="primary"
-          className="fs-16 w-100 w-md-auto"
-          style={{ maxWidth: 250 }}
-          onClick={handleSave}
-        >
-          Save 360° Assets
-        </Button>
-      </div>
     </div>
   );
 };

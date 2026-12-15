@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import VendorAvailabilityCalendar from "./VendorAvailabilityCalendar";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const VendorAvailability = ({
   formData,
@@ -7,6 +8,9 @@ const VendorAvailability = ({
   onSave,
   onShowSuccess,
 }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSaveAndShow() });
+
   const [availableDates, setAvailableDates] = useState(
     (
       (Array.isArray(formData?.availableSlots)
@@ -124,12 +128,6 @@ const VendorAvailability = ({
           </div>
         )}
 
-        <button
-          className="btn btn-primary mt-2 fs-14"
-          onClick={handleSaveAndShow}
-        >
-          Save Availability Details
-        </button>
       </div>
     </div>
   );

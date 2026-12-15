@@ -29,6 +29,7 @@ import BridalOutfitMasterProfile from "./BridalOutfitMasterProfile";
 import RentalOutfitMasterProfile from "./RentalOutfitMasterProfile";
 import CocktailGownMasterProfile from "./CocktailGownMasterProfile";
 import { API_BASE_URL } from "../../../../config/constants";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const VendorFacilities = ({
   formData,
@@ -39,6 +40,9 @@ const VendorFacilities = ({
   isVenue: propIsVenue,
   isCaterer: propIsCaterer,
 }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const { vendor } = useSelector((state) => state.vendorAuth || {});
   const [fetchedVendorTypeName, setFetchedVendorTypeName] = useState("");
   const [fetchedSubcategoryName, setFetchedSubcategoryName] = useState("");
@@ -557,9 +561,6 @@ const VendorFacilities = ({
           </>
         )}
 
-        <button className="btn btn-primary mt-4 fs-14" type="button" onClick={handleSave}>
-          {hasMasterProfile ? "Save facilities & features" : "Save profile"}
-        </button>
       </div>
     </div>
       </div>

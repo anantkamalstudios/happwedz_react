@@ -5,10 +5,10 @@ import {
   FiTrash2,
   FiX,
   FiExternalLink,
-  FiCheckCircle,
   FiAlertCircle,
   FiFilm,
 } from "react-icons/fi";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 // Helper to extract YouTube Video ID (Standard, Shorts, Embed, youtu.be)
 const getYouTubeVideoId = (url) => {
@@ -34,11 +34,14 @@ const VideoGallery = ({
   onSave,
   onShowSuccess,
 }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({ save: () => handleSave() });
+
   const [videos, setVideos] = useState(initialVideos);
   const [newVideoUrl, setNewVideoUrl] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [showAll, setShowAll] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(initialVideos)) {
@@ -453,37 +456,6 @@ const VideoGallery = ({
         </div>
       </div>
 
-      {/* Save Button */}
-      <div className="d-flex justify-content-center">
-        <button
-          className="btn btn-primary px-4 py-2 rounded-pill fw-semibold fs-15 d-inline-flex align-items-center gap-2 shadow-sm"
-          style={{
-            backgroundColor: "#ed1173",
-            borderColor: "#ed1173",
-            flex: "0 0 auto",
-            width: "auto",
-            minWidth: "210px",
-            maxWidth: "230px",
-            justifyContent: "center",
-            opacity: saving ? 0.7 : 1,
-            cursor: saving ? "not-allowed" : "pointer",
-          }}
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <>
-              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-              <span>Saving Videos...</span>
-            </>
-          ) : (
-            <>
-              <FiCheckCircle size={17} />
-              <span>Save Video Gallery</span>
-            </>
-          )}
-        </button>
-      </div>
     </div>
   );
 };

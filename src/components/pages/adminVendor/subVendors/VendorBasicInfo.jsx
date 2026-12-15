@@ -7,6 +7,7 @@ import SummernoteEditor from "../../../ui/SummernoteEditor";
 import { BASIC_TOOLBAR } from "../../../ui/summernoteToolbars";
 import { plainTextLength } from "../storefront/storefrontChecklist";
 import { API_BASE_URL } from "../../../../config/constants";
+import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
 
 const normalizeUiStatus = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
@@ -21,6 +22,14 @@ const normalizeUiStatus = (value) => {
 };
 
 const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
+  // Saved from the shared save bar (Storefront).
+  useStorefrontSave({
+    save: async () => {
+      if (onSave) await onSave();
+      if (onSaveSuccess) await onSaveSuccess();
+    },
+  });
+
   const vendorAuth = useSelector((state) => state.vendorAuth);
   const { vendor } = vendorAuth || {};
 
@@ -343,12 +352,6 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
             </div>
           </div>
         </div>
-        <button type="button" className="btn btn-primary mt-2" onClick={async () => {
-          if (onSave) await onSave();
-          if (onSaveSuccess) await onSaveSuccess();
-        }}>
-          Save Basic Info
-        </button>
       </div>
     </div>
   );
