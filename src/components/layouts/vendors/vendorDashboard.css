@@ -1203,3 +1203,13 @@ body:has(.vd-savebar) .vd-assistant-show {
   gap: 6px;
   text-decoration: none;
 }
+
+/* ---------- 30. switches in the brand colour ---------- */
+.vd-app .form-switch .form-check-input:checked {
+  background-color: var(--vd-pink, #ed1173);
+  border-color: var(--vd-pink, #ed1173);
+}
+.vd-app .form-switch .form-check-input:focus {
+  border-color: var(--vd-pink, #ed1173);
+  box-shadow: 0 0 0 0.2rem rgba(237, 17, 115, 0.2);
+}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
-import axiosInstance from "../../../services/api/axiosInstance";
 import {
   Container,
   Row,
@@ -30,6 +29,7 @@ import WhatsAppConnect from "./crm/WhatsAppConnect";
 import SubscriptionSettings from "./subscription/SubscriptionSettings";
 import AccountSecurity from "./settings/AccountSecurity";
 import PayoutSettings from "./PayoutSettings";
+import EmailAlertSettings from "./settings/EmailAlertSettings";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 
 const Settings = () => {
@@ -52,9 +52,7 @@ const Settings = () => {
       : "notifications";
   });
   const [showSuccess, setShowSuccess] = useState(false);
-  const { vendor, token } = useSelector((state) => state.vendorAuth || {});
-  const [enquiryNotificationEnabled, setEnquiryNotificationEnabled] =
-    useState(true);
+  const { vendor } = useSelector((state) => state.vendorAuth || {});
   const [showEnquiryIcon, setShowEnquiryIcon] = useState(() => {
     const stored = localStorage.getItem("showEnquiryCountBadge");
     return stored !== null ? stored === "true" : true;
@@ -81,26 +79,6 @@ const Settings = () => {
       });
     }
   }, [vendor]);
-
-  // Toggle notifications on/off (sends review_notifications flag)
-  const toggleNotifications = async (enabled) => {
-    try {
-      await axiosInstance.put(
-        "/vendor/notification-settings",
-        { review_notifications: enabled },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
-      );
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 2000);
-    } catch (err) {
-      console.error("Failed to toggle notifications:", err);
-    }
-  };
 
   const handleSave = () => {
     setShowSuccess(true);
@@ -345,21 +323,8 @@ const Settings = () => {
                   </div>
                 </Card.Header>
                 <Card.Body className="p-4">
-                  {/* <div className="notification-item">
-                    <div className="switch-wrapper">
-                      <div>
-                        <h6 className="mb-1">New Review Notifications</h6>
-                        <small className="text-muted">
-                          Get notified when someone leaves a review
-                        </small>
-                      </div>
-                      <Form.Check
-                        type="switch"
-                        defaultChecked
-                        onChange={(e) => toggleNotifications(e.target.checked)}
-                      />
-                    </div>
-                  </div> */}
+                  <EmailAlertSettings />
+                  <h6 className="mb-1 fw-semibold">On this device</h6>
                   <div className="notification-item">
                     <div className="switch-wrapper">
                       <div>
