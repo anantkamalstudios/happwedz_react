@@ -16,6 +16,7 @@ import {
 import { toast } from "react-toastify";
 import "./gallery.css";
 import VdEmptyState from "../shared/VdEmptyState";
+import MomentsSkeleton from "./MomentsSkeleton";
 
 const Galleries = ({ onNavigate }) => {
   const [events, setEvents] = useState([]);
@@ -86,7 +87,7 @@ const Galleries = ({ onNavigate }) => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(downloadUrl);
       toast.success("Download started");
-    } catch (err) {
+    } catch {
       toast.error("Failed to download file");
     }
   };
@@ -156,11 +157,9 @@ const Galleries = ({ onNavigate }) => {
   return (
     <div className="gallery-container">
       <div className="gallery-header">
-        <div className="">
-          <h3 className="gallery-title inter">Galleries</h3>
-          <p className="gallery-subtitle inter">
-            Manage your event collections
-          </p>
+        <div>
+          <h2 className="mp-section-title">Galleries</h2>
+          <p className="mp-section-sub">Browse each event's albums as the couple will see them.</p>
         </div>
 
         {/* Event Selector */}
@@ -224,9 +223,7 @@ const Galleries = ({ onNavigate }) => {
 
       {/* Content Area */}
       {loading ? (
-        <div className="gallery-loader">
-          <div className="spinner"></div>
-        </div>
+        <MomentsSkeleton variant="grid" head={false} label="Loading galleries" />
       ) : !selectedEvent ? (
         events.length === 0 ? (
           <VdEmptyState

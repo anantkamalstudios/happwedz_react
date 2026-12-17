@@ -5,7 +5,7 @@ import {
   Col,
   Card,
   ProgressBar,
-  Spinner,
+
   Alert,
   Button,
 } from "react-bootstrap";
@@ -29,6 +29,8 @@ import {
 import axiosInstance from "../../../../services/api/axiosInstance";
 import "./analytics.css";
 import { formatDay, formatWhen, storageLine, usagePercent } from "./momentsFormat";
+import SectionHead from "./SectionHead";
+import MomentsSkeleton from "./MomentsSkeleton";
 
 const COLORS = [
   "#FF6384",
@@ -67,9 +69,7 @@ const Analytics = () => {
 
   if (loading) {
     return (
-      <div className="analytics-loader">
-        <Spinner animation="border" variant="primary" />
-      </div>
+      <MomentsSkeleton variant="cards" label="Loading analytics" />
     );
   }
 
@@ -143,9 +143,7 @@ const Analytics = () => {
 
   return (
     <div className="analytics-container p-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="fw-bold text-dark inter mb-0">Analytics Dashboard</h2>
-      </div>
+      <SectionHead title="Analytics" sub="Storage, uploads and how often your galleries are opened." />
 
       {/* Storage Usage Card */}
       <Card className="mb-4 shadow-sm border-0 analytics-card">
@@ -193,7 +191,7 @@ const Analytics = () => {
                 <FiShare2 size={24} color="black" />
               </div>
               <div className="ms-3">
-                <h6 className="text-muted mb-1 inter">Active Tokens</h6>
+                <h6 className="text-muted mb-1 inter">Active access codes</h6>
                 <h3 className="mb-0 fw-bold inter">
                   {tokens.active}{" "}
                   <span className="text-muted fs-6">/ {tokens.total}</span>
@@ -306,7 +304,7 @@ const Analytics = () => {
         <Col md={4}>
           <Card className="shadow-sm border-0 h-100 analytics-card">
             <Card.Body>
-              <h5 className="card-title mb-4 inter">Tokens by Type</h5>
+              <h5 className="card-title mb-4 inter">Access codes by type</h5>
               <div className="movement-chart-container" style={{ height: "300px" }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -362,7 +360,7 @@ const Analytics = () => {
                 <div className="activity-item d-flex align-items-center py-3">
                   <FiShare2 className="text-muted me-3" size={20} />
                   <div>
-                    <strong className="inter">Last Token Created</strong>
+                    <strong className="inter">Last access code created</strong>
                     <br />
                     <span className="text-muted inter">
                       {activity.lastTokenCreatedAt ? formatWhen(activity.lastTokenCreatedAt) : "Never"}

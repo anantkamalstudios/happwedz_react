@@ -839,6 +839,16 @@ function App() {
                   </VendorPrivateRoute>
                 }
               />
+              {/* A page with sections of its own (Moments+): /vendor-dashboard/moments-plus/events.
+                  The static upgrade route below still wins over it. */}
+              <Route
+                path="/vendor-dashboard/:slug/:section"
+                element={
+                  <VendorPrivateRoute>
+                    <Main />
+                  </VendorPrivateRoute>
+                }
+              />
               <Route
                 path="/vendor-dashboard/upgrade/vendor-plan"
                 element={

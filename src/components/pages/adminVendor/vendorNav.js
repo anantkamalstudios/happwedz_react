@@ -126,7 +126,7 @@ export const NAV_ITEMS = [
   },
   {
     id: "movments-plus",
-    slug: "movments-plus",
+    slug: "moments-plus",
     group: "tools",
     label: "Moments+",
     Icon: PiVideoCameraLight,

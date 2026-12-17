@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import { loadRazorpayScript } from "../../../../services/api/cabApi";
-import Loader from "../../../ui/Loader";
+import MomentsSkeleton from "./MomentsSkeleton";
+import SectionHead from "./SectionHead";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
 import "./packages.css";
 import { CiStar } from "react-icons/ci";
@@ -267,24 +268,15 @@ const PackagesStorage = () => {
   };
 
   if (loading) {
-    return (
-      <div
-        className="w-100 d-flex justify-content-center align-items-center"
-        style={{ minHeight: "400px" }}
-      >
-        <Loader />
-      </div>
-    );
+    return <MomentsSkeleton variant="grid" label="Loading plans" />;
   }
 
   return (
     <div className="packages-storage-container">
-      <div className="packages-header mb-5">
-        <h2 className="packages-main-title inter">Packages & Storage</h2>
-        <p className="packages-subtitle inter">
-          Choose the perfect plan for your photography business
-        </p>
-      </div>
+      <SectionHead
+        title="Packages & storage"
+        sub="Moments+ has its own plan, separate from your listing plan."
+      />
 
       <MomentsQuotaBanner quota={quota} />
 
@@ -295,7 +287,7 @@ const PackagesStorage = () => {
       )}
 
       <div className="packages-grid mb-5">
-        {availablePackages.map((pkg, index) => {
+        {availablePackages.map((pkg) => {
           const isCurrent = isCurrentPlan(pkg);
           const isMostPopular = pkg.name.toLowerCase() === "standard";
           // Points the admin lists one by one; the short description sits under

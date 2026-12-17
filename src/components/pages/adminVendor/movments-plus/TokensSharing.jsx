@@ -25,6 +25,8 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import StatusChip from "../shared/StatusChip";
 import LimitButton from "./LimitButton";
+import MomentsSkeleton from "./MomentsSkeleton";
+import SectionHead from "./SectionHead";
 import {
   codeStatus,
   codeTotals,
@@ -42,7 +44,6 @@ const TokensSharing = ({ onNavigate }) => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [selectedToken, setSelectedToken] = useState(null);
-  const [shareLoading, setShareLoading] = useState(false);
   const [generateLoading, setGenerateLoading] = useState(false);
   const [tokenType, setTokenType] = useState("private");
   const [copySuccess, setCopySuccess] = useState("");
@@ -93,10 +94,10 @@ const TokensSharing = ({ onNavigate }) => {
       if (response.data.success) {
         setTokens(response.data.tokens);
       } else {
-        setError("Failed to load tokens");
+        setError("We couldn't load your access codes.");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to fetch tokens");
+      setError(err.response?.data?.message || "We couldn't load your access codes.");
       console.error("Tokens error:", err);
     } finally {
       setLoading(false);
@@ -146,7 +147,7 @@ const TokensSharing = ({ onNavigate }) => {
       }
     } catch (err) {
       showNotification(
-        err.response?.data?.message || "Failed to disable token",
+        err.response?.data?.message || "Couldn't disable this access code",
         "error",
       );
     }
@@ -154,7 +155,7 @@ const TokensSharing = ({ onNavigate }) => {
 
   const handleShareViaEmail = async (email) => {
     if (!email || !selectedToken) {
-      return Promise.reject(new Error("Invalid email or token"));
+      return Promise.reject(new Error("Enter an email address"));
     }
 
     try {
@@ -202,12 +203,7 @@ const TokensSharing = ({ onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="tokens-container">
-        <div className="loading-state">
-          <div className="spinner"></div>
-          <p className="mt-3">Loading tokens...</p>
-        </div>
-      </div>
+      <MomentsSkeleton variant="table" label="Loading access codes" />
     );
   }
 
@@ -216,7 +212,7 @@ const TokensSharing = ({ onNavigate }) => {
       <div className="tokens-container">
         <div className="error-state">
           <FiAlertCircle size={48} />
-          <h4 className="mt-3">Unable to Load Tokens</h4>
+          <h4 className="mt-3">We couldn't load your access codes</h4>
           <p>{error}</p>
           <button
             className="btn-primary mt-3"
@@ -233,18 +229,16 @@ const TokensSharing = ({ onNavigate }) => {
   return (
     <div className="tokens-container">
       {/* Header */}
-      <div className="tokens-header">
-        <div>
-          <h3 className="page-title inter">Tokens & Sharing</h3>
-          <p className="page-subtitle inter fs-14">
-            Manage gallery access tokens and share with clients
-          </p>
-        </div>
-        <LimitButton quota={quota} limitKey="accessCodes" onClick={openGenerate} onViewPlans={viewPlans}>
-          <FiPlus size={18} aria-hidden="true" />
-          Generate new code
-        </LimitButton>
-      </div>
+      <SectionHead
+        title="Access codes"
+        sub="A code opens one event's gallery. Share it with the couple or their guests."
+        actions={
+          <LimitButton quota={quota} limitKey="accessCodes" onClick={openGenerate} onViewPlans={viewPlans}>
+            <FiPlus size={18} aria-hidden="true" />
+            Generate access code
+          </LimitButton>
+        }
+      />
 
       {/* Stats Cards */}
       <div className="stats-row">
@@ -253,7 +247,7 @@ const TokensSharing = ({ onNavigate }) => {
             <FiKey size={20} />
           </div>
           <div>
-            <p className="stat-box-label">Total Tokens</p>
+            <p className="stat-box-label">Access codes</p>
             <h3 className="stat-box-value">{totals.total}</h3>
           </div>
         </div>
@@ -262,7 +256,7 @@ const TokensSharing = ({ onNavigate }) => {
             <FiCheckCircle size={20} />
           </div>
           <div>
-            <p className="stat-box-label">Active Tokens</p>
+            <p className="stat-box-label">Active codes</p>
             <h3 className="stat-box-value">
               {totals.active}
             </h3>
@@ -296,10 +290,10 @@ const TokensSharing = ({ onNavigate }) => {
       {tokens.length === 0 ? (
         <div className="empty-state-card">
           <FiKey size={64} />
-          <h3>No Tokens Yet</h3>
+          <h3>No access codes yet</h3>
           <p>
-            Generate your first access token to start sharing galleries with
-            clients
+            Generate your first access code to share an event's gallery with
+            the couple and their guests.
           </p>
           <div className="mt-3">
             <LimitButton quota={quota} limitKey="accessCodes" onClick={openGenerate} onViewPlans={viewPlans}>
@@ -314,7 +308,7 @@ const TokensSharing = ({ onNavigate }) => {
             <table className="tokens-table">
               <thead>
                 <tr>
-                  <th>Token Code</th>
+                  <th>Access code</th>
                   <th>Type</th>
                   <th>Event</th>
                   <th>Status</th>
@@ -410,7 +404,7 @@ const TokensSharing = ({ onNavigate }) => {
                         <button
                           className="action-btn danger"
                           onClick={() => handleDisableToken(token.id)}
-                          title="Disable Token"
+                          title="Disable access code"
                           disabled={token.status === "disabled"}
                         >
                           <CiVideoOff size={26} />
@@ -531,7 +525,7 @@ const TokensSharing = ({ onNavigate }) => {
             <div className="modal-header">
               <h4 className="modal-title fs-20 inter">
                 <FiKey className="me-2" />
-                Generate New Token
+                Generate access code
               </h4>
               <button
                 className="modal-close"
@@ -543,7 +537,7 @@ const TokensSharing = ({ onNavigate }) => {
 
             <div className="modal-body">
               <div className="form-group">
-                <label className="form-label inter">Select Token Type</label>
+                <label className="form-label inter">Who can open it?</label>
                 <div className="token-type-grid">
                   <div
                     className={`token-type-card inter ${
@@ -689,7 +683,7 @@ const TokensSharing = ({ onNavigate }) => {
                 ) : (
                   <>
                     <FiPlus className="me-2" />
-                    Generate Token
+                    Generate code
                   </>
                 )}
               </button>

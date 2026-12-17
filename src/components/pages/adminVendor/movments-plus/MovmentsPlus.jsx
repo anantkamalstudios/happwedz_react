@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Nav } from "react-bootstrap";
 import {
   MdDashboard,
@@ -28,18 +29,23 @@ import { TbDeviceDesktopAnalytics, TbLibraryPhoto } from "react-icons/tb";
 import { GrStorage } from "react-icons/gr";
 import { GoPeople } from "react-icons/go";
 import "./moments-shell.css";
+import { MOMENTS_BASE, SECTION_BY_PATH, sectionUrl } from "./momentsRoutes";
 
 const MovmentsPlus = () => {
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const [activeParams, setActiveParams] = useState(null);
+  const { section = "" } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const activeTab = SECTION_BY_PATH[section];
+  // Extra context for a section (e.g. Upload opened for one event) rides in the
+  // history entry, so it survives back/forward but not a fresh link.
+  const activeParams = location.state?.params ?? null;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [activeTab]);
 
   const handleNavigate = (tabId, params = null) => {
-    setActiveTab(tabId);
-    setActiveParams(params);
+    navigate(sectionUrl(tabId), { state: params ? { params } : null });
   };
 
   const menuItems = [
@@ -55,12 +61,12 @@ const MovmentsPlus = () => {
     },
     {
       id: "tokens-sharing",
-      label: "Access Code",
+      label: "Access codes",
       icon: <MdOutlineToken size={22} />,
     },
     {
       id: "upload-media",
-      label: "Upload Media",
+      label: "Upload media",
       icon: <IoCloudUploadOutline size={22} />,
     },
     {
@@ -75,7 +81,7 @@ const MovmentsPlus = () => {
     },
     {
       id: "packages-storage",
-      label: "Packages & Storage",
+      label: "Packages & storage",
       icon: <GrStorage size={22} />,
     },
     // {
@@ -90,10 +96,10 @@ const MovmentsPlus = () => {
     // },
   ];
 
-  const handleTabClick = (tabId) => {
-    setActiveTab(tabId);
-    setActiveParams(null);
-  };
+  // An address that isn't a section: go to the overview rather than a blank panel.
+  if (!activeTab) {
+    return <Navigate replace to={MOMENTS_BASE} />;
+  }
 
   const renderContent = () => {
     switch (activeTab) {
@@ -132,9 +138,10 @@ const MovmentsPlus = () => {
             style={{ whiteSpace: "nowrap", scrollbarWidth: "none" }}
           >
             {menuItems.map((item) => (
-              <button
+              <Link
                 key={item.id}
-                onClick={() => handleTabClick(item.id)}
+                to={sectionUrl(item.id)}
+                aria-current={activeTab === item.id ? "page" : undefined}
                 className={`btn btn-sm d-flex align-items-center gap-2 ${
                   activeTab === item.id
                     ? "bg-primary text-white border-primary"
@@ -149,7 +156,7 @@ const MovmentsPlus = () => {
               >
                 <span style={{ fontSize: "1.1em" }}>{item.icon}</span>
                 <span>{item.label}</span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -162,7 +169,8 @@ const MovmentsPlus = () => {
               {menuItems.map((item) => (
                 <Nav.Link
                   key={item.id}
-                  onClick={() => handleTabClick(item.id)}
+                  as={Link}
+                  to={sectionUrl(item.id)}
                   className={`sidebar-item d-flex align-items-center ${
                     activeTab === item.id ? "active" : ""
                   }`}

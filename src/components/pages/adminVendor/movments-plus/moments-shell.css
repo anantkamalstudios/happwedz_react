@@ -192,3 +192,167 @@
   color: var(--vd-ink, #1f2937);
   font-weight: 600;
 }
+
+/* ---------- Phase 2: section heads, skeletons, guide ---------- */
+/* Section title: one step below the 24px page title (20px on phones). */
+.vd-app .mp-section-title {
+  font-size: 20px !important;
+}
+@media (max-width: 575.98px) {
+  .vd-app .mp-section-title {
+    font-size: 18px !important;
+  }
+}
+.mp-section-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* Card and panel titles inside a section: one more step down. The public CSS
+   forces h3 to 32px and h5 to 20px with !important, which is why some section
+   cards had titles bigger than the page title. */
+.vd-app .mp-main-col .card-title,
+.vd-app .mp-main-col .mp-card-title,
+.vd-app .mp-main-col .card-title-group h5,
+.vd-app .mp-main-col .analytics-card .card-title,
+.vd-app .mp-main-col .table-card h3,
+.vd-app .mp-main-col .gallery-card .card-title,
+.vd-app .mp-main-col .package-name {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+
+.mp-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: mp-skel-shimmer 1.4s ease infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-skel {
+    animation: none;
+  }
+}
+@keyframes mp-skel-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+.mp-skel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.mp-skel-card {
+  background: #fff;
+  border: 1px solid var(--vd-line, #e5e7eb);
+  border-radius: 12px;
+  padding: 20px;
+}
+.mp-skel-row {
+  display: flex;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--vd-line, #e5e7eb);
+}
+.mp-skel-row:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- 3-step set-up guide (overview) ---------- */
+.mp-guide {
+  background: #fff;
+  border: 1px solid var(--vd-line, #e5e7eb);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.mp-guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.vd-app .mp-guide .mp-card-title {
+  margin: 0;
+}
+.mp-guide-count {
+  font-size: 13px;
+  color: var(--vd-muted, #6b7280);
+}
+.mp-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 991.98px) {
+  .mp-guide-steps {
+    grid-template-columns: 1fr;
+  }
+}
+.mp-guide-step {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--vd-line, #e5e7eb);
+}
+.mp-guide-step.is-current {
+  border-color: var(--vd-pink, #ed1173);
+  background: var(--vd-pink-soft, #fdeef5);
+}
+.mp-guide-num {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f3f4f6;
+  color: var(--vd-ink, #1f2937);
+}
+.mp-guide-step.is-current .mp-guide-num {
+  background: var(--vd-pink, #ed1173);
+  color: #fff;
+}
+.mp-guide-step.is-done .mp-guide-num {
+  background: var(--vd-ok, #16a34a);
+  color: #fff;
+}
+.mp-guide-body {
+  min-width: 0;
+}
+.mp-guide-title {
+  margin: 2px 0 4px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--vd-ink, #1f2937);
+}
+.mp-guide-step.is-done .mp-guide-title {
+  color: var(--vd-muted, #6b7280);
+}
+.mp-guide-text {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--vd-muted, #6b7280);
+}
+.mp-guide-step.is-done .mp-guide-text {
+  margin-bottom: 0;
+}
+/* Analytics stat figures: no bigger than the page title. */
+.vd-app .mp-main-col .analytics-container .card-body h3 {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+}
+/* The section head already pads the panel; the old p-4 pushed Analytics off the grid. */
+.vd-app .mp-main-col .analytics-container.p-4 {
+  padding: 0 !important;
+}

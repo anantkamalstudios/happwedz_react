@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  setupSteps,
   plural,
   formatStorage,
   storageLine,
@@ -132,5 +133,37 @@ describe("plan limits (issue 7)", () => {
     expect(limitState(quota, "mediaFiles", 800).blocked).toBe(true);
     expect(limitState(quota, "storage").blocked).toBe(false);
     expect(limitState(null, "events").blocked).toBe(false);
+  });
+});
+
+describe("setupSteps (issue 15)", () => {
+  it("starts with nothing done and Create event / Upload photos as the main buttons", () => {
+    const { steps, doneCount, complete } = setupSteps({});
+    expect(doneCount).toBe(0);
+    expect(complete).toBe(false);
+    expect(steps.map((s) => s.action.label)).toEqual(["Create event", "Upload photos", "Share access code"]);
+    expect(steps.filter((s) => s.primary).map((s) => s.key)).toEqual(["event", "upload"]);
+  });
+
+  it("asks for an access code before uploading when the vendor has an event but no code", () => {
+    const upload = setupSteps({ events: 1 }).steps[1];
+    expect(upload.action).toEqual({ label: "Generate access code", to: "tokens-sharing" });
+    expect(setupSteps({ events: 1, codes: 1 }).steps[1].action.to).toBe("upload-media");
+  });
+
+  it("is complete once there are photos and a gallery view", () => {
+    expect(setupSteps({ events: 2, codes: 1, media: 40, views: 3 }).complete).toBe(true);
+    expect(setupSteps({ events: 2, codes: 1, media: 40 }).doneCount).toBe(2);
+  });
+});
+
+describe("Moments+ section addresses (issues 10 and 14)", () => {
+  it("gives every section its own address under /moments-plus, and back again", async () => {
+    const { MOMENTS_BASE, SECTION_BY_PATH, SECTION_PATHS, sectionUrl } = await import("./momentsRoutes");
+    expect(MOMENTS_BASE).toBe("/vendor-dashboard/moments-plus");
+    expect(sectionUrl("dashboard")).toBe(MOMENTS_BASE);
+    expect(sectionUrl("tokens-sharing")).toBe("/vendor-dashboard/moments-plus/access-codes");
+    expect(sectionUrl("packages-storage")).toBe("/vendor-dashboard/moments-plus/plans");
+    for (const [id, path] of Object.entries(SECTION_PATHS)) expect(SECTION_BY_PATH[path]).toBe(id);
   });
 });

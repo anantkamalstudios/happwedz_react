@@ -4,7 +4,8 @@ import { Modal, Button, Form } from "react-bootstrap";
 import { FiCalendar, FiMapPin, FiPlus, FiClock } from "react-icons/fi";
 import { IoCloudUploadOutline } from "react-icons/io5";
 import axiosInstance from "../../../../services/api/axiosInstance";
-import Loader from "../../../ui/Loader";
+import MomentsSkeleton from "./MomentsSkeleton";
+import SectionHead from "./SectionHead";
 
 import dayjs from "dayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -93,21 +94,21 @@ const Events = ({ onNavigate }) => {
   };
 
   if (loading) {
-    return <Loader />;
+    return <MomentsSkeleton variant="grid" label="Loading your events" />;
   }
 
   return (
     <div className="events-container">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div className="w-75">
-          <h3 className="fw-bold mb-1 inter">Events Management</h3>
-          <p className="text-muted mb-0 inter">Create and manage your events</p>
-        </div>
-        <LimitButton quota={quota} limitKey="events" onClick={() => setShowModal(true)} onViewPlans={viewPlans}>
-          <FiPlus size={18} aria-hidden="true" />
-          Create event
-        </LimitButton>
-      </div>
+      <SectionHead
+        title="Events"
+        sub="One event per wedding. Its photos, albums and access codes all belong to it."
+        actions={
+          <LimitButton quota={quota} limitKey="events" onClick={() => setShowModal(true)} onViewPlans={viewPlans}>
+            <FiPlus size={18} aria-hidden="true" />
+            Create event
+          </LimitButton>
+        }
+      />
 
       <div className="row g-4">
         {events.length > 0 ? (

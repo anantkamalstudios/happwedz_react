@@ -22,6 +22,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import "./tokens-sharing.css";
 import { formatDate as fmtDate, formatDateTime } from "../../../../utils/dateFormat";
+import SectionHead from "./SectionHead";
 import { storageLine, codeStatus, eventName, limitState, plural } from "./momentsFormat";
 
 const FilePreview = ({ file, index, onReplace, onRemove, disabled }) => {
@@ -144,7 +145,7 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
       }
     } catch (error) {
       console.error("Error fetching tokens:", error);
-      toast.error("Failed to load tokens");
+      toast.error("We couldn't load your access codes");
     }
   };
 
@@ -269,7 +270,7 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
     if (!formData.event_id) newErrors.event_id = "Event ID is required";
     if (!formData.collection) newErrors.collection = "Collection is required";
     if (!formData.visibility) newErrors.visibility = "Visibility is required";
-    if (!formData.token) newErrors.token = "Token is required";
+    if (!formData.token) newErrors.token = "Choose an access code";
     if (selectedFiles.length === 0)
       newErrors.files = "Please select at least one file";
 
@@ -352,28 +353,11 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
     }
   };
 
-  const getFileIcon = (file) => {
-    return file.type.startsWith("image/") ? (
-      <Image size={16} />
-    ) : (
-      <Video size={16} />
-    );
-  };
-
-  const formatFileSize = (bytes) => {
-    return (bytes / (1024 * 1024)).toFixed(2);
-  };
-
   const totalSelectedSize =
     selectedFiles.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024);
   const uploadLimit = limitState(quota, "mediaFiles", Math.max(1, selectedFiles.length));
   const canUpload =
     analytics?.usage?.canUpload && !uploadLimit.blocked && selectedFiles.length > 0 && !uploading;
-
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    toast.success("Token copied to clipboard!");
-  };
 
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
@@ -408,14 +392,10 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
   return (
     <div className="tokens-container">
       {/* Header */}
-      <div className="tokens-header">
-        <div>
-          <h3 className="page-title inter">Upload Media</h3>
-          <p className="page-subtitle inter">
-            Select a token and upload media to your event collections
-          </p>
-        </div>
-      </div>
+      <SectionHead
+        title="Upload media"
+        sub="Pick an access code, then add photos and videos to one of its event's albums."
+      />
 
       {/* Storage: one line, in the same units as every other Moments+ page. */}
       {analytics && (
@@ -446,13 +426,13 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
       {/* Token List */}
       <div className="table-card mb-4">
         <div className="p-3 border-bottom bg-light inter">
-          <h3 className="mb-0 fw-bold inter">Select a Token to Upload</h3>
+          <h3 className="mb-0 fw-bold inter">Choose an access code</h3>
         </div>
         <div className="table-responsive inter">
           <table className="tokens-table">
             <thead>
               <tr>
-                <th>Token Code</th>
+                <th>Access code</th>
                 <th>Type</th>
                 <th>Event</th>
                 <th>Status</th>
@@ -526,9 +506,9 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
                   <td colSpan="7" className="text-center py-5">
                     <div className="empty-state-content">
                       <AlertCircle size={48} className="text-muted mb-3" />
-                      <h4 className="text-muted">No tokens found</h4>
+                      <h4 className="text-muted">No access codes yet</h4>
                       <p className="text-muted">
-                        Create a token in the Tokens & Sharing page first.
+                        Generate one in Access codes first.
                       </p>
                     </div>
                   </td>
@@ -700,7 +680,7 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
 
             <div className="col-md-6">
               <label className="form-label fw-bold inter">
-                Token <span className="text-danger">*</span>
+                Access code <span className="text-danger">*</span>
               </label>
               <div className="input-group">
                 <span className="input-group-text bg-white inter">
@@ -723,15 +703,16 @@ const UploadMedia = ({ initialParams, onNavigate }) => {
                     setErrors((prev) => ({ ...prev, token: "" }));
                   }}
                 >
-                  <option value="">Select token</option>
+                  <option value="">Choose an access code</option>
                   {tokens.map((token) => {
                     const isForSelectedEvent =
                       formData.event_id &&
                       token.event_id?.toString() === formData.event_id?.toString();
                     return (
                       <option key={token.id} value={token.token}>
-                        {token.token} ({token.type})
-                        {isForSelectedEvent ? " - This Event" : ""}
+                        {token.token} · {token.type === "public" ? "Public" : "Private"} ·{" "}
+                        {eventName(token, new Map(events.map((e) => [Number(e.id), e])))}
+                        {isForSelectedEvent ? " (this event)" : ""}
                       </option>
                     );
                   })}

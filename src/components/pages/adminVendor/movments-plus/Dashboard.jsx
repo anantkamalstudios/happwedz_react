@@ -20,8 +20,9 @@ import {
 } from "react-icons/fi";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import "./dashboard.css";
-import Loader from "../../../ui/Loader";
+import MomentsSkeleton from "./MomentsSkeleton";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
+import GettingStarted from "./GettingStarted";
 import { formatStorage, storageLine, usagePercent, plural, recentActivity } from "./momentsFormat";
 const VendorDashboard = ({ onNavigate }) => {
   const [analytics, setAnalytics] = useState(null);
@@ -107,11 +108,7 @@ const VendorDashboard = ({ onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="movments-plus-dashboard-container w-100 justify-content-center">
-        <div className="loading-state">
-          <Loader />
-        </div>
-      </div>
+      <MomentsSkeleton variant="cards" label="Loading your Moments+ overview" />
     );
   }
 
@@ -175,6 +172,16 @@ const VendorDashboard = ({ onNavigate }) => {
         <MomentsQuotaBanner
           quota={quota}
           onUpgrade={onNavigate ? () => onNavigate("packages-storage") : undefined}
+        />
+
+        <GettingStarted
+          counts={{
+            events: Number(eventsTotal) || 0,
+            media: Number(media.total) || 0,
+            codes: Number(tokens.total) || 0,
+            views: Number(reach?.totalViews) || 0,
+          }}
+          onNavigate={onNavigate}
         />
 
         {/* Storage Warning */}
@@ -434,7 +441,7 @@ const VendorDashboard = ({ onNavigate }) => {
             <div className="card-header">
               <div className="card-title-group">
                 <FiKey size={20} />
-                <h5>Token Distribution</h5>
+                <h5>Access codes by type</h5>
               </div>
             </div>
             <div className="tokens-content">
@@ -463,7 +470,7 @@ const VendorDashboard = ({ onNavigate }) => {
               ) : (
                 <div className="empty-state-inline">
                   <FiKey size={28} />
-                  <p>No tokens created</p>
+                  <p>No access codes yet</p>
                 </div>
               )}
             </div>
@@ -503,7 +510,7 @@ const VendorDashboard = ({ onNavigate }) => {
                 <div className="action-icon">
                   <FiKey size={20} />
                 </div>
-                <span>Generate Token</span>
+                <span>Generate access code</span>
               </button>
               <button
                 className="action-button"

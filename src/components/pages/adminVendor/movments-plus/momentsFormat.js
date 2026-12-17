@@ -150,3 +150,48 @@ export function limitState(quotaResponse, key, amount = 1) {
     message: `You've used ${usedText} of ${limit.toLocaleString("en-IN")} ${what}${plan ? ` on ${plan}` : ""}.`,
   };
 }
+
+/**
+ * The three set-up steps shown on the Moments+ overview until all are done:
+ * create an event, upload its photos, share the gallery. Upload needs an
+ * access code (photos are filed under one), so step 2 says so when there is
+ * none yet and sends the vendor to make one first.
+ *
+ * Returns { steps: [{key, title, text, done, action, primary}], doneCount, complete }.
+ */
+export const setupSteps = ({ events = 0, media = 0, codes = 0, views = 0 } = {}) => {
+  const steps = [
+    {
+      key: "event",
+      title: "Create an event",
+      text: "One event per wedding, with the couple's names and the date.",
+      done: events > 0,
+      action: { label: "Create event", to: "events" },
+      primary: true,
+    },
+    {
+      key: "upload",
+      title: "Upload photos",
+      text:
+        codes > 0
+          ? "Add the photos and videos to an album in that event."
+          : "Generate an access code for the event, then add the photos to it.",
+      done: media > 0,
+      action:
+        codes > 0 || events === 0
+          ? { label: "Upload photos", to: "upload-media" }
+          : { label: "Generate access code", to: "tokens-sharing" },
+      primary: true,
+    },
+    {
+      key: "share",
+      title: "Share the gallery",
+      text: "Send the access code to the couple; they can pass it to guests.",
+      done: views > 0,
+      action: { label: "Share access code", to: "tokens-sharing" },
+      primary: false,
+    },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  return { steps, doneCount, complete: doneCount === steps.length };
+};

@@ -5,7 +5,7 @@ import { navItemForSlug } from "./vendorNav";
 import WhatsAppPage from "./crm/WhatsAppPage";
 import HomeAdmin from "./HomeAdmin";
 import Storefront from "./Storefront";
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import VendorDashboard from "./VendorDashboard";
 import StorefrontPage from "./StorefrontPage";
 import ReviewsPage from "./ReviewsPage";
@@ -40,7 +40,8 @@ const FeatureGuard = ({ module, title, description, features, children }) => {
 };
 
 const Main = () => {
-  const { slug } = useParams();
+  const { slug, section } = useParams();
+  const location = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [slug]);
@@ -61,7 +62,7 @@ const Main = () => {
         return <EnquiryManagement />;
       case "total-leads":
         return <VendorLeadsPage />;
-      case "movments-plus":
+      case "moments-plus":
         return <MovmentsPlus />;
       case "vendor-hygiene":
         return (
@@ -128,6 +129,16 @@ const Main = () => {
         return <HomeAdmin />;
     }
   };
+
+  // The old, misspelt address: bookmarks and emails still use it. Keeps the section.
+  if (slug === "movments-plus") {
+    return (
+      <Navigate
+        replace
+        to={`/vendor-dashboard/moments-plus${section ? `/${section}` : ""}${location.search}`}
+      />
+    );
+  }
 
   // Unknown slugs fall back to Home (as renderContent does), so the header does too.
   const page = navItemForSlug(slug) || navItemForSlug("vendor-home");
