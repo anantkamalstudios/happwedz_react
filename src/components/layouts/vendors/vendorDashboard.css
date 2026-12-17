@@ -949,6 +949,16 @@
 /* primary = filled pink, secondary = outline, ghost = text only,
    danger = destructive. The dashboard's ~400 Bootstrap buttons are mapped
    onto them here rather than rewritten one by one. */
+/* Small button, for rows and inline actions. */
+.vd-btn.vd-btn-sm {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .vd-btn.vd-btn-ghost {
   background: transparent;
   border-color: transparent;
