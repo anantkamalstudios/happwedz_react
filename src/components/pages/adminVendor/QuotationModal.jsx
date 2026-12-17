@@ -174,7 +174,7 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
         >
           <div className="modal-header custom-modal-header">
             <div className="text-center w-100 mb-4">
-              <h5 className="modal-title mb-0 text-danger">Quotations</h5>
+              <h5 className="modal-title mb-0">Quotations</h5>
               <small className="text-light d-block text-dark">
                 {quotationsList.length > 0
                   ? "Previous Quotations"

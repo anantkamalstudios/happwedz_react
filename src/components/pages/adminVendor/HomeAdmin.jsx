@@ -325,7 +325,7 @@ const HomeAdmin = () => {
 
           <div className="d-flex align-items-center gap-2">
             <Dropdown>
-              <Dropdown.Toggle id="vendor-frequency-dropdown" className="admin-frequency-dropdown-toggle">
+              <Dropdown.Toggle id="vendor-frequency-dropdown" variant="light" className="admin-frequency-dropdown-toggle">
                 <FiCalendar size={15} style={{ color: "#ed1173" }} aria-hidden="true" />
                 <span>{filterLabel}</span>
               </Dropdown.Toggle>

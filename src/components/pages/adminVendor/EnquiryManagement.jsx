@@ -28,6 +28,7 @@ import axiosInstance from "../../../services/api/axiosInstance";
 import { formatDate } from "../../../utils/dateFormat";
 import "./EnquiryManagement.css";
 import { API_BASE_URL } from "../../../config/constants";
+import { statusTone } from "./shared/statusTone";
 
 const EnquiryManagement = () => {
   const [activeFolder, setActiveFolder] = useState("all");
@@ -353,7 +354,7 @@ const EnquiryManagement = () => {
                 </div>
               </div>
               <div className="mt-2 text-muted fs-12 d-flex align-items-center gap-1">
-                <span className="fw-semibold" style={{ color: "#ed1173" }}>●</span>
+                <span className="fw-semibold vd-text-warn" aria-hidden="true">●</span>
                 <span>Requires response</span>
               </div>
             </div>
@@ -371,7 +372,7 @@ const EnquiryManagement = () => {
                 </div>
               </div>
               <div className="mt-2 text-muted fs-12 d-flex align-items-center gap-1">
-                <span className="fw-semibold" style={{ color: "#ed1173" }}>●</span>
+                <span className="fw-semibold vd-text-ok" aria-hidden="true">●</span>
                 <span>Successfully booked</span>
               </div>
             </div>
@@ -389,7 +390,7 @@ const EnquiryManagement = () => {
                 </div>
               </div>
               <div className="mt-2 text-muted fs-12 d-flex align-items-center gap-1">
-                <span className="fw-semibold" style={{ color: "#ed1173" }}>●</span>
+                <span className="fw-semibold vd-text-bad" aria-hidden="true">●</span>
                 <span>Not available / closed</span>
               </div>
             </div>
@@ -713,7 +714,8 @@ const EnquiryManagement = () => {
                         <button
                           key={status.id}
                           type="button"
-                          className={`enquiry-status-btn ${isActive ? "active" : ""}`}
+                          className={`enquiry-status-btn ${isActive ? `active is-${statusTone(status.id)}` : ""}`}
+                          aria-pressed={isActive}
                           onClick={() => handleAction(selectedLead, status.id)}
                         >
                           {status.name}

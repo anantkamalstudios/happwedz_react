@@ -9,6 +9,8 @@ import { formatDate } from "../../../utils/dateFormat";
 import { PiUsersLight } from "react-icons/pi";
 import { CiCalendarDate, CiTimer } from "react-icons/ci";
 import { IoAnalytics } from "react-icons/io5";
+import StatusChip from "./shared/StatusChip";
+import { leadStats } from "./leadStats";
 
 export default function VendorLeadsPage() {
   const [rows, setRows] = useState([]);
@@ -140,6 +142,8 @@ export default function VendorLeadsPage() {
     };
     fetchLeads();
   }, [vendorToken]);
+
+  const stats = leadStats(rows);
 
   const filteredRows = rows.filter((row) => {
     const searchLower = searchQuery.toLowerCase();
@@ -416,41 +420,11 @@ export default function VendorLeadsPage() {
           pointer-events: none;
         }
 
-        .export-btn {
-          padding: 0.625rem 1.25rem;
-          border-radius: 8px;
-          font-size: 0.875rem;
-          font-weight: 500;
-          border: 1px solid;
-          cursor: pointer;
-          transition: all 0.2s;
-          background: white;
-        }
 
-        .export-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
 
-        .export-btn.csv {
-          color: #0d6efd;
-          border-color: #0d6efd;
-        }
 
-        .export-btn.csv:hover:not(:disabled) {
-          background: #0d6efd;
-          color: white;
-        }
 
-        .export-btn.excel {
-          color: #198754;
-          border-color: #198754;
-        }
 
-        .export-btn.excel:hover:not(:disabled) {
-          background: #198754;
-          color: white;
-        }
 
         .table-container {
           background: white;
@@ -551,47 +525,11 @@ export default function VendorLeadsPage() {
           font-size: 0.8125rem;
         }
 
-        .badge {
-          display: inline-block;
-          padding: 0.375rem 0.75rem;
-          border-radius: 6px;
-          font-weight: 500;
-          font-size: 0.8125rem;
-        }
 
-        .badge.pending {
-          background: #fff3cd;
-          color: #856404;
-        }
 
-        .badge.approved {
-          background: #d1e7dd;
-          color: #0f5132;
-        }
 
-        .badge.declined {
-          background: #f8d7da;
-          color: #842029;
-        }
 
-        .action-btn {
-          width: 100%;
-          padding: 0.5rem 1rem;
-          border-radius: 6px;
-          border: none;
-          background: #e91e63;
-          color: white;
-          font-weight: 500;
-          font-size: 0.875rem;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
 
-        .action-btn:hover {
-          background: #c2185b;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 4px rgba(233, 30, 99, 0.3);
-        }
 
         .empty-state {
           text-align: center;
@@ -667,8 +605,8 @@ export default function VendorLeadsPage() {
                 <PiUsersLight size={30} />
               </div>
             </div>
-            <div className="stat-value">{rows.length}</div>
-            <div className="stat-change positive">Active leads</div>
+            <div className="stat-value">{stats.total}</div>
+            <div className="stat-change">In the selected period</div>
           </div>
 
           <div className="stat-card">
@@ -678,10 +616,10 @@ export default function VendorLeadsPage() {
                 <CiTimer size={30} />
               </div>
             </div>
-            <div className="stat-value">
-              {rows.filter((r) => r.status === "pending").length}
+            <div className="stat-value">{stats.pending}</div>
+            <div className={`stat-change ${stats.pending ? "vd-text-warn" : ""}`}>
+              Awaiting response
             </div>
-            <div className="stat-change">Awaiting response</div>
           </div>
 
           <div className="stat-card">
@@ -691,8 +629,8 @@ export default function VendorLeadsPage() {
                 <CiCalendarDate size={30} />
               </div>
             </div>
-            <div className="stat-value">{rows.length}</div>
-            <div className="stat-change positive">New leads</div>
+            <div className="stat-value">{stats.thisMonth}</div>
+            <div className="stat-change">Received this month</div>
           </div>
 
           <div className="stat-card">
@@ -702,17 +640,8 @@ export default function VendorLeadsPage() {
                 <IoAnalytics size={30} />
               </div>
             </div>
-            <div className="stat-value">
-              {rows.length > 0
-                ? Math.round(
-                    (rows.filter((r) => r.status !== "pending").length /
-                      rows.length) *
-                      100
-                  )
-                : 0}
-              %
-            </div>
-            <div className="stat-change positive">Replied leads</div>
+            <div className="stat-value">{stats.responseRate}%</div>
+            <div className="stat-change">Leads you have answered</div>
           </div>
         </div>
 
@@ -720,20 +649,34 @@ export default function VendorLeadsPage() {
         <div className="controls-bar">
           <div className="controls-row">
             <div className="controls-left">
-              <button
-                className="export-btn csv"
-                onClick={exportToCSV}
-                disabled={exporting || rows.length === 0}
+              {/* A disabled button shows no tooltip, so the reason sits on a
+                  wrapper that can be hovered and focused. */}
+              <span
+                className={rows.length === 0 ? "vd-disabled-why" : undefined}
+                title={rows.length === 0 ? "No leads to export yet" : undefined}
+                tabIndex={rows.length === 0 ? 0 : undefined}
               >
-                {exporting ? "Exporting..." : "Export CSV"}
-              </button>
-              <button
-                className="export-btn excel"
-                onClick={exportToExcel}
-                disabled={exporting || rows.length === 0}
+                <button
+                  className="vd-btn vd-btn-outline"
+                  onClick={exportToCSV}
+                  disabled={exporting || rows.length === 0}
+                >
+                  {exporting ? "Exporting..." : "Export CSV"}
+                </button>
+              </span>
+              <span
+                className={rows.length === 0 ? "vd-disabled-why" : undefined}
+                title={rows.length === 0 ? "No leads to export yet" : undefined}
+                tabIndex={rows.length === 0 ? 0 : undefined}
               >
-                {exporting ? "Exporting..." : "Export Excel"}
-              </button>
+                <button
+                  className="vd-btn vd-btn-outline"
+                  onClick={exportToExcel}
+                  disabled={exporting || rows.length === 0}
+                >
+                  {exporting ? "Exporting..." : "Export Excel"}
+                </button>
+              </span>
             </div>
 
             <div className="controls-right">
@@ -818,14 +761,7 @@ export default function VendorLeadsPage() {
                         {formatDate(row.eventDate)}
                       </td>
                       <td>
-                        <span
-                          className={`badge text-black border border-dark-subtle ${
-                            row.status || "pending"
-                          }`}
-                        >
-                          {(row.status || "pending").charAt(0).toUpperCase() +
-                            (row.status || "pending").slice(1)}
-                        </span>
+                        <StatusChip status={row.status || "pending"} />
                       </td>
                       <td style={{ maxWidth: "250px" }}>
                         <div
@@ -840,7 +776,7 @@ export default function VendorLeadsPage() {
                       </td>
                       <td>
                         <button
-                          className="action-btn"
+                          className="vd-btn vd-btn-primary vd-btn-block"
                           onClick={() => openModal(row)}
                         >
                           Send Quotation

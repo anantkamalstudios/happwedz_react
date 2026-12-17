@@ -153,9 +153,13 @@ const MovmentsPlus = () => {
 
         <div className="col-lg-2 col-md-3 border-end pe-lg-4 pe-md-3 d-none d-md-block">
           <div className="sticky-top" style={{ top: "20px" }}>
-            <h4 className="mb-4 fw-bold" style={{ color: "#2c3e50" }}>
-              Moments+
-            </h4>
+            {/* The page title above already says Moments+; this only labels the menu. */}
+            <div
+              className="text-uppercase fw-semibold mb-3"
+              style={{ fontSize: 12, letterSpacing: "0.06em", color: "#6b7280" }}
+            >
+              Sections
+            </div>
             <Nav className="flex-column custom-sidebar d-flex">
               {menuItems.map((item) => (
                 <Nav.Link

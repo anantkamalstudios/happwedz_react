@@ -6,6 +6,7 @@ import { MyProvider } from "../../context/useContext";
 import { FilterProvider } from "../../context/realWedding.context.jsx";
 import SEO from "../common/SEO";
 import VendorDashboardLayout from "./vendors/VendorDashboardLayout";
+import DashboardAssistant from "./vendors/DashboardAssistant";
 
 // The Gennie chat widget is a floating button in the bottom-right corner — it is
 // never part of first paint, but its ~33KB of source (plus the lucide-react icon
@@ -65,7 +66,15 @@ export default function MainLayout() {
             <VendorDashboardLayout>
               <Outlet />
             </VendorDashboardLayout>
-            {chatbot}
+            {/* Without the public site's wrapper, which sat 10vh up the screen
+                over form fields and caught clicks; the vendor can hide it. */}
+            {idle && (
+              <DashboardAssistant>
+                <Suspense fallback={null}>
+                  <HomeGennie />
+                </Suspense>
+              </DashboardAssistant>
+            )}
           </FilterProvider>
         </MyProvider>
       </>

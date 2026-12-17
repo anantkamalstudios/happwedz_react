@@ -426,6 +426,27 @@
   box-shadow: 0 1px 3px rgba(237, 17, 115, 0.15);
 }
 
+/* The chosen status takes its meaning's colour: amber pending, green booked,
+   red declined (dashboard status tokens, issue 27). */
+.enquiry-status-btn.active.is-warn {
+  background: var(--vd-warn-bg, #fffbeb);
+  color: var(--vd-warn, #b45309);
+  border-color: #fde68a;
+  box-shadow: none;
+}
+.enquiry-status-btn.active.is-ok {
+  background: var(--vd-ok-bg, #ecfdf3);
+  color: var(--vd-ok, #15803d);
+  border-color: #bbf7d0;
+  box-shadow: none;
+}
+.enquiry-status-btn.active.is-bad {
+  background: var(--vd-bad-bg, #fef2f2);
+  color: var(--vd-bad, #b91c1c);
+  border-color: #fecaca;
+  box-shadow: none;
+}
+
 .enquiry-reply-btn {
   background: #ed1173;
   color: #ffffff;

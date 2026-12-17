@@ -322,8 +322,9 @@
 }
 
 .listing-checklist-title {
-  font-size: 1.1rem;
-  font-weight: 700;
+  /* !important: the public site forces h2 to 40px with !important. */
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
   color: var(--hw-text-dark);
   margin: 0 0 0.2rem;
 }

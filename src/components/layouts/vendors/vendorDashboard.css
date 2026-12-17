@@ -883,3 +883,255 @@
     flex: 1;
   }
 }
+
+/* =====================================================================
+   Phase 5: visual consistency. Everything is scoped to .vd-app, so the
+   public site keeps its own styles.
+   ===================================================================== */
+
+/* ---------- 24. one page title, one content container ---------- */
+/* The public site sets h1 { font-size: 48px !important }, which beat the
+   dashboard title. Same size, weight and colour on every page. */
+.vd-app .vd-page-header .vd-page-title {
+  font-size: 24px !important;
+  font-weight: 600 !important;
+  line-height: 1.25;
+  color: var(--vd-ink) !important;
+}
+@media (max-width: 575.98px) {
+  .vd-app .vd-page-header .vd-page-title {
+    font-size: 20px !important;
+  }
+}
+/* Pages each capped themselves at 1140-1400px and centred, so on a wide
+   screen some lined up under the title and some did not. Every page now
+   fills the main column; the shell's padding is the only gutter. */
+.vd-shell-main > .container,
+.vd-shell-main > .container-fluid,
+.vd-shell-main .vendor-crm-dashboard,
+.vd-shell-main .store-front-navbar,
+.vd-shell-main .gp-container,
+.vd-shell-main .igd-container,
+.vd-shell-main .gallery-container,
+.vd-shell-main .packages-storage-container {
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.vd-shell-main .vendor-crm-dashboard,
+.vd-shell-main .gp-page {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- 25. four button variants ---------- */
+/* primary = filled pink, secondary = outline, ghost = text only,
+   danger = destructive. The dashboard's ~400 Bootstrap buttons are mapped
+   onto them here rather than rewritten one by one. */
+.vd-btn.vd-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--vd-pink);
+}
+.vd-btn.vd-btn-ghost:hover {
+  background: var(--vd-pink-soft);
+}
+.vd-btn.vd-btn-danger {
+  background: var(--vd-bad);
+  border-color: var(--vd-bad);
+  color: #fff;
+}
+.vd-btn.vd-btn-danger:hover {
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #fff;
+}
+.vd-btn:disabled,
+.vd-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+/* A disabled button shows no tooltip of its own, so the reason sits on a
+   wrapper that can still be hovered and focused. */
+.vd-disabled-why {
+  display: inline-flex;
+  cursor: not-allowed;
+}
+
+.vd-app .btn {
+  border-radius: 8px;
+}
+.vd-app .btn-primary,
+.vd-app .btn-success {
+  background-color: var(--vd-pink) !important;
+  border-color: var(--vd-pink) !important;
+  color: #fff !important;
+}
+.vd-app .btn-primary:hover,
+.vd-app .btn-primary:focus-visible,
+.vd-app .btn-success:hover,
+.vd-app .btn-success:focus-visible {
+  background-color: #d10f66 !important;
+  border-color: #d10f66 !important;
+}
+.vd-app .btn-outline-primary,
+.vd-app .btn-outline-secondary,
+.vd-app .btn-secondary,
+.vd-app .btn-light {
+  background-color: var(--vd-surface) !important;
+  border-color: var(--vd-line) !important;
+  color: var(--vd-ink) !important;
+}
+.vd-app .btn-outline-primary:hover,
+.vd-app .btn-outline-secondary:hover,
+.vd-app .btn-secondary:hover,
+.vd-app .btn-light:hover {
+  border-color: var(--vd-pink) !important;
+  color: var(--vd-pink) !important;
+}
+.vd-app .btn-link {
+  color: var(--vd-pink);
+}
+.vd-app .btn-danger {
+  background-color: var(--vd-bad) !important;
+  border-color: var(--vd-bad) !important;
+  color: #fff !important;
+}
+.vd-app .btn-outline-danger {
+  background-color: var(--vd-surface) !important;
+  border-color: #fca5a5 !important;
+  color: var(--vd-bad) !important;
+}
+.vd-app .btn-outline-danger:hover {
+  background-color: var(--vd-bad-bg) !important;
+  border-color: var(--vd-bad) !important;
+}
+.vd-app .btn:disabled,
+.vd-app .btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- 27. status colours ---------- */
+/* green = done, amber = needs action, red = declined or failed,
+   grey = neutral or archived. Tone comes from shared/statusTone.js. */
+.vd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.vd-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.vd-status-ok {
+  background: var(--vd-ok-bg);
+  border-color: #bbf7d0;
+  color: var(--vd-ok);
+}
+.vd-status-warn {
+  background: var(--vd-warn-bg);
+  border-color: #fde68a;
+  color: var(--vd-warn);
+}
+.vd-status-bad {
+  background: var(--vd-bad-bg);
+  border-color: #fecaca;
+  color: var(--vd-bad);
+}
+.vd-status-neutral {
+  background: #f3f4f6;
+  border-color: var(--vd-line);
+  color: #4b5563;
+}
+.vd-text-ok { color: var(--vd-ok) !important; }
+.vd-text-warn { color: var(--vd-warn) !important; }
+.vd-text-bad { color: var(--vd-bad) !important; }
+.vd-text-neutral { color: var(--vd-muted) !important; }
+
+/* ---------- 28. the assistant must not cover the page ---------- */
+/* Room below the last field or chart, so it can scroll clear of the
+   floating assistant button. */
+.vd-shell-main {
+  padding-bottom: 112px;
+}
+.vd-assistant .hw-gennie-launcher {
+  right: 24px !important;
+  bottom: 24px !important;
+  width: 60px !important;
+  height: 60px !important;
+}
+/* Lifted above the Storefront save bar, whose Save button sits in the same
+   corner. */
+body:has(.vd-savebar) .vd-assistant .hw-gennie-launcher {
+  bottom: 96px !important;
+}
+.vd-assistant-hide {
+  position: fixed;
+  right: 18px;
+  bottom: 74px;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--vd-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--vd-muted);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+body:has(.vd-savebar) .vd-assistant-hide {
+  bottom: 146px;
+}
+/* Only while the round launcher is showing, not over the open chat. */
+.vd-assistant:has(.hw-gennie-launcher) .vd-assistant-hide {
+  display: inline-flex;
+}
+.vd-assistant-hide:hover {
+  color: var(--vd-ink);
+}
+.vd-assistant-show {
+  position: fixed;
+  right: 0;
+  bottom: 24px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--vd-line);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+  background: #fff;
+  color: var(--vd-ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+body:has(.vd-savebar) .vd-assistant-show {
+  bottom: 96px;
+}
+.vd-assistant-show:hover {
+  color: var(--vd-pink);
+}
+.vd-assistant-hide:focus-visible,
+.vd-assistant-show:focus-visible {
+  outline: 2px solid var(--vd-pink);
+  outline-offset: 2px;
+}
