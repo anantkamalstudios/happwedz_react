@@ -23,7 +23,9 @@ const MomentsQuotaBanner = ({ quota, onUpgrade }) => {
 
   if (!expired && !over.length) return null;
 
-  const planName = quota.plan?.name || "your current plan";
+  // Always "Moments+ Basic", never bare "Basic": the vendor's listing has its own
+  // plan (e.g. Premium Listing) and a bare name read as if that plan were Basic.
+  const planName = quota.plan?.name ? `Moments+ ${quota.plan.name}` : "your Moments+ plan";
 
   // "Storage and Media files", not "Storage, Media files" — this is read, not scanned.
   const overList =
@@ -42,8 +44,8 @@ const MomentsQuotaBanner = ({ quota, onUpgrade }) => {
       <div className="moments-quota-banner__body">
         <h4 className="moments-quota-banner__title inter">
           {expired
-            ? `Your ${quota.expiredFrom || "Moments+"} plan has ended`
-            : `You are over the ${planName} limit`}
+            ? `Your Moments+ ${quota.expiredFrom ? `${quota.expiredFrom} ` : ""}plan has ended`
+            : `You are over your ${planName} plan limits`}
         </h4>
 
         <p className="moments-quota-banner__text inter">
@@ -52,6 +54,7 @@ const MomentsQuotaBanner = ({ quota, onUpgrade }) => {
           {expired
             ? `You are now on ${planName}.`
             : ""}
+          {" "}Moments+ has its own plan, separate from your listing plan.
           {over.length
             ? ` You are currently over the ${overList} allowance${
                 over.length > 1 ? "s" : ""

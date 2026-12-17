@@ -5,7 +5,6 @@ import {
   FiImage,
   FiKey,
   FiEye,
-  FiClock,
   FiPackage,
   FiAlertCircle,
   FiCheckCircle,
@@ -22,35 +21,17 @@ import axiosInstance from "../../../../services/api/axiosInstance";
 import "./dashboard.css";
 import Loader from "../../../ui/Loader";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
-import { useSelector } from "react-redux";
-import { formatDate as fmtDate, formatDateWithWeekday } from "../../../../utils/dateFormat";
+import { formatDate as fmtDate } from "../../../../utils/dateFormat";
 const VendorDashboard = ({ onNavigate }) => {
   const [analytics, setAnalytics] = useState(null);
   const [quota, setQuota] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const vendor = useSelector((state) => state.vendorAuth.vendor);
-  console.log("vendor -> ", vendor);
+  // When the numbers were last loaded. Replaces a ticking clock and an
+  // "Online" badge, which told the vendor nothing about their galleries.
+  const [loadedAt, setLoadedAt] = useState(null);
   useEffect(() => {
     fetchDashboardAnalytics();
-
-    const timeInterval = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    return () => {
-      clearInterval(timeInterval);
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
   }, []);
 
   // Moments+ allowances: what the plan grants and how much is left.
@@ -70,9 +51,11 @@ const VendorDashboard = ({ onNavigate }) => {
 
     return (
       <>
-        <div className="progress-bar">
+        {/* mp-progress, not Bootstrap's progress-bar: that class brought its own
+            layout and colours and left the bar looking empty. */}
+        <div className="mp-progress" role="progressbar" aria-valuenow={q.percentUsed} aria-valuemin={0} aria-valuemax={100} aria-label={`${q.label || "Allowance"} used`}>
           <div
-            className="progress-fill pink"
+            className="mp-progress-fill"
             style={{
               width: `${q.percentUsed}%`,
               // Red once the allowance is gone, so it reads as a stop, not progress.
@@ -102,6 +85,7 @@ const VendorDashboard = ({ onNavigate }) => {
 
       if (response.data.success) {
         setAnalytics(response.data);
+        setLoadedAt(new Date());
       } else {
         setError("Failed to load dashboard data");
       }
@@ -134,15 +118,9 @@ const VendorDashboard = ({ onNavigate }) => {
     return `${mb.toFixed(0)} MB`;
   };
 
-  const formatTime = () => {
-    return currentTime.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  };
-
-  const formatFullDate = () => formatDateWithWeekday(currentTime, { long: true });
+  const loadedAtLabel = loadedAt
+    ? loadedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
+    : null;
 
   if (loading) {
     return (
@@ -171,44 +149,32 @@ const VendorDashboard = ({ onNavigate }) => {
   }
 
   const { package: pkg, media, tokens, reach, activity, usage } = analytics;
+  // Storage from the Moments+ plan in force, the same numbers the limits and the
+  // banner use. The analytics package can be an older plan (it said 250 GB
+  // while the vendor was on Basic). Falls back to it if the quota call failed.
+  const storage = quotaFor("storage");
 
   return (
     <>
       <div className="movements-plus-dashboard-container">
         {/* Header with Status */}
-        <div className="dashboard-header px-0">
-          <div className="header-left w-100 px-2">
-            <h3 className="dashboard-title text-start text-black">
-              Dashboard Overview
-            </h3>
-            <div className="status-bar w-100 d-flex justify-content-between flex-wrap gap-3">
-              <div className="d-flex gap-3 flex-wrap align-items-center">
-                <div
-                  className={`status-indicator inter ${
-                    isOnline ? "online" : "offline"
-                  }`}
-                >
-                  <span className="status-dot inter"></span>
-                  {isOnline ? "Online" : "Offline"}
-                </div>
-                <div className="time-display inter text-black fs-16">
-                  <FiClock size={14} />
-                  <span>{formatTime()}</span>
-                </div>
-                <div className="date-display inter text-black fs-16">
-                  {formatFullDate()}
-                </div>
-              </div>
-
-              <button
-                className="btn-refresh inter"
-                onClick={fetchDashboardAnalytics}
-              >
-                <VscRefresh size={18} />
-                Refresh Data
-              </button>
-            </div>
+        {/* A section heading under the page title "Moments+", not a second
+            page title. */}
+        <div className="mp-section-head">
+          <div>
+            <h2 className="mp-section-title">Overview</h2>
+            {loadedAtLabel && (
+              <p className="mp-section-sub">Updated at {loadedAtLabel}</p>
+            )}
           </div>
+          <button
+            type="button"
+            className="vd-btn vd-btn-outline"
+            onClick={fetchDashboardAnalytics}
+          >
+            <VscRefresh size={16} aria-hidden="true" />
+            Refresh
+          </button>
         </div>
 
         {/* Plan ended, or holding more than the current plan allows. Says so before
@@ -235,26 +201,49 @@ const VendorDashboard = ({ onNavigate }) => {
               <div className="stat-icon-wrapper pink">
                 <FiPackage size={24} />
               </div>
-              <span className="stat-trend positive">
-                <FiTrendingUp size={14} />
-                {pkg.usagePercent}%
-              </span>
+              {/* A share of the allowance, not a trend: grey, no arrow. */}
+              {storage && (
+                <span className="stat-trend neutral">
+                  {storage.unlimited ? "Unlimited" : `${storage.percentUsed}% used`}
+                </span>
+              )}
             </div>
             <div className="stat-body">
               <h3 className="stat-value text-black">
-                {formatBytes(pkg.usedMB)}
+                {formatBytes(storage ? storage.used : pkg.usedMB)}
               </h3>
-              <p className="stat-label">Storage Used</p>
-              <div className="progress-bar">
-                <div
-                  className="progress-fill pink"
-                  style={{ width: `${pkg.usagePercent}%` }}
-                ></div>
-              </div>
-              <p className="stat-detail d-flex justify-content-center my-2 pt-2">
-                {formatBytes(pkg.remainingMB)} of {formatBytes(pkg.limitMB)}{" "}
-                remaining
-              </p>
+              <p className="stat-label">Storage used</p>
+              {storage ? (
+                storage.unlimited ? (
+                  <p className="stat-detail d-flex justify-content-center my-2 pt-2">
+                    Unlimited on {quota?.plan?.name || "your plan"}
+                  </p>
+                ) : (
+                  <>
+                    <div className="mp-progress" role="progressbar" aria-valuenow={storage.percentUsed} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used">
+                      <div
+                        className="mp-progress-fill"
+                        style={{
+                          width: `${storage.percentUsed}%`,
+                          background: storage.exhausted ? "#c0392b" : undefined,
+                        }}
+                      />
+                    </div>
+                    <p className="stat-detail d-flex justify-content-center my-2 pt-2">
+                      {formatBytes(storage.remaining)} of {formatBytes(storage.limit)} remaining
+                    </p>
+                  </>
+                )
+              ) : (
+                <>
+                  <div className="mp-progress" role="progressbar" aria-valuenow={pkg.usagePercent} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used">
+                    <div className="mp-progress-fill" style={{ width: `${pkg.usagePercent}%` }} />
+                  </div>
+                  <p className="stat-detail d-flex justify-content-center my-2 pt-2">
+                    {formatBytes(pkg.remainingMB)} of {formatBytes(pkg.limitMB)} remaining
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -263,28 +252,27 @@ const VendorDashboard = ({ onNavigate }) => {
               <div className="stat-icon-wrapper pink">
                 <FiImage size={24} />
               </div>
-              <span className="stat-trend positive">
-                <FiImage size={14} />
-                {quotaFor("mediaFiles")?.unlimited
-                  ? "∞"
-                  : quotaFor("mediaFiles")
-                    ? `${quotaFor("mediaFiles").percentUsed}%`
-                    : ""}
-              </span>
+              {quotaFor("mediaFiles") && (
+                <span className="stat-trend neutral">
+                  {quotaFor("mediaFiles").unlimited
+                    ? "Unlimited"
+                    : `${quotaFor("mediaFiles").percentUsed}% used`}
+                </span>
+              )}
             </div>
             <div className="stat-body">
               <h3 className="stat-value text-black">
                 {media.total.toLocaleString()}
               </h3>
-              <p className="stat-label">Total Media Files</p>
+              <p className="stat-label">Media files</p>
               <AllowanceBar q={quotaFor("mediaFiles")} />
               <div className="stat-breakdown d-flex justify-content-center my-2 pt-2">
-                <span>{media.byCollection.length} Collections</span>
+                <span>{media.byCollection.length} collections</span>
                 <span>•</span>
                 <span className="d-flex justify-content-center">
                   {media.visibility.find((v) => v.type === "Public")?.count ||
                     0}{" "}
-                  Public
+                  public
                 </span>
               </div>
             </div>
@@ -295,19 +283,15 @@ const VendorDashboard = ({ onNavigate }) => {
               <div className="stat-icon-wrapper pink">
                 <FiEye size={24} />
               </div>
-              <span className="stat-trend positive">
-                <FiTrendingUp size={14} />
-                24.8%
-              </span>
             </div>
             <div className="stat-body">
               <h3 className="stat-value text-black">
                 {reach.totalViews.toLocaleString()}
               </h3>
-              <p className="stat-label">Total Gallery Views</p>
+              <p className="stat-label">Gallery views</p>
               <div className="stat-breakdown d-flex justify-content-center my-2 pt-2">
                 <span>
-                  {reach.uniqueViews.toLocaleString()} Unique Visitors
+                  {reach.uniqueViews.toLocaleString()} unique visitors
                 </span>
               </div>
             </div>
@@ -318,19 +302,15 @@ const VendorDashboard = ({ onNavigate }) => {
               <div className="stat-icon-wrapper pink">
                 <FiKey size={24} />
               </div>
-              <span className="stat-trend neutral">
-                <FiActivity size={14} />
-                {tokens.active}
-              </span>
             </div>
             <div className="stat-body">
               <h3 className="stat-value text-black">{tokens.total}</h3>
-              <p className="stat-label">Access Codes</p>
+              <p className="stat-label">Access codes</p>
               <AllowanceBar q={quotaFor("accessCodes")} />
               <div className="stat-breakdown d-flex justify-content-center my-2 pt-2">
-                <span>{tokens.active} Active</span>
+                <span>{tokens.active} active</span>
                 <span>•</span>
-                <span>{tokens.total - tokens.active} Inactive</span>
+                <span>{tokens.total - tokens.active} inactive</span>
               </div>
             </div>
           </div>

@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import vendorsAuthApi, {
   vendorsApi,
@@ -1145,7 +1144,7 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
         </div>
         <div className="mb-3">
           <label htmlFor={fieldId("gstin")} className="form-label fs-16">
-            GSTIN <span className="text-muted fs-14">(optional)</span>
+            GSTIN<span className="text-muted fs-14 fw-normal ms-1">(optional)</span>
           </label>
           <input
             id={fieldId("gstin")}
@@ -1153,10 +1152,9 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
             aria-describedby={`${fieldId("gstin")}-help${validationErrors.gstin ? ` ${fieldId("gstin")}-error` : ""}`}
             name="gstin"
             type="text"
-            className="form-control fs-14"
-            placeholder="27AABCU9603R1ZN"
+            className="form-control fs-14 vd-upper"
+            placeholder="15 characters, e.g. 27ABCDE1234F1Z5"
             maxLength={15}
-            style={{ textTransform: "uppercase" }}
             value={formData.attributes?.gstin || ""}
             onChange={handleAttributeChange}
             onBlur={handleContactBlur}
@@ -1185,15 +1183,6 @@ const BusinessDetails = ({ formData, setFormData, onVerificationSubmitted }) => 
           />
         )}
 
-        <div className="p-3 border rounded mb-4 bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <div>
-            <h6 className="mb-1 fw-bold">Password</h6>
-            <span className="text-muted small">Change your password in Settings → Account &amp; Security.</span>
-          </div>
-          <Link to="/vendor-dashboard/vendor-setting?tab=security" className="btn btn-outline-secondary btn-sm fs-14">
-            Change password
-          </Link>
-        </div>
       </div>
       {error && <div className="alert alert-danger mt-2">{error}</div>}
       {success && <div className="alert alert-success mt-2">{success}</div>}

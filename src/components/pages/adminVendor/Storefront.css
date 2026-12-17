@@ -78,10 +78,12 @@
    pink hover made the item under the resting cursor (usually the one below
    the tab just clicked, once the page scrolled) look selected as well. */
 @media (hover: hover) {
+  /* A light tint only, no border: with a border the item under a resting
+     cursor looked like a second selected tab. */
   .storefront-sidebar-card .sidebar-nav-item:not(.active):hover {
-    background-color: #f1f5f9 !important;
+    background-color: #f8fafc !important;
     color: #1e293b !important;
-    border-color: #e2e8f0 !important;
+    border-color: transparent !important;
     transform: none !important;
   }
 }
@@ -116,6 +118,20 @@
   color: #ffffff !important;
 }
 
+/* The ✓ inside a "complete" mark. The grey icon colour above reached it too,
+   so a done section showed a plain green dot instead of a tick. */
+.storefront-sidebar-card .sidebar-nav-item .sf-tab-mark--done svg,
+.storefront-sidebar-card .sidebar-nav-item:hover .sf-tab-mark--done svg {
+  color: #ffffff !important;
+  font-size: 0.75rem !important;
+}
+.storefront-sidebar-card .sidebar-nav-item.active .sf-tab-mark--done {
+  background: #ffffff;
+}
+.storefront-sidebar-card .sidebar-nav-item.active .sf-tab-mark--done svg {
+  color: #16a34a !important;
+}
+
 /* Right Content Area Alignment (Cleans up extra outer margins from sub-forms) */
 .storefront-content-area {
   min-height: 500px;
@@ -138,4 +154,17 @@
   border: 1px solid #fce7f3;
   box-shadow: 0 2px 10px rgba(237, 17, 115, 0.03);
   padding: 24px;
+}
+
+/* The save bar belongs to the form above it. The form wrappers carry their
+   own bottom margin (my-5 = 48px) on top of the bar's 20px, which left the
+   bar floating 68px under the card. Close that to one small, fixed gap. */
+.storefront-content-area > :has(+ .vd-savebar) {
+  margin-bottom: 0 !important;
+}
+/* The "> div" reset above strips top margin and padding from every direct
+   child, and the save bar is one: give both back. */
+.storefront-content-area > .vd-savebar {
+  margin-top: 12px !important;
+  padding-top: 12px !important;
 }

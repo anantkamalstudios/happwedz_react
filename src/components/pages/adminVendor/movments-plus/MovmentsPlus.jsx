@@ -27,6 +27,7 @@ import { IoCloudUploadOutline, IoSettingsOutline } from "react-icons/io5";
 import { TbDeviceDesktopAnalytics, TbLibraryPhoto } from "react-icons/tb";
 import { GrStorage } from "react-icons/gr";
 import { GoPeople } from "react-icons/go";
+import "./moments-shell.css";
 
 const MovmentsPlus = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -120,7 +121,9 @@ const MovmentsPlus = () => {
   };
 
   return (
-    <div className="container-fluid py-3 px-3 px-lg-4 px-xl-5 movments-plus-container">
+    // No extra side padding: the dashboard shell already sets the gutter, so
+    // the menu lines up under the page title.
+    <div className="container-fluid px-0 py-1 movments-plus-container">
       <div className="row">
         {/* Mobile Navigation */}
         <div className="col-12 d-md-none mb-3">
@@ -151,16 +154,11 @@ const MovmentsPlus = () => {
           </div>
         </div>
 
-        <div className="col-lg-2 col-md-3 border-end pe-lg-4 pe-md-3 d-none d-md-block">
+        <div className="mp-nav-col col-md-3 border-end pe-md-3 d-none d-md-block">
           <div className="sticky-top" style={{ top: "20px" }}>
             {/* The page title above already says Moments+; this only labels the menu. */}
-            <div
-              className="text-uppercase fw-semibold mb-3"
-              style={{ fontSize: 12, letterSpacing: "0.06em", color: "#6b7280" }}
-            >
-              Sections
-            </div>
-            <Nav className="flex-column custom-sidebar d-flex">
+            <div className="mp-nav-label">Sections</div>
+            <Nav className="flex-column custom-sidebar mp-nav d-flex" aria-label="Moments+ sections">
               {menuItems.map((item) => (
                 <Nav.Link
                   key={item.id}
@@ -168,6 +166,7 @@ const MovmentsPlus = () => {
                   className={`sidebar-item d-flex align-items-center ${
                     activeTab === item.id ? "active" : ""
                   }`}
+                  aria-current={activeTab === item.id ? "page" : undefined}
                 >
                   <span className="icon-wrap">{item.icon}</span>
                   <span className="label-text">{item.label}</span>
@@ -177,7 +176,7 @@ const MovmentsPlus = () => {
           </div>
         </div>
 
-        <div className="col-lg-10 col-md-9 col-12">
+        <div className="mp-main-col col-lg-10 col-md-9 col-12">
           <div style={{ minHeight: "500px" }}>{renderContent()}</div>
         </div>
       </div>

@@ -1060,6 +1060,22 @@
 .vd-text-bad { color: var(--vd-bad) !important; }
 .vd-text-neutral { color: var(--vd-muted) !important; }
 
+/* A placeholder is a hint, not a value: Bootstrap's near-black default made
+   example text (a sample GSTIN) look like something already filled in. */
+.vd-app .form-control::placeholder,
+.vd-app .form-select::placeholder,
+.vd-app textarea::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+/* Codes typed in capitals (GSTIN, PAN) without shouting the hint text. */
+.vd-app .vd-upper {
+  text-transform: uppercase;
+}
+.vd-app .vd-upper::placeholder {
+  text-transform: none;
+}
+
 /* ---------- 28. the assistant must not cover the page ---------- */
 /* Room below the last field or chart, so it can scroll clear of the
    floating assistant button. */

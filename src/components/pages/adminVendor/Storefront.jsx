@@ -1780,14 +1780,16 @@ const Storefront = () => {
   ];
 
   // Issue 18: required tabs first, each with its status from the shared
-  // completion config (✓ done, amber dot = needs attention, nothing = optional).
+  // completion config (✓ done, amber dot = needs attention). Everything under
+  // "Optional" can be left empty, which the heading says outright, so a section
+  // with no mark there reads as "optional", not "forgotten".
   const tabStatus = tabStatuses(storefrontItems || []);
   const requiredTabIds = [...new Set(STOREFRONT_SECTIONS.filter((s) => s.required).map((s) => s.tab))];
   const requiredTabs = requiredTabIds.map((id) => menuItems.find((m) => m.id === id)).filter(Boolean);
   const optionalTabs = menuItems.filter((m) => !requiredTabIds.includes(m.id));
   const tabGroups = [
     { label: "Required", items: requiredTabs },
-    { label: "More details", items: optionalTabs },
+    { label: "Optional", items: optionalTabs },
   ];
 
   // Scroll to top on mount
