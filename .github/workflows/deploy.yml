@@ -76,21 +76,47 @@ jobs:
           name: dist
           path: dist
 
+      # The server's SSH port sometimes does not answer GitHub's runners on
+      # the first try, and one miss used to fail the whole deploy. Try up to
+      # five times over about two minutes before giving up.
       - name: Set up SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          for attempt in 1 2 3 4 5; do
+            if ssh-keyscan -T 20 -p "$SSH_PORT" "$SSH_HOST" > /tmp/host_keys 2>/dev/null && [ -s /tmp/host_keys ]; then
+              cat /tmp/host_keys >> ~/.ssh/known_hosts
+              echo "Server reached on attempt $attempt."
+              exit 0
+            fi
+            echo "Server did not answer on SSH (attempt $attempt of 5)."
+            [ "$attempt" -lt 5 ] && sleep $((attempt * 10))
+          done
+          echo "::error::Could not reach the server's SSH port after 5 attempts. Check the server is up and its firewall or fail2ban is not blocking GitHub's runners."
+          exit 1
 
       - name: Upload files
         env:
-          SSH: ssh -p ${{ secrets.SSH_PORT }}
+          SSH: ssh -p ${{ secrets.SSH_PORT }} -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
           DEST: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
         run: |
+          # rsync only sends what is missing, so a retry after a dropped
+          # connection picks up where it stopped.
+          retry() {
+            for attempt in 1 2 3 4; do
+              "$@" && return 0
+              echo "Upload failed (attempt $attempt of 4)."
+              [ "$attempt" -lt 4 ] && sleep $((attempt * 10))
+            done
+            return 1
+          }
           # 1) Upload new files except index.html. Old hashed assets stay,
           #    so visitors with the old page open still load their files.
-          rsync -az --chown=www:www -e "$SSH" --exclude index.html \
+          retry rsync -az --chown=www:www -e "$SSH" --exclude index.html \
             --exclude .user.ini --exclude .well-known dist/ "$DEST"
           # 2) Upload index.html last so the new version goes live all at once.
-          rsync -az --chown=www:www -e "$SSH" dist/index.html "$DEST"
+          retry rsync -az --chown=www:www -e "$SSH" dist/index.html "$DEST"
