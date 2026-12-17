@@ -21,14 +21,21 @@ import axiosInstance from "../../../../services/api/axiosInstance";
 import "./tokens-sharing.css";
 import { CiVideoOff } from "react-icons/ci";
 import ShareModal from "./ShareModal";
-import { SiJsonwebtokens } from "react-icons/si";
 import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import StatusChip from "../shared/StatusChip";
+import LimitButton from "./LimitButton";
 import {
-  formatDate as fmtDate,
-  formatDateTime as fmtDateTime,
-} from "../../../../utils/dateFormat";
+  codeStatus,
+  codeTotals,
+  eventName,
+  formatDay,
+  formatWhen,
+  CODE_STATUS_LABEL,
+  CODE_STATUS_TONE,
+} from "./momentsFormat";
 
-const TokensSharing = () => {
+const TokensSharing = ({ onNavigate }) => {
   const [tokens, setTokens] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,11 +48,42 @@ const TokensSharing = () => {
   const [copySuccess, setCopySuccess] = useState("");
   const [vendorId, setVendorId] = useState(null);
   const storedVendorId = useSelector((state) => state.vendorAuth.vendor.id);
-  console.log("storedVendorId -> ", storedVendorId);
+  // The vendor's events (for names and the "which event" choice) and plan
+  // limits (a vendor over their access-code allowance cannot generate more).
+  const [events, setEvents] = useState([]);
+  const [quota, setQuota] = useState(null);
+  const [eventId, setEventId] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+
+  const fetchEventsAndQuota = async () => {
+    const [eventsRes, quotaRes] = await Promise.all([
+      axiosInstance.get("/events").catch(() => null),
+      axiosInstance.get("/vendor/me/moments-quota").catch(() => null),
+    ]);
+    if (eventsRes?.data?.success) setEvents(eventsRes.data.events || []);
+    if (quotaRes?.data?.success) setQuota(quotaRes.data);
+  };
+
   useEffect(() => {
     setVendorId(storedVendorId);
     fetchTokens(storedVendorId);
+    fetchEventsAndQuota();
   }, []);
+
+  const eventsById = new Map(events.map((e) => [Number(e.id), e]));
+  const totals = codeTotals(tokens);
+  const viewPlans = onNavigate ? () => onNavigate("packages-storage") : undefined;
+  const openGenerate = () => {
+    setEventId(events[0]?.id ? String(events[0].id) : "");
+    setExpiresOn("");
+    setShowGenerateModal(true);
+  };
+  // Tomorrow, as the earliest expiry the date picker offers.
+  const minExpiry = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  })();
 
   const fetchTokens = async (vId) => {
     try {
@@ -69,18 +107,21 @@ const TokensSharing = () => {
     try {
       setGenerateLoading(true);
       const response = await axiosInstance.post("/token/generate", {
-        vendorId: vendorId,
         type: tokenType,
+        event_id: eventId ? Number(eventId) : undefined,
+        // End of the chosen day, so a code "valid until 30 Jan" works all of 30 Jan.
+        expires_at: expiresOn ? new Date(`${expiresOn}T23:59:59`).toISOString() : undefined,
       });
       if (response.data.success) {
         setShowGenerateModal(false);
         setTokenType("private");
         fetchTokens(vendorId);
-        showNotification("Token generated successfully!", "success");
+        fetchEventsAndQuota();
+        showNotification("Access code created", "success");
       }
     } catch (err) {
       showNotification(
-        err.response?.data?.message || "Failed to generate token",
+        err.response?.data?.message || "Could not create the access code",
         "error",
       );
     } finally {
@@ -89,14 +130,19 @@ const TokensSharing = () => {
   };
 
   const handleDisableToken = async (tokenId) => {
-    if (!window.confirm("Are you sure you want to disable this token?")) return;
+    if (
+      !window.confirm(
+        "Disable this access code? Anyone using it will no longer be able to open the gallery. This cannot be undone."
+      )
+    )
+      return;
 
     try {
       const response = await axiosInstance.put(`/token/${tokenId}/disable`);
 
       if (response.data.success) {
         fetchTokens(vendorId);
-        showNotification("Token disabled successfully", "success");
+        showNotification("Access code disabled", "success");
       }
     } catch (err) {
       showNotification(
@@ -143,8 +189,8 @@ const TokensSharing = () => {
   };
 
   const showNotification = (message, type) => {
-    // You can integrate with toast library here
-    alert(message);
+    if (type === "error") toast.error(message);
+    else toast.success(message);
   };
 
   const openShareModal = (token) => {
@@ -152,15 +198,7 @@ const TokensSharing = () => {
     setShowShareModal(true);
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "No expiry";
-    return fmtDate(dateString);
-  };
-
-  const formatDateTime = (dateString) => {
-    if (!dateString) return "Never";
-    return fmtDateTime(dateString);
-  };
+  const formatDate = (dateString) => (dateString ? formatDay(dateString) : "No expiry");
 
   if (loading) {
     return (
@@ -202,14 +240,10 @@ const TokensSharing = () => {
             Manage gallery access tokens and share with clients
           </p>
         </div>
-        <button
-          className="btn-outline-primary d-flex align-items-center justify-content-center inter"
-          onClick={() => setShowGenerateModal(true)}
-          style={{ gap: "0.5rem" }}
-        >
-          <FiPlus size={18} />
-          <span className="inter">Generate New Code</span>
-        </button>
+        <LimitButton quota={quota} limitKey="accessCodes" onClick={openGenerate} onViewPlans={viewPlans}>
+          <FiPlus size={18} aria-hidden="true" />
+          Generate new code
+        </LimitButton>
       </div>
 
       {/* Stats Cards */}
@@ -220,7 +254,7 @@ const TokensSharing = () => {
           </div>
           <div>
             <p className="stat-box-label">Total Tokens</p>
-            <h3 className="stat-box-value">{tokens.length}</h3>
+            <h3 className="stat-box-value">{totals.total}</h3>
           </div>
         </div>
         <div className="stat-box">
@@ -230,7 +264,7 @@ const TokensSharing = () => {
           <div>
             <p className="stat-box-label">Active Tokens</p>
             <h3 className="stat-box-value">
-              {tokens.filter((t) => t.status === "active").length}
+              {totals.active}
             </h3>
           </div>
         </div>
@@ -241,7 +275,7 @@ const TokensSharing = () => {
           <div>
             <p className="stat-box-label">Total Views</p>
             <h3 className="stat-box-value">
-              {tokens.reduce((sum, t) => sum + (t.view_count || 0), 0)}
+              {totals.views}
             </h3>
           </div>
         </div>
@@ -252,7 +286,7 @@ const TokensSharing = () => {
           <div>
             <p className="stat-box-label">Emails Sent</p>
             <h3 className="stat-box-value">
-              {tokens.reduce((sum, t) => sum + (t.email_sent_count || 0), 0)}
+              {totals.emails}
             </h3>
           </div>
         </div>
@@ -267,13 +301,12 @@ const TokensSharing = () => {
             Generate your first access token to start sharing galleries with
             clients
           </p>
-          <button
-            className="btn-primary mt-3"
-            onClick={() => setShowGenerateModal(true)}
-          >
-            <FiPlus size={18} />
-            Generate Token
-          </button>
+          <div className="mt-3">
+            <LimitButton quota={quota} limitKey="accessCodes" onClick={openGenerate} onViewPlans={viewPlans}>
+              <FiPlus size={18} aria-hidden="true" />
+              Generate access code
+            </LimitButton>
+          </div>
         </div>
       ) : (
         <div className="table-card">
@@ -283,7 +316,7 @@ const TokensSharing = () => {
                 <tr>
                   <th>Token Code</th>
                   <th>Type</th>
-                  <th>Event ID</th>
+                  <th>Event</th>
                   <th>Status</th>
                   <th>Views</th>
                   <th>Emails Sent</th>
@@ -293,7 +326,9 @@ const TokensSharing = () => {
                 </tr>
               </thead>
               <tbody>
-                {tokens.map((token) => (
+                {tokens.map((token) => {
+                  const status = codeStatus(token);
+                  return (
                   <tr key={token.id} className="token-row">
                     <td>
                       <div className="token-code-cell">
@@ -308,21 +343,12 @@ const TokensSharing = () => {
                     </td>
                     <td>
                       <div className="event-cell inter">
-                        <FiCalendar size={14} className="me-1" />
-                        Event #{token.event_id}
+                        <FiCalendar size={14} className="me-1" aria-hidden="true" />
+                        {eventName(token, eventsById)}
                       </div>
                     </td>
                     <td>
-                      <span
-                        className={`inter status-badge status-${token.status}`}
-                      >
-                        {token.status === "active" ? (
-                          <FiCheckCircle size={14} />
-                        ) : (
-                          <FiEyeOff size={14} />
-                        )}
-                        <span className="inter">{token.status}</span>
-                      </span>
+                      <StatusChip label={CODE_STATUS_LABEL[status]} tone={CODE_STATUS_TONE[status]} />
                     </td>
                     <td>
                       <div className="views-cell inter">
@@ -341,7 +367,7 @@ const TokensSharing = () => {
                         </span>
                         {token.last_shared_at && (
                           <small className="text-muted d-block inter">
-                            {formatDateTime(token.last_shared_at)}
+                            Last sent {formatWhen(token.last_shared_at)}
                           </small>
                         )}
                       </div>
@@ -356,7 +382,7 @@ const TokensSharing = () => {
                     <td>
                       <div className="created-cell inter">
                         <span className="inter">
-                          {formatDateTime(token.created_at)}
+                          {formatDay(token.created_at)}
                         </span>
                       </div>
                     </td>
@@ -377,7 +403,7 @@ const TokensSharing = () => {
                           className="action-btn"
                           onClick={() => openShareModal(token)}
                           title="Share via Email"
-                          disabled={token.status !== "active"}
+                          disabled={status !== "active"}
                         >
                           <FiShare2 size={26} />
                         </button>
@@ -385,35 +411,31 @@ const TokensSharing = () => {
                           className="action-btn danger"
                           onClick={() => handleDisableToken(token.id)}
                           title="Disable Token"
-                          disabled={token.status !== "active"}
+                          disabled={token.status === "disabled"}
                         >
                           <CiVideoOff size={26} />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile View */}
           <div className="mobile-tokens">
-            {tokens.map((token) => (
+            {tokens.map((token) => {
+              const status = codeStatus(token);
+              return (
               <div key={token.id} className="mobile-token-card">
                 <div className="mobile-token-header">
                   <div className="token-code-cell">
                     <FiKey className="me-2" />
                     <code className="token-code inter">{token.token}</code>
                   </div>
-                  <span className={`inter status-badge status-${token.status}`}>
-                    {token.status === "active" ? (
-                      <FiCheckCircle size={14} />
-                    ) : (
-                      <FiEyeOff size={14} />
-                    )}
-                    <span className="inter">{token.status}</span>
-                  </span>
+                  <StatusChip label={CODE_STATUS_LABEL[status]} tone={CODE_STATUS_TONE[status]} />
                 </div>
 
                 <div className="mobile-token-body">
@@ -425,7 +447,7 @@ const TokensSharing = () => {
                   </div>
                   <div className="mobile-info-row">
                     <span className="mobile-label inter">Event:</span>
-                    <span className="inter">Event #{token.event_id}</span>
+                    <span className="inter">{eventName(token, eventsById)}</span>
                   </div>
                   <div className="mobile-info-row">
                     <span className="mobile-label inter">Views:</span>
@@ -456,7 +478,7 @@ const TokensSharing = () => {
                   <button
                     className="action-btn-mobile inter danger"
                     onClick={() => openShareModal(token)}
-                    disabled={token.status !== "active"}
+                    disabled={status !== "active"}
                   >
                     <FiShare2 size={16} />
                     Share
@@ -464,14 +486,15 @@ const TokensSharing = () => {
                   <button
                     className="action-btn-mobile inter danger"
                     onClick={() => handleDisableToken(token.id)}
-                    disabled={token.status !== "active"}
+                    disabled={token.status === "disabled"}
                   >
                     <FiEyeOff size={16} />
                     Disable
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -600,11 +623,48 @@ const TokensSharing = () => {
                 </div>
               </div>
 
-              <div className="token-info-box inter">
-                <FiInfo size={18} className="token-info-box-icon" />
-                <span className="inter">
-                  This token will be automatically linked to your active event
-                </span>
+              <div className="form-group mt-3">
+                <label className="form-label inter" htmlFor="code-event">
+                  Event
+                </label>
+                {events.length ? (
+                  <select
+                    id="code-event"
+                    className="form-select"
+                    value={eventId}
+                    onChange={(e) => setEventId(e.target.value)}
+                  >
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.name}
+                        {ev.event_date ? ` · ${formatDay(ev.event_date)}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="token-info-box inter">
+                    <FiInfo size={18} className="token-info-box-icon" aria-hidden="true" />
+                    <span className="inter">Create an event first: a code opens one event's gallery.</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group mt-3">
+                <label className="form-label inter" htmlFor="code-expiry">
+                  Expires on <span className="text-muted fw-normal">(optional)</span>
+                </label>
+                <input
+                  id="code-expiry"
+                  type="date"
+                  className="form-control"
+                  min={minExpiry}
+                  value={expiresOn}
+                  onChange={(e) => setExpiresOn(e.target.value)}
+                  aria-describedby="code-expiry-help"
+                />
+                <small id="code-expiry-help" className="text-muted">
+                  Leave empty for a code that does not expire.
+                </small>
               </div>
             </div>
 
@@ -619,7 +679,7 @@ const TokensSharing = () => {
               <button
                 className="btn-primary inter"
                 onClick={handleGenerateToken}
-                disabled={generateLoading}
+                disabled={generateLoading || !eventId}
               >
                 {generateLoading ? (
                   <>

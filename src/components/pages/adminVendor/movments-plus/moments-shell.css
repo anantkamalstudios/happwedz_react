@@ -131,3 +131,64 @@
     padding: 1.25rem 1rem;
   }
 }
+
+/* ---- plan-limited actions (LimitButton) ---- */
+.vd-app .mp-limit-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.vd-app .mp-limit-why {
+  margin: 0;
+  max-width: 280px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--vd-muted, #6b7280);
+}
+.vd-app .mp-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vd-pink, #ed1173);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.vd-app .mp-link-btn:focus-visible {
+  outline: 2px solid var(--vd-pink, #ed1173);
+  outline-offset: 2px;
+}
+
+/* Gallery reach as one line under the plan-limit cards. */
+.vd-app .mp-reach-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -0.5rem 0 1.5rem;
+  padding: 12px 16px;
+  border: 1px solid var(--vd-line, #e5e7eb);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  color: var(--vd-muted, #6b7280);
+}
+.vd-app .mp-reach-strip strong {
+  color: var(--vd-ink, #1f2937);
+  font-weight: 600;
+}
+
+/* One-line storage summary (Upload media). */
+.vd-app .mp-storage-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 1rem;
+  font-size: 14px;
+  color: var(--vd-muted, #6b7280);
+}
+.vd-app .mp-storage-line strong {
+  color: var(--vd-ink, #1f2937);
+  font-weight: 600;
+}

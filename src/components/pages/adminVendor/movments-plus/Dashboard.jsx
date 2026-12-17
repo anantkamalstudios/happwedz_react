@@ -16,12 +16,13 @@ import {
   FiBarChart2,
   FiUsers,
   FiActivity,
+  FiCalendar,
 } from "react-icons/fi";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import "./dashboard.css";
 import Loader from "../../../ui/Loader";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
-import { formatDate as fmtDate } from "../../../../utils/dateFormat";
+import { formatStorage, storageLine, usagePercent, plural, recentActivity } from "./momentsFormat";
 const VendorDashboard = ({ onNavigate }) => {
   const [analytics, setAnalytics] = useState(null);
   const [quota, setQuota] = useState(null);
@@ -49,15 +50,16 @@ const VendorDashboard = ({ onNavigate }) => {
       );
     }
 
+    const pct = usagePercent(q.used, q.limit);
     return (
       <>
         {/* mp-progress, not Bootstrap's progress-bar: that class brought its own
             layout and colours and left the bar looking empty. */}
-        <div className="mp-progress" role="progressbar" aria-valuenow={q.percentUsed} aria-valuemin={0} aria-valuemax={100} aria-label={`${q.label || "Allowance"} used`}>
+        <div className="mp-progress" role="progressbar" aria-valuenow={Math.round(pct.value)} aria-valuemin={0} aria-valuemax={100} aria-label={`${q.label || "Allowance"} used`}>
           <div
             className="mp-progress-fill"
             style={{
-              width: `${q.percentUsed}%`,
+              width: `${pct.value}%`,
               // Red once the allowance is gone, so it reads as a stop, not progress.
               background: q.exhausted ? "#c0392b" : undefined,
             }}
@@ -97,26 +99,7 @@ const VendorDashboard = ({ onNavigate }) => {
     }
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "Never";
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return fmtDate(date);
-  };
-
-  const formatBytes = (mb) => {
-    if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
-    return `${mb.toFixed(0)} MB`;
-  };
 
   const loadedAtLabel = loadedAt
     ? loadedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
@@ -153,6 +136,16 @@ const VendorDashboard = ({ onNavigate }) => {
   // banner use. The analytics package can be an older plan (it said 250 GB
   // while the vendor was on Basic). Falls back to it if the quota call failed.
   const storage = quotaFor("storage");
+  // One storage picture for every card on this page: the plan in force.
+  const storageUsed = storage ? storage.used : pkg.usedMB;
+  const storageLimit = storage ? (storage.unlimited ? null : storage.limit) : pkg.limitMB;
+  const storagePct = usagePercent(storageUsed, storageLimit);
+  const planName = quota?.plan?.name || pkg.name;
+  const eventsQuota = quotaFor("events");
+  const eventsTotal = eventsQuota ? eventsQuota.used : analytics.events?.total;
+  const publicCount =
+    Number(media.visibility.find((v) => (v.visibility || v.type || "").toLowerCase() === "public")?.count) || 0;
+  const activityItems = recentActivity(activity);
 
   return (
     <>
@@ -202,45 +195,30 @@ const VendorDashboard = ({ onNavigate }) => {
                 <FiPackage size={24} />
               </div>
               {/* A share of the allowance, not a trend: grey, no arrow. */}
-              {storage && (
-                <span className="stat-trend neutral">
-                  {storage.unlimited ? "Unlimited" : `${storage.percentUsed}% used`}
-                </span>
-              )}
+              <span className="stat-trend neutral">
+                {storageLimit === null ? "Unlimited" : `${storagePct.label} used`}
+              </span>
             </div>
             <div className="stat-body">
-              <h3 className="stat-value text-black">
-                {formatBytes(storage ? storage.used : pkg.usedMB)}
-              </h3>
+              <h3 className="stat-value text-black">{formatStorage(storageUsed)}</h3>
               <p className="stat-label">Storage used</p>
-              {storage ? (
-                storage.unlimited ? (
-                  <p className="stat-detail d-flex justify-content-center my-2 pt-2">
-                    Unlimited on {quota?.plan?.name || "your plan"}
-                  </p>
-                ) : (
-                  <>
-                    <div className="mp-progress" role="progressbar" aria-valuenow={storage.percentUsed} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used">
-                      <div
-                        className="mp-progress-fill"
-                        style={{
-                          width: `${storage.percentUsed}%`,
-                          background: storage.exhausted ? "#c0392b" : undefined,
-                        }}
-                      />
-                    </div>
-                    <p className="stat-detail d-flex justify-content-center my-2 pt-2">
-                      {formatBytes(storage.remaining)} of {formatBytes(storage.limit)} remaining
-                    </p>
-                  </>
-                )
+              {storageLimit === null ? (
+                <p className="stat-detail d-flex justify-content-center my-2 pt-2">
+                  Unlimited on {planName || "your plan"}
+                </p>
               ) : (
                 <>
-                  <div className="mp-progress" role="progressbar" aria-valuenow={pkg.usagePercent} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used">
-                    <div className="mp-progress-fill" style={{ width: `${pkg.usagePercent}%` }} />
+                  <div className="mp-progress" role="progressbar" aria-valuenow={Math.round(storagePct.value)} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used">
+                    <div
+                      className="mp-progress-fill"
+                      style={{
+                        width: `${storagePct.value}%`,
+                        background: storage?.exhausted ? "#c0392b" : undefined,
+                      }}
+                    />
                   </div>
                   <p className="stat-detail d-flex justify-content-center my-2 pt-2">
-                    {formatBytes(pkg.remainingMB)} of {formatBytes(pkg.limitMB)} remaining
+                    {storageLine(storageUsed, storageLimit)}
                   </p>
                 </>
               )}
@@ -256,7 +234,7 @@ const VendorDashboard = ({ onNavigate }) => {
                 <span className="stat-trend neutral">
                   {quotaFor("mediaFiles").unlimited
                     ? "Unlimited"
-                    : `${quotaFor("mediaFiles").percentUsed}% used`}
+                    : `${usagePercent(quotaFor("mediaFiles").used, quotaFor("mediaFiles").limit).label} used`}
                 </span>
               )}
             </div>
@@ -267,33 +245,29 @@ const VendorDashboard = ({ onNavigate }) => {
               <p className="stat-label">Media files</p>
               <AllowanceBar q={quotaFor("mediaFiles")} />
               <div className="stat-breakdown d-flex justify-content-center my-2 pt-2">
-                <span>{media.byCollection.length} collections</span>
+                <span>{plural(media.byCollection.length, "collection")}</span>
                 <span>•</span>
-                <span className="d-flex justify-content-center">
-                  {media.visibility.find((v) => v.type === "Public")?.count ||
-                    0}{" "}
-                  public
-                </span>
+                <span className="d-flex justify-content-center">{publicCount.toLocaleString("en-IN")} public</span>
               </div>
             </div>
           </div>
 
+          {/* Events: the over-limit banner can name events, so they get a card. */}
           <div className="stat-card primary">
             <div className="stat-header">
               <div className="stat-icon-wrapper pink">
-                <FiEye size={24} />
+                <FiCalendar size={24} />
               </div>
+              {eventsQuota && (
+                <span className="stat-trend neutral">
+                  {eventsQuota.unlimited ? "Unlimited" : `${usagePercent(eventsQuota.used, eventsQuota.limit).label} used`}
+                </span>
+              )}
             </div>
             <div className="stat-body">
-              <h3 className="stat-value text-black">
-                {reach.totalViews.toLocaleString()}
-              </h3>
-              <p className="stat-label">Gallery views</p>
-              <div className="stat-breakdown d-flex justify-content-center my-2 pt-2">
-                <span>
-                  {reach.uniqueViews.toLocaleString()} unique visitors
-                </span>
-              </div>
+              <h3 className="stat-value text-black">{Number(eventsTotal || 0).toLocaleString("en-IN")}</h3>
+              <p className="stat-label">Events</p>
+              <AllowanceBar q={eventsQuota} />
             </div>
           </div>
 
@@ -314,6 +288,15 @@ const VendorDashboard = ({ onNavigate }) => {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Reach: one line under the allowances, so the four plan limits sit in one row. */}
+        <div className="mp-reach-strip">
+          <FiEye size={18} aria-hidden="true" />
+          <span>
+            <strong>{plural(reach.totalViews, "gallery view")}</strong> ·{" "}
+            {plural(reach.uniqueViews, "unique visitor")}
+          </span>
         </div>
 
         {/* Middle Section - 2 Columns */}
@@ -340,10 +323,9 @@ const VendorDashboard = ({ onNavigate }) => {
                         <FiFolder size={18} />
                       </div>
                       <div>
-                        <p className="collection-name">{collection.name}</p>
-                        <p className="collection-meta">
-                          {collection.count} files
-                        </p>
+                        {/* The API sends { collection, count }: reading .name left every card nameless. */}
+                        <p className="collection-name">{collection.collection || collection.name || "Untitled"}</p>
+                        <p className="collection-meta">{plural(collection.count, "file")}</p>
                       </div>
                     </div>
                     <div className="collection-bar">
@@ -380,54 +362,32 @@ const VendorDashboard = ({ onNavigate }) => {
                 <FiActivity size={20} />
                 <h5 className="inter">Recent Activity</h5>
               </div>
-              <span className="badge-today inter">Today</span>
             </div>
-            <div className="activity-timeline">
-              <div className="timeline-item">
-                <div className="timeline-dot pink"></div>
-                <div className="timeline-content">
-                  <div className="timeline-header">
-                    <FiUpload size={16} />
-                    <span className="timeline-title">Media Upload</span>
-                  </div>
-                  <p className="timeline-time">
-                    {formatDate(activity.lastUploadAt)}
-                  </p>
-                </div>
+            {/* Real dates only, newest first. This used to list a hard-coded
+                "Gallery viewed 2 hours ago" and "Package activated yesterday". */}
+            {activityItems.length ? (
+              <div className="activity-timeline">
+                {activityItems.map((item) => {
+                  const Icon = { view: FiEye, upload: FiUpload, code: FiKey, plan: FiCheckCircle }[item.key];
+                  return (
+                    <div className="timeline-item" key={item.key}>
+                      <div className="timeline-dot pink"></div>
+                      <div className="timeline-content">
+                        <div className="timeline-header">
+                          <Icon size={16} aria-hidden="true" />
+                          <span className="timeline-title">{item.label}</span>
+                        </div>
+                        <p className="timeline-time">
+                          <time dateTime={item.at}>{item.when}</time>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="timeline-item">
-                <div className="timeline-dot pink"></div>
-                <div className="timeline-content">
-                  <div className="timeline-header">
-                    <FiKey size={16} />
-                    <span className="timeline-title">Token Generated</span>
-                  </div>
-                  <p className="timeline-time">
-                    {formatDate(activity.lastTokenCreatedAt)}
-                  </p>
-                </div>
-              </div>
-              <div className="timeline-item">
-                <div className="timeline-dot pink"></div>
-                <div className="timeline-content">
-                  <div className="timeline-header">
-                    <FiEye size={16} />
-                    <span className="timeline-title">Gallery Viewed</span>
-                  </div>
-                  <p className="timeline-time">2 hours ago</p>
-                </div>
-              </div>
-              <div className="timeline-item">
-                <div className="timeline-dot"></div>
-                <div className="timeline-content">
-                  <div className="timeline-header">
-                    <FiCheckCircle size={16} />
-                    <span className="timeline-title">Package Activated</span>
-                  </div>
-                  <p className="timeline-time">Yesterday</p>
-                </div>
-              </div>
-            </div>
+            ) : (
+              <p className="text-muted small mb-0">No activity yet. Uploads, new access codes and gallery views will show here.</p>
+            )}
           </div>
         </div>
 
@@ -441,28 +401,24 @@ const VendorDashboard = ({ onNavigate }) => {
               </div>
             </div>
             <div className="package-content">
-              <div className="package-badge-large">{pkg.name} Plan</div>
+              <div className="package-badge-large">{planName} plan</div>
               <div className="package-stats">
                 <div className="package-stat-item">
-                  <span className="package-stat-label">Storage Limit</span>
-                  <strong className="package-stat-value">
-                    {formatBytes(pkg.limitMB)}
-                  </strong>
+                  <span className="package-stat-label">Storage limit</span>
+                  <strong className="package-stat-value">{formatStorage(storageLimit)}</strong>
                 </div>
                 <div className="package-stat-item">
-                  <span className="package-stat-label">Used Space</span>
-                  <strong className="package-stat-value">
-                    {formatBytes(pkg.usedMB)}
-                  </strong>
+                  <span className="package-stat-label">Used</span>
+                  <strong className="package-stat-value">{formatStorage(storageUsed)}</strong>
                 </div>
                 <div className="package-stat-item">
                   <span className="package-stat-label">Available</span>
                   <strong className="package-stat-value pink-text">
-                    {formatBytes(pkg.remainingMB)}
+                    {storageLimit === null ? "Unlimited" : formatStorage(Math.max(storageLimit - storageUsed, 0))}
                   </strong>
                 </div>
               </div>
-              {(pkg.name === "Basic" || pkg.name === "Standard") && (
+              {(planName === "Basic" || planName === "Standard" || quota?.overQuotas?.length > 0) && (
                 <button
                   className="btn-primary full-width"
                   onClick={() => onNavigate && onNavigate("packages-storage")}

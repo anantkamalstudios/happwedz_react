@@ -22,6 +22,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import "./tokens-sharing.css";
 import { formatDate as fmtDate, formatDateTime } from "../../../../utils/dateFormat";
+import { storageLine, codeStatus, eventName, limitState, plural } from "./momentsFormat";
 
 const FilePreview = ({ file, index, onReplace, onRemove, disabled }) => {
   const [preview, setPreview] = useState(null);
@@ -71,19 +72,14 @@ const FilePreview = ({ file, index, onReplace, onRemove, disabled }) => {
   );
 };
 
-/**
- * Megabytes as gigabytes, for the plan-sized numbers (remaining, limit).
- *
- * Rounded down rather than nearest: 2045.91 MB is not 2 GB, and telling a vendor they
- * have more room than they do sends them into a failed upload.
- */
-const toGb = (mb) => (Math.floor((Number(mb) || 0) / 10.24) / 100).toFixed(2);
 
-const UploadMedia = ({ initialParams }) => {
+const UploadMedia = ({ initialParams, onNavigate }) => {
   const { vendor } = useSelector((state) => state.vendorAuth);
   const [tokens, setTokens] = useState([]);
   const [events, setEvents] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  // Plan limits: the media-file allowance is checked before uploading, not after.
+  const [quota, setQuota] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({});
@@ -118,7 +114,14 @@ const UploadMedia = ({ initialParams }) => {
     }
     fetchEvents();
     fetchAnalytics();
+    fetchQuota();
   }, [vendor?.id]);
+
+  const fetchQuota = () =>
+    axiosInstance
+      .get("/vendor/me/moments-quota")
+      .then((res) => res.data?.success && setQuota(res.data))
+      .catch(() => null);
 
   const fetchEvents = async () => {
     try {
@@ -136,7 +139,6 @@ const UploadMedia = ({ initialParams }) => {
     if (!vendor?.id) return;
     try {
       const response = await axiosInstance.get(`/token/vendor/${vendor.id}`);
-      console.log("Res", response.data);
       if (response.data.success) {
         setTokens(response.data.tokens);
       }
@@ -229,9 +231,17 @@ const UploadMedia = ({ initialParams }) => {
       [...selectedFiles, ...validFiles].reduce((acc, f) => acc + f.size, 0) /
       (1024 * 1024);
 
-    if (analytics && totalSize > analytics.package.remainingMB) {
+    // remainingMB is null on an unlimited plan: nothing to check then.
+    const remainingMB = analytics?.package?.remainingMB;
+    if (remainingMB !== null && remainingMB !== undefined && totalSize > remainingMB) {
       setErrors({ storage: "Not enough storage space for these files" });
-      toast.error("Storage limit exceeded");
+      toast.error("Not enough storage left on your plan for these files");
+      return;
+    }
+    const filesLimit = limitState(quota, "mediaFiles", selectedFiles.length + validFiles.length);
+    if (filesLimit.blocked) {
+      setErrors({ storage: `${filesLimit.message} Remove some files or upgrade your plan.` });
+      toast.error(filesLimit.message);
       return;
     }
 
@@ -356,8 +366,9 @@ const UploadMedia = ({ initialParams }) => {
 
   const totalSelectedSize =
     selectedFiles.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024);
+  const uploadLimit = limitState(quota, "mediaFiles", Math.max(1, selectedFiles.length));
   const canUpload =
-    analytics?.usage?.canUpload && selectedFiles.length > 0 && !uploading;
+    analytics?.usage?.canUpload && !uploadLimit.blocked && selectedFiles.length > 0 && !uploading;
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
@@ -406,52 +417,30 @@ const UploadMedia = ({ initialParams }) => {
         </div>
       </div>
 
-      {/* Storage Info Cards */}
+      {/* Storage: one line, in the same units as every other Moments+ page. */}
       {analytics && (
-        <div className="stats-row">
-          <div className="stat-box">
-            <div className="stat-icon-wrapper inter">
-              <HardDrive size={20} />
-            </div>
-            <div>
-              <p className="stat-box-label text-start inter">Storage Used</p>
-              <h3 className="stat-box-value inter">
-                {analytics.package.usedMB}{" "}
-                <span className="fs-6 text-muted inter">MB</span>
-              </h3>
-            </div>
-          </div>
-          <div className="stat-box">
-            <div className="stat-icon-wrapper inter">
-              <CheckCircle size={20} />
-            </div>
-            <div>
-              <p className="stat-box-label text-start inter">Remaining</p>
-              <h3
-                className={`stat-box-value ${
-                  analytics.package.remainingMB < 100
-                    ? "text-danger inter"
-                    : "text-success inter"
-                }`}
-              >
-                {toGb(analytics.package.remainingMB)}{" "}
-                <span className="fs-6 text-success inter">GB</span>
-              </h3>
-            </div>
-          </div>
-          <div className="stat-box">
-            <div className="stat-icon-wrapper inter">
-              <Video size={20} />
-            </div>
-            <div>
-              <p className="stat-box-label text-start inter">Limit</p>
-              <h3 className="stat-box-value inter">
-                {toGb(analytics.package.limitMB)}{" "}
-                <span className="fs-6 text-muted inter">GB</span>
-              </h3>
-            </div>
-          </div>
-        </div>
+        <p className="mp-storage-line inter">
+          <HardDrive size={16} aria-hidden="true" />
+          <span>
+            <strong>{storageLine(analytics.package.usedMB, analytics.package.limitMB)}</strong> storage used
+            {quota?.quotas?.mediaFiles && !quota.quotas.mediaFiles.unlimited && (
+              <>
+                {" · "}
+                {plural(quota.quotas.mediaFiles.used, "file")} of {Number(quota.quotas.mediaFiles.limit).toLocaleString("en-IN")}
+              </>
+            )}
+          </span>
+        </p>
+      )}
+      {uploadLimit.blocked && (
+        <p className="mp-limit-why text-start mb-3">
+          {uploadLimit.message}{" "}
+          {onNavigate && (
+            <button type="button" className="mp-link-btn" onClick={() => onNavigate("packages-storage")}>
+              View plans
+            </button>
+          )}
+        </p>
       )}
 
       {/* Token List */}
@@ -465,7 +454,7 @@ const UploadMedia = ({ initialParams }) => {
               <tr>
                 <th>Token Code</th>
                 <th>Type</th>
-                <th>Event ID</th>
+                <th>Event</th>
                 <th>Status</th>
                 <th>Created At</th>
                 <th>Expires At</th>
@@ -490,10 +479,10 @@ const UploadMedia = ({ initialParams }) => {
                     <td>
                       <div className="event-cell inter">
                         <Calendar size={14} className="me-1 inter" />
-                        Event #{token.event_id}
+                        {eventName(token, new Map(events.map((e) => [Number(e.id), e])))}
                       </div>
                     </td>
-                    <td className="inter">{getStatusBadge(token.status)}</td>
+                    <td className="inter">{getStatusBadge(codeStatus(token))}</td>
                     <td>
                       <div className="created-cell inter">
                         {formatDate(token.created_at)}
@@ -525,7 +514,7 @@ const UploadMedia = ({ initialParams }) => {
                             .getElementById("upload-section")
                             ?.scrollIntoView({ behavior: "smooth" });
                         }}
-                        disabled={token.status !== "active"}
+                        disabled={codeStatus(token) !== "active"}
                       >
                         Use for Upload
                       </button>
@@ -558,7 +547,7 @@ const UploadMedia = ({ initialParams }) => {
                   <Key className="me-2" />
                   <code className="token-code">{token.token}</code>
                 </div>
-                {getStatusBadge(token.status)}
+                {getStatusBadge(codeStatus(token))}
               </div>
 
               <div className="mobile-token-body">
@@ -570,7 +559,7 @@ const UploadMedia = ({ initialParams }) => {
                 </div>
                 <div className="mobile-info-row">
                   <span className="mobile-label">Event:</span>
-                  <span>Event #{token.event_id}</span>
+                  <span>{eventName(token, new Map(events.map((e) => [Number(e.id), e])))}</span>
                 </div>
                 <div className="mobile-info-row">
                   <span className="mobile-label">Created:</span>
@@ -600,7 +589,7 @@ const UploadMedia = ({ initialParams }) => {
                       .getElementById("upload-section")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  disabled={token.status !== "active"}
+                  disabled={codeStatus(token) !== "active"}
                 >
                   Use for Upload
                 </button>
@@ -891,7 +880,7 @@ const UploadMedia = ({ initialParams }) => {
                   ) : (
                     <>
                       <Upload size={18} className="me-2" />
-                      Upload {selectedFiles.length} Files
+                      Upload {plural(selectedFiles.length, "file")}
                     </>
                   )}
                 </button>

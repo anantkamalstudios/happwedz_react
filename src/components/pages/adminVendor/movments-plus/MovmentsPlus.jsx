@@ -102,21 +102,21 @@ const MovmentsPlus = () => {
       case "events":
         return <Events onNavigate={handleNavigate} />;
       case "tokens-sharing":
-        return <TokensSharing />;
+        return <TokensSharing onNavigate={handleNavigate} />;
       case "upload-media":
-        return <UploadMedia initialParams={activeParams} />;
+        return <UploadMedia initialParams={activeParams} onNavigate={handleNavigate} />;
       case "galleries":
         return <Galleries onNavigate={handleNavigate} />;
       case "analytics":
-        return <Analytics />;
+        return <Analytics onNavigate={handleNavigate} />;
       case "packages-storage":
-        return <PackagesStorage />;
+        return <PackagesStorage onNavigate={handleNavigate} />;
       case "guests-access":
         return <GuestsAccess />;
       case "settings":
         return <Settings />;
       default:
-        return <Dashboard />;
+        return <Dashboard onNavigate={handleNavigate} />;
     }
   };
 

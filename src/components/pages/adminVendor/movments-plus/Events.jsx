@@ -12,6 +12,8 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { formatDate as fmtDate } from "../../../../utils/dateFormat";
 import VdEmptyState from "../shared/VdEmptyState";
+import LimitButton from "./LimitButton";
+import { limitState } from "./momentsFormat";
 
 const Events = ({ onNavigate }) => {
   const [events, setEvents] = useState([]);
@@ -24,8 +26,20 @@ const Events = ({ onNavigate }) => {
     venue: "",
   });
 
+  // Plan limits: at or over the events allowance the Create button is
+  // disabled with the reason, instead of opening a form the server refuses.
+  const [quota, setQuota] = useState(null);
+  const fetchQuota = () =>
+    axiosInstance
+      .get("/vendor/me/moments-quota")
+      .then((res) => res.data?.success && setQuota(res.data))
+      .catch(() => null);
+  const eventLimit = limitState(quota, "events");
+  const viewPlans = onNavigate ? () => onNavigate("packages-storage") : undefined;
+
   useEffect(() => {
     fetchEvents();
+    fetchQuota();
   }, []);
 
   const fetchEvents = async () => {
@@ -63,6 +77,7 @@ const Events = ({ onNavigate }) => {
         setShowModal(false);
         setFormData({ name: "", event_date: "", venue: "" });
         fetchEvents(); // Refresh list
+        fetchQuota();
       }
     } catch (error) {
       console.error("Error creating event:", error);
@@ -88,18 +103,10 @@ const Events = ({ onNavigate }) => {
           <h3 className="fw-bold mb-1 inter">Events Management</h3>
           <p className="text-muted mb-0 inter">Create and manage your events</p>
         </div>
-        <Button
-          variant="primary"
-          className="d-flex align-items-center gap-2 col-2 inter"
-          onClick={() => setShowModal(true)}
-          style={{
-            background: "linear-gradient(135deg, #ed1173 0%, #ff4d9a 100%)",
-            border: "none",
-          }}
-        >
-          <FiPlus size={20} />
-          Create Event
-        </Button>
+        <LimitButton quota={quota} limitKey="events" onClick={() => setShowModal(true)} onViewPlans={viewPlans}>
+          <FiPlus size={18} aria-hidden="true" />
+          Create event
+        </LimitButton>
       </div>
 
       <div className="row g-4">
@@ -146,7 +153,11 @@ const Events = ({ onNavigate }) => {
               icon={<FiCalendar />}
               title="No events yet"
               text="An event is one wedding: its photos, galleries and guest access codes all sit under it. Create one, then upload the photos."
-              action={{ label: "Create event", icon: <FiPlus aria-hidden="true" />, onClick: () => setShowModal(true) }}
+              action={
+                eventLimit.blocked
+                  ? viewPlans && { label: "View plans", onClick: viewPlans }
+                  : { label: "Create event", icon: <FiPlus aria-hidden="true" />, onClick: () => setShowModal(true) }
+              }
             />
           </div>
         )}

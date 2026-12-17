@@ -77,12 +77,16 @@ const PackagesStorage = () => {
     fetchData();
   }, []);
 
+  // The plan in force, from the limits service (which knows when a paid plan
+  // has lapsed), by id; the stored package name was used before, and marked a
+  // lapsed plan as "Current".
+  const isCurrentPlan = (pkg) =>
+    quota?.plan?.id
+      ? Number(pkg.id) === Number(quota.plan.id)
+      : Boolean(currentPackage?.name && pkg.name && pkg.name.toLowerCase() === currentPackage.name.toLowerCase());
+
   const handlePackageSelect = (pkg) => {
-    if (
-      currentPackage?.name &&
-      pkg.name &&
-      pkg.name.toLowerCase() === currentPackage.name.toLowerCase()
-    ) {
+    if (isCurrentPlan(pkg)) {
       return;
     }
 
@@ -292,10 +296,7 @@ const PackagesStorage = () => {
 
       <div className="packages-grid mb-5">
         {availablePackages.map((pkg, index) => {
-          const isCurrent =
-            currentPackage?.name &&
-            pkg.name &&
-            pkg.name.toLowerCase() === currentPackage.name.toLowerCase();
+          const isCurrent = isCurrentPlan(pkg);
           const isMostPopular = pkg.name.toLowerCase() === "standard";
           // Points the admin lists one by one; the short description sits under
           // the plan name. Plans saved before points existed kept theirs in the
@@ -331,9 +332,10 @@ const PackagesStorage = () => {
 
               <div className="package-card-header">
                 <h3 className="package-name inter">{pkg.name}</h3>
-                <p className="package-storage-info inter">
-                  {description || (Number(pkg.price) === 0 ? "Starter plan" : "Paid plan")}
-                </p>
+                {/* The admin's description, or nothing: "Paid plan" told vendors nothing. */}
+                {(description || Number(pkg.price) === 0) && (
+                  <p className="package-storage-info inter">{description || "Starter plan"}</p>
+                )}
               </div>
 
               <div className="package-pricing">

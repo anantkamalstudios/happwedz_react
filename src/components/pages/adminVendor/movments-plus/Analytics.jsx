@@ -27,9 +27,8 @@ import {
   FiDownload,
 } from "react-icons/fi";
 import axiosInstance from "../../../../services/api/axiosInstance";
-import { toast } from "react-toastify";
 import "./analytics.css";
-import { formatDate, formatDateTime } from "../../../../utils/dateFormat";
+import { formatDay, formatWhen, storageLine, usagePercent } from "./momentsFormat";
 
 const COLORS = [
   "#FF6384",
@@ -45,89 +44,6 @@ const Analytics = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
-  // Token Analytics State
-  const [tokenList, setTokenList] = useState([]);
-  const [selectedTokenId, setSelectedTokenId] = useState("");
-  const [tokenAnalytics, setTokenAnalytics] = useState(null);
-  const [tokenLoading, setTokenLoading] = useState(false);
-
-  useEffect(() => {
-    fetchAnalytics();
-    fetchTokens();
-  }, []);
-
-  const fetchTokens = async () => {
-    try {
-      const storedVendorId = localStorage.getItem("vendorId") || 75075;
-      const response = await axiosInstance.get(
-        `/token/vendor/${storedVendorId}`
-      );
-      if (response.data.success) {
-        setTokenList(response.data.tokens);
-      }
-    } catch (err) {
-      console.error("Error fetching tokens:", err);
-    }
-  };
-
-  const fetchTokenAnalytics = async (tokenId) => {
-    if (!tokenId) {
-      setTokenAnalytics(null);
-      return;
-    }
-
-    try {
-      setTokenLoading(true);
-      const response = await axiosInstance.get(`/token/${tokenId}/analytics`);
-      if (response.data.success) {
-        setTokenAnalytics(response.data.analytics);
-      }
-    } catch (err) {
-      console.error("Error fetching token analytics:", err);
-      // Mock data for development
-      if (process.env.NODE_ENV === "development") {
-        setTokenAnalytics({
-          id: 1,
-          token: "ec3da2f7c0ad",
-          type: "public",
-          status: "disabled",
-          view_count: 0,
-          unique_views: 0,
-          email_sent_count: 0,
-          last_viewed_at: null,
-          last_shared_at: null,
-        });
-      } else {
-        toast.error("Failed to load token analytics");
-      }
-    } finally {
-      setTokenLoading(false);
-    }
-  };
-
-  const handleTokenChange = (e) => {
-    const tokenId = e.target.value;
-    setSelectedTokenId(tokenId);
-    fetchTokenAnalytics(tokenId);
-  };
-
-  const handleGenerateReport = async () => {
-    try {
-      const storedVendorId = localStorage.getItem("vendorId") || 75075;
-      const response = await axiosInstance.get(
-        `/analytics/report/${storedVendorId}`
-      );
-      if (response.data.success) {
-        toast.success("Report generated successfully");
-      } else {
-        toast.error("Failed to generate report");
-      }
-    } catch (err) {
-      console.error("Error generating report:", err);
-      toast.error("Failed to generate report");
-    }
-  };
-
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
@@ -139,56 +55,7 @@ const Analytics = () => {
       }
     } catch (err) {
       console.error("Error fetching analytics:", err);
-      // Use mock data if API fails for demonstration/development purposes
-      if (process.env.NODE_ENV === "development") {
-        console.warn("Using mock data due to API error");
-        setData({
-          success: true,
-          package: {
-            name: "Premium",
-            limitMB: 10240,
-            usedMB: 4.52,
-            remainingMB: 10235.48,
-            usagePercent: 0,
-            startedAt: "2025-12-25T12:27:34.617Z",
-          },
-          media: {
-            total: 20,
-            byCollection: [
-              { collection: "Engagement", count: "6" },
-              { collection: "Haldi", count: "10" },
-              { collection: "wedding", count: "4" },
-            ],
-            visibility: [
-              { visibility: "private", count: "7" },
-              { visibility: "public", count: "13" },
-            ],
-          },
-          tokens: {
-            total: 5,
-            active: 4,
-            byType: [
-              { type: "public", count: "1" },
-              { type: "private", count: "4" },
-            ],
-          },
-          reach: {
-            totalViews: 0,
-            uniqueViews: 0,
-          },
-          activity: {
-            lastUploadAt: "2025-12-26T10:13:29.597Z",
-            lastTokenCreatedAt: "2025-12-27T13:02:47.300Z",
-          },
-          usage: {
-            canUpload: true,
-            storageWarning: false,
-          },
-        });
-      } else {
-        setError("An error occurred while loading analytics");
-        toast.error("Failed to load analytics data");
-      }
+      setError("Could not load analytics. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -196,8 +63,6 @@ const Analytics = () => {
 
   useEffect(() => {
     fetchAnalytics();
-    fetchTokens();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading) {
@@ -217,6 +82,7 @@ const Analytics = () => {
   }
 
   const { package: pkg, media, tokens, reach, activity } = data;
+  const storagePct = usagePercent(pkg.usedMB, pkg.limitMB);
 
   // Prepare data for Recharts
   // A vendor can accumulate dozens of collections, and one slice each turned the donut
@@ -287,24 +153,21 @@ const Analytics = () => {
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h5 className="card-title mb-0 inter">
               <FiHardDrive className="me-2 text-primary" />
-              Storage Usage ({pkg.name} Package)
+              Storage ({pkg.name} plan)
             </h5>
-            <span className="text-muted small inter">
-              {pkg.usedMB.toFixed(2)} MB used of {pkg.limitMB} MB
-            </span>
+            <span className="text-muted small inter">{storageLine(pkg.usedMB, pkg.limitMB)}</span>
           </div>
           <ProgressBar
-            now={pkg.usagePercent || (pkg.usedMB / pkg.limitMB) * 100}
-            label={`${(
-              pkg.usagePercent || (pkg.usedMB / pkg.limitMB) * 100
-            ).toFixed(1)}%`}
-            variant={pkg.usagePercent > 90 ? "danger" : "primary"}
+            now={storagePct.value}
+            label={storagePct.value >= 8 ? storagePct.label : ""}
+            aria-label={`Storage used: ${storagePct.label}`}
+            variant={storagePct.value > 90 ? "danger" : "primary"}
             className="mb-2"
             style={{ height: "20px" }}
           />
-          <small className="text-muted inter">
-            Started at: {formatDate(pkg.startedAt)}
-          </small>
+          {pkg.startedAt && (
+            <small className="text-muted inter">Plan started {formatDay(pkg.startedAt)}</small>
+          )}
         </Card.Body>
       </Card>
 
@@ -492,7 +355,7 @@ const Analytics = () => {
                     <strong className="inter">Last Upload</strong>
                     <br />
                     <span className="text-muted inter">
-                      {formatDateTime(activity.lastUploadAt) || "Never"}
+                      {activity.lastUploadAt ? formatWhen(activity.lastUploadAt) : "Never"}
                     </span>
                   </div>
                 </div>
@@ -502,7 +365,7 @@ const Analytics = () => {
                     <strong className="inter">Last Token Created</strong>
                     <br />
                     <span className="text-muted inter">
-                      {formatDateTime(activity.lastTokenCreatedAt) || "Never"}
+                      {activity.lastTokenCreatedAt ? formatWhen(activity.lastTokenCreatedAt) : "Never"}
                     </span>
                   </div>
                 </div>
