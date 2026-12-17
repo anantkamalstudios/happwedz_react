@@ -15,8 +15,9 @@ import {
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import "./gallery.css";
+import VdEmptyState from "../shared/VdEmptyState";
 
-const Galleries = () => {
+const Galleries = ({ onNavigate }) => {
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [selectedCollection, setSelectedCollection] = useState(null);
@@ -227,11 +228,20 @@ const Galleries = () => {
           <div className="spinner"></div>
         </div>
       ) : !selectedEvent ? (
-        <div className="empty-state">
-          <FiFolder size={64} />
-          <h3>Select an Event</h3>
-          <p>Please select an event to view its galleries</p>
-        </div>
+        events.length === 0 ? (
+          <VdEmptyState
+            icon={<FiFolder />}
+            title="No galleries yet"
+            text="Galleries belong to an event. Create an event first, then upload its photos."
+            action={onNavigate ? { label: "Go to Events", onClick: () => onNavigate("events") } : undefined}
+          />
+        ) : (
+          <VdEmptyState
+            icon={<FiFolder />}
+            title="Choose an event"
+            text="Pick an event above to see its galleries."
+          />
+        )
       ) : !selectedCollection ? (
         /* Collections View (Folders) */
         <div className="main-gallery-grid">
@@ -259,8 +269,17 @@ const Galleries = () => {
               </div>
             ))
           ) : (
-            <div className="col-12 text-center py-5 inter">
-              <p className="text-muted">No collections found for this event</p>
+            <div className="col-12">
+              <VdEmptyState
+                icon={<FiFolder />}
+                title="No collections in this event yet"
+                text="A collection (Haldi, Reception…) is created when you name one while uploading."
+                action={
+                  onNavigate
+                    ? { label: "Upload media", onClick: () => onNavigate("upload-media", { eventId: selectedEvent.id }) }
+                    : undefined
+                }
+              />
             </div>
           )}
         </div>

@@ -11,6 +11,8 @@ import { CiCalendarDate, CiTimer } from "react-icons/ci";
 import { IoAnalytics } from "react-icons/io5";
 import StatusChip from "./shared/StatusChip";
 import { leadStats } from "./leadStats";
+import VdEmptyState from "./shared/VdEmptyState";
+import { FiInbox, FiSearch } from "react-icons/fi";
 
 export default function VendorLeadsPage() {
   const [rows, setRows] = useState([]);
@@ -720,11 +722,21 @@ export default function VendorLeadsPage() {
                 <p>{error}</p>
               </div>
             ) : filteredRows.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-icon">📭</div>
-                <h4>No Leads Found</h4>
-                <p>You don't have any leads yet. Check back later!</p>
-              </div>
+              rows.length === 0 ? (
+                <VdEmptyState
+                  icon={<FiInbox />}
+                  title="No leads yet"
+                  text="Leads come from couples who find your listing. A complete storefront, with photos, prices and contact details, shows up in more searches."
+                  action={{ label: "Complete your storefront", to: "/vendor-dashboard/vendor-store-front" }}
+                />
+              ) : (
+                <VdEmptyState
+                  icon={<FiSearch />}
+                  title="No leads match your search"
+                  text={`Nothing matches "${searchQuery}". Search by name, email or phone.`}
+                  action={{ label: "Clear search", onClick: () => setSearchQuery("") }}
+                />
+              )
             ) : (
               <table className="custom-table">
                 <thead>

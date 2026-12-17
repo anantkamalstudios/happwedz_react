@@ -118,3 +118,16 @@
   line-height: 1.4 !important;
   margin-bottom: 4px !important;
 }
+
+/* Four stat cards in one row on a laptop screen. With a 260px minimum, at
+   1366px three fitted and "Access codes" sat alone on a second row. Below
+   1360px the existing two-column and one-column rules still apply. */
+@media (min-width: 1360px) {
+  .vd-app .movements-plus-dashboard-container .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .vd-app .movements-plus-dashboard-container .stats-grid .stat-card {
+    padding: 1.25rem 1rem;
+  }
+}

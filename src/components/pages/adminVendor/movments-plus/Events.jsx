@@ -11,6 +11,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { formatDate as fmtDate } from "../../../../utils/dateFormat";
+import VdEmptyState from "../shared/VdEmptyState";
 
 const Events = ({ onNavigate }) => {
   const [events, setEvents] = useState([]);
@@ -140,12 +141,13 @@ const Events = ({ onNavigate }) => {
             </div>
           ))
         ) : (
-          <div className="col-12 text-center py-5 inter">
-            <div className="text-muted">
-              <FiCalendar size={48} className="mb-3 opacity-50" />
-              <h5>No events found</h5>
-              <p>Create your first event to get started</p>
-            </div>
+          <div className="col-12">
+            <VdEmptyState
+              icon={<FiCalendar />}
+              title="No events yet"
+              text="An event is one wedding: its photos, galleries and guest access codes all sit under it. Create one, then upload the photos."
+              action={{ label: "Create event", icon: <FiPlus aria-hidden="true" />, onClick: () => setShowModal(true) }}
+            />
           </div>
         )}
       </div>

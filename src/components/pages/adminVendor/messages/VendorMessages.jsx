@@ -7,6 +7,7 @@ import { vendorsApi } from "../../../../services/api/vendorAuthApi";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import { formatDate, formatDateTime } from "../../../../utils/dateFormat";
 import "./VendorMessages.css";
+import VdEmptyState from "../shared/VdEmptyState";
 
 const ONLINE_WINDOW_MS = 60 * 1000;
 
@@ -456,10 +457,23 @@ const VendorMessages = () => {
                 Loading conversations...
               </div>
             ) : filteredConversations.length === 0 ? (
-              <div className="p-4 text-muted small text-center">
-                <FiMessageSquare size={24} className="mb-2 text-muted" />
-                <p className="mb-0">No conversations found</p>
-              </div>
+              conversations.length === 0 ? (
+                <VdEmptyState
+                  compact
+                  icon={<FiMessageSquare />}
+                  title="No conversations yet"
+                  text="Couples start a conversation with the Message button on your public listing. Their messages appear here, and you reply from this page."
+                  action={{ label: "Complete your storefront", to: "/vendor-dashboard/vendor-store-front" }}
+                />
+              ) : (
+                <VdEmptyState
+                  compact
+                  icon={<FiSearch />}
+                  title="No conversations match"
+                  text="Try another name, or clear the search."
+                  action={{ label: "Clear search", onClick: () => setSearchQuery("") }}
+                />
+              )
             ) : (
               filteredConversations.map((c) => {
                 const name = userNames[c.userId] || "Customer";

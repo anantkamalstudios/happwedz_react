@@ -106,7 +106,7 @@ const MovmentsPlus = () => {
       case "upload-media":
         return <UploadMedia initialParams={activeParams} />;
       case "galleries":
-        return <Galleries />;
+        return <Galleries onNavigate={handleNavigate} />;
       case "analytics":
         return <Analytics />;
       case "packages-storage":

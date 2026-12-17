@@ -18,6 +18,7 @@ import ReviewWidget from "./subVendors/ReviewWidget";
 import axiosInstance from "../../../services/api/axiosInstance";
 import { useVendorCounts } from "../../../context/VendorCountsContext";
 import { formatDate } from "../../../utils/dateFormat";
+import VdEmptyState from "./shared/VdEmptyState";
 
 const getAvatarBg = (name = "") => {
   const colors = [
@@ -411,36 +412,17 @@ const ReviewsPage = () => {
 
                 {/* Reviews List */}
                 {reviews.length === 0 ? (
-                  <div
-                    className="card border-0 shadow-sm rounded-4 p-5 text-center my-3 review-empty-card"
-                    style={{ backgroundColor: "#fafbfc", border: "2px dashed #cbd5e1" }}
-                  >
-                    <div
-                      className="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle"
-                      style={{
-                        width: "64px",
-                        height: "64px",
-                        backgroundColor: "#fff1f6",
-                        color: "#ed1173",
+                  <div className="card border-0 shadow-sm rounded-4 my-3 review-empty-card">
+                    <VdEmptyState
+                      icon={<FiStar />}
+                      title="No reviews yet"
+                      text="Send review requests to your past clients with Review Collector. Reviews build trust and bring in more couples."
+                      action={{
+                        label: "Go to Review Collector",
+                        icon: <FiMail aria-hidden="true" />,
+                        onClick: () => setActiveSection("review-collector"),
                       }}
-                    >
-                      <FiStar size={28} />
-                    </div>
-                    <h5 className="fw-bold text-dark mb-1 fs-16">No Reviews Yet</h5>
-                    <p className="text-muted small mb-3" style={{ maxWidth: "420px", margin: "0 auto" }}>
-                      Send review requests to your past clients using Review Collector to build trust and attract more couples.
-                    </p>
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-semibold"
-                        style={{ backgroundColor: "#ed1173", borderColor: "#ed1173" }}
-                        onClick={() => setActiveSection("review-collector")}
-                      >
-                        <FiMail className="me-1" />
-                        Go to Review Collector
-                      </button>
-                    </div>
+                    />
                   </div>
                 ) : (
                   <div className="d-flex flex-column gap-3">

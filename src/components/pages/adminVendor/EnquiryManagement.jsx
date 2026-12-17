@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import VdEmptyState from "./shared/VdEmptyState";
+import { FiInbox, FiFilter, FiSearch } from "react-icons/fi";
 import { crmApi, errorMessage } from "./crm/crmApi";
 import QuotationModal from "./QuotationModal";
 import VendorPriceOffers from "./VendorPriceOffers";
@@ -469,11 +471,45 @@ const EnquiryManagement = () => {
                   {error}
                 </Alert>
               ) : filteredLeads.length === 0 ? (
-                <div className="text-center py-5 px-3">
-                  <Inbox className="text-muted mb-2" size={36} />
-                  <p className="fw-semibold mb-1 text-dark fs-14">No Enquiries Found</p>
-                  <p className="text-muted fs-12 mb-0">No messages in this view.</p>
-                </div>
+                // The status filter is applied by the server, so an empty
+                // `leads` can mean "nothing in this folder", not "nothing at all".
+                searchMail.trim() && leads.length > 0 ? (
+                  <VdEmptyState
+                    compact
+                    icon={<FiSearch />}
+                    title="No enquiries match"
+                    text="Search by couple name, email or service."
+                    action={{
+                      label: "Clear search",
+                      onClick: () => {
+                        setSearchEmail("");
+                        setFilteredLeads(leads);
+                      },
+                    }}
+                  />
+                ) : filter !== "all" ? (
+                  <VdEmptyState
+                    compact
+                    icon={<FiFilter />}
+                    title="Nothing in this view"
+                    text="No enquiries have this status right now."
+                    action={{
+                      label: "Show all enquiries",
+                      onClick: () => {
+                        setSearchEmail("");
+                        setFilter("all");
+                      },
+                    }}
+                  />
+                ) : (
+                  <VdEmptyState
+                    compact
+                    icon={<FiInbox />}
+                    title="No enquiries yet"
+                    text="Couples send enquiries from your public listing. A complete storefront gets more of them."
+                    action={{ label: "Complete your storefront", to: "/vendor-dashboard/vendor-store-front" }}
+                  />
+                )
               ) : (
                 filteredLeads.map((lead) => {
                   const statusKey = lead.request?.status || "pending";
