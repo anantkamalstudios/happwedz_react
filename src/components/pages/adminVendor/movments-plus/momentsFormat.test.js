@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  filterCodes,
+  pageOf,
+  codesForEvent,
   setupSteps,
   plural,
   formatStorage,
@@ -165,5 +168,41 @@ describe("Moments+ section addresses (issues 10 and 14)", () => {
     expect(sectionUrl("tokens-sharing")).toBe("/vendor-dashboard/moments-plus/access-codes");
     expect(sectionUrl("packages-storage")).toBe("/vendor-dashboard/moments-plus/plans");
     for (const [id, path] of Object.entries(SECTION_PATHS)) expect(SECTION_BY_PATH[path]).toBe(id);
+  });
+});
+
+describe("access-code lists stay short (search, status filter, pages)", () => {
+  const past = "2020-01-01T00:00:00Z";
+  const codes = [
+    { id: 1, token: "aaa111", status: "active", event_id: 5 },
+    { id: 2, token: "bbb222", status: "active", event_id: 6, expires_at: past },
+    { id: 3, token: "ccc333", status: "disabled", event_id: 5 },
+    { id: 4, token: "ddd444", status: "active", event_id: 6 },
+  ];
+  const eventsById = new Map([[5, { id: 5, name: "Riya & Neel" }], [6, { id: 6, name: "Haldi" }]]);
+
+  it("filters by status, using expired for a lapsed active code", () => {
+    expect(filterCodes(codes, { status: "active" }).map((c) => c.id)).toEqual([1, 4]);
+    expect(filterCodes(codes, { status: "expired" }).map((c) => c.id)).toEqual([2]);
+    expect(filterCodes(codes, { status: "all" })).toHaveLength(4);
+  });
+
+  it("searches the code and the event name", () => {
+    expect(filterCodes(codes, { query: "CCC", eventsById }).map((c) => c.id)).toEqual([3]);
+    expect(filterCodes(codes, { query: "riya", eventsById }).map((c) => c.id)).toEqual([1, 3]);
+  });
+
+  it("pages a long list and clamps the page number", () => {
+    const many = Array.from({ length: 23 }, (_, i) => i);
+    expect(pageOf(many, 1, 10)).toMatchObject({ page: 1, pages: 3, from: 1, to: 10, total: 23 });
+    expect(pageOf(many, 3, 10).items).toEqual([20, 21, 22]);
+    expect(pageOf(many, 9, 10).page).toBe(3);
+    expect(pageOf([], 1, 10)).toMatchObject({ pages: 1, from: 0, to: 0 });
+  });
+
+  it("offers only the chosen event's usable codes for an upload", () => {
+    expect(codesForEvent(codes, 5).map((c) => c.id)).toEqual([1]);
+    expect(codesForEvent(codes, "6").map((c) => c.id)).toEqual([4]);
+    expect(codesForEvent(codes, "")).toEqual([]);
   });
 });

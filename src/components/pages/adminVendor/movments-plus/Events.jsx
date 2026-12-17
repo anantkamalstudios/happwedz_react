@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { Modal, Button, Form } from "react-bootstrap";
+import { Modal, Form } from "react-bootstrap";
 import { FiCalendar, FiMapPin, FiPlus, FiClock } from "react-icons/fi";
 import { IoCloudUploadOutline } from "react-icons/io5";
 import axiosInstance from "../../../../services/api/axiosInstance";
@@ -110,40 +110,34 @@ const Events = ({ onNavigate }) => {
         }
       />
 
-      <div className="row g-4">
+      <div className="row g-3">
         {events.length > 0 ? (
           events.map((event) => (
-            <div key={event.id} className="col-md-6 col-lg-4">
-              <div className="card h-100 border-0 shadow-sm rounded-3">
-                <div className="card-body p-4">
-                  <h5 className="card-title fw-bold mb-3 inter">
-                    {event.name}
-                  </h5>
-                  <div className="d-flex align-items-center text-muted mb-2">
-                    <FiCalendar className="me-2" />
-                    <span className="inter">
-                      {formatDate(event.event_date)}
-                    </span>
-                  </div>
-                  <div className="d-flex align-items-center text-muted inter">
-                    <FiMapPin className="me-2" />
-                    <span>{event.venue || "No venue specified"}</span>
-                  </div>
-                </div>
-                <div className="card-footer bg-transparent border-top-0 p-4 pt-0 d-flex justify-content-between align-items-center">
-                  <small className="text-muted inter">#{event.id}</small>
-                  <Button
-                    variant="outline-primary"
-                    size="sm"
-                    className="d-flex align-items-center gap-2 col-5 inter"
-                    onClick={() =>
-                      onNavigate &&
-                      onNavigate("upload-media", { eventId: event.id })
-                    }
+            <div key={event.id} className="col-md-6 col-xl-4">
+              {/* Compact card: name, date and venue, one small action. The
+                  event id meant nothing to vendors and is gone. */}
+              <div className="mp-event-card">
+                <h3 className="mp-card-title mp-event-name">{event.name}</h3>
+                <p className="mp-event-meta">
+                  <span>
+                    <FiCalendar aria-hidden="true" />
+                    {event.event_date ? formatDate(event.event_date) : "No date"}
+                  </span>
+                  <span>
+                    <FiMapPin aria-hidden="true" />
+                    {event.venue || "No venue"}
+                  </span>
+                </p>
+                <div className="mp-event-actions">
+                  <button
+                    type="button"
+                    className="vd-btn vd-btn-outline vd-btn-sm"
+                    onClick={() => onNavigate && onNavigate("upload-media", { eventId: event.id })}
+                    aria-label={`Upload photos to ${event.name}`}
                   >
-                    <IoCloudUploadOutline size={16} />
-                    Upload Media
-                  </Button>
+                    <IoCloudUploadOutline size={15} aria-hidden="true" />
+                    Upload photos
+                  </button>
                 </div>
               </div>
             </div>
@@ -167,7 +161,7 @@ const Events = ({ onNavigate }) => {
       {/* Create Event Modal */}
       <Modal show={showModal} onHide={() => setShowModal(false)} centered>
         <Modal.Header closeButton>
-          <Modal.Title className="fw-bold">Create New Event</Modal.Title>
+          <Modal.Title as="h2" className="mp-modal-title">Create event</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form onSubmit={handleSubmit}>
@@ -234,21 +228,12 @@ const Events = ({ onNavigate }) => {
             </Form.Group>
 
             <div className="d-flex justify-content-end gap-2 mt-4 inter">
-              <Button variant="light" onClick={() => setShowModal(false)}>
+              <button type="button" className="vd-btn vd-btn-outline" onClick={() => setShowModal(false)}>
                 Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={submitting}
-                style={{
-                  background:
-                    "linear-gradient(135deg, #ed1173 0%, #ff4d9a 100%)",
-                  border: "none",
-                }}
-              >
-                {submitting ? "Creating..." : "Create Event"}
-              </Button>
+              </button>
+              <button type="submit" className="vd-btn vd-btn-primary" disabled={submitting}>
+                {submitting ? "Creating…" : "Create event"}
+              </button>
             </div>
           </Form>
         </Modal.Body>

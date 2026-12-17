@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   FiKey,
   FiMail,
@@ -26,6 +26,7 @@ import { toast } from "react-toastify";
 import StatusChip from "../shared/StatusChip";
 import LimitButton from "./LimitButton";
 import MomentsSkeleton from "./MomentsSkeleton";
+import { CodeListPager, CodeListToolbar, useCodeList } from "./CodeListControls";
 import SectionHead from "./SectionHead";
 import {
   codeStatus,
@@ -71,7 +72,9 @@ const TokensSharing = ({ onNavigate }) => {
     fetchEventsAndQuota();
   }, []);
 
-  const eventsById = new Map(events.map((e) => [Number(e.id), e]));
+  const eventsById = useMemo(() => new Map(events.map((e) => [Number(e.id), e])), [events]);
+  // Long lists: search, status filter and ten per page (issue 25).
+  const list = useCodeList(tokens, eventsById);
   const totals = codeTotals(tokens);
   const viewPlans = onNavigate ? () => onNavigate("packages-storage") : undefined;
   const openGenerate = () => {
@@ -215,7 +218,8 @@ const TokensSharing = ({ onNavigate }) => {
           <h4 className="mt-3">We couldn't load your access codes</h4>
           <p>{error}</p>
           <button
-            className="btn-primary mt-3"
+            type="button"
+            className="vd-btn vd-btn-primary mt-3"
             onClick={() => fetchTokens(vendorId)}
           >
             <FiRefreshCw className="me-2" />
@@ -304,6 +308,10 @@ const TokensSharing = ({ onNavigate }) => {
         </div>
       ) : (
         <div className="table-card">
+          <CodeListToolbar list={list} />
+          {list.view.total === 0 && (
+            <div className="mp-list-empty">No access codes match. Try another search or status.</div>
+          )}
           <div className="table-responsive">
             <table className="tokens-table">
               <thead>
@@ -320,7 +328,7 @@ const TokensSharing = ({ onNavigate }) => {
                 </tr>
               </thead>
               <tbody>
-                {tokens.map((token) => {
+                {list.view.items.map((token) => {
                   const status = codeStatus(token);
                   return (
                   <tr key={token.id} className="token-row">
@@ -420,7 +428,7 @@ const TokensSharing = ({ onNavigate }) => {
 
           {/* Mobile View */}
           <div className="mobile-tokens">
-            {tokens.map((token) => {
+            {list.view.items.map((token) => {
               const status = codeStatus(token);
               return (
               <div key={token.id} className="mobile-token-card">
@@ -490,6 +498,7 @@ const TokensSharing = ({ onNavigate }) => {
               );
             })}
           </div>
+          <CodeListPager list={list} />
         </div>
       )}
 
@@ -664,14 +673,16 @@ const TokensSharing = ({ onNavigate }) => {
 
             <div className="modal-footer">
               <button
-                className="btn-secondary inter"
+                type="button"
+                className="vd-btn vd-btn-outline"
                 onClick={() => setShowGenerateModal(false)}
                 disabled={generateLoading}
               >
                 Cancel
               </button>
               <button
-                className="btn-primary inter"
+                type="button"
+                className="vd-btn vd-btn-primary"
                 onClick={handleGenerateToken}
                 disabled={generateLoading || !eventId}
               >

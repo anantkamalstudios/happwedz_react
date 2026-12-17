@@ -30,6 +30,27 @@
   color: var(--vd-ink);
 }
 
+/* Modals render at the end of <body>, outside .vd-app, so they need the colour
+   tokens too: without them a .vd-btn-primary in a modal had no background and
+   white text, and was invisible. Tokens only; no layout. */
+.modal {
+  --vd-pink: #ed1173;
+  --vd-pink-soft: #fff2f8;
+  --vd-ink: #1f2937;
+  --vd-muted: #6b7280;
+  --vd-line: #e5e7eb;
+  --vd-surface: #ffffff;
+  --vd-bg: #f8f9fb;
+  --vd-ok: #15803d;
+  --vd-ok-bg: #ecfdf3;
+  --vd-warn: #b45309;
+  --vd-warn-bg: #fffbeb;
+  --vd-bad: #b91c1c;
+  --vd-bad-bg: #fef2f2;
+  --vd-info: #1d4ed8;
+  --vd-info-bg: #eff6ff;
+}
+
 .vd-app-main {
   flex: 1 0 auto;
   outline: none;

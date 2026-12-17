@@ -120,7 +120,7 @@ const VendorDashboard = ({ onNavigate }) => {
         <div className="text-center py-5 px-3">
           <h5 className="mb-2">We couldn't load your Moments+ dashboard</h5>
           <p className="text-muted mb-3">{error || "Please check your connection and try again."}</p>
-          <button type="button" className="btn btn-primary" onClick={fetchDashboardAnalytics}>
+          <button type="button" className="vd-btn vd-btn-primary" onClick={fetchDashboardAnalytics}>
             Try again
           </button>
         </div>
@@ -352,11 +352,12 @@ const VendorDashboard = ({ onNavigate }) => {
                   {/* This button had no onClick at all, so it did nothing. A collection
                       is created by naming one while uploading, which is where it goes. */}
                   <button
-                    className="btn-outline-small"
+                    type="button"
+                    className="vd-btn vd-btn-outline vd-btn-sm"
                     onClick={() => onNavigate && onNavigate("upload-media")}
                   >
-                    <FiPlus size={14} />
-                    Create Collection
+                    <FiPlus size={14} aria-hidden="true" />
+                    Upload photos
                   </button>
                 </div>
               )}
@@ -427,11 +428,12 @@ const VendorDashboard = ({ onNavigate }) => {
               </div>
               {(planName === "Basic" || planName === "Standard" || quota?.overQuotas?.length > 0) && (
                 <button
-                  className="btn-primary full-width"
+                  type="button"
+                  className="vd-btn vd-btn-primary vd-btn-block"
                   onClick={() => onNavigate && onNavigate("packages-storage")}
                 >
-                  <FiTrendingUp size={16} />
-                  Upgrade Package
+                  <FiTrendingUp size={16} aria-hidden="true" />
+                  View plans
                 </button>
               )}
             </div>

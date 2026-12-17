@@ -195,3 +195,36 @@ export const setupSteps = ({ events = 0, media = 0, codes = 0, views = 0 } = {})
   const doneCount = steps.filter((s) => s.done).length;
   return { steps, doneCount, complete: doneCount === steps.length };
 };
+
+/**
+ * Access codes narrowed by a search box and a status filter, for the code
+ * lists on Upload and Access codes. The search matches the code itself or its
+ * event's name; status is "all" or one of active / expired / disabled.
+ */
+export const filterCodes = (tokens = [], { query = "", status = "all", eventsById } = {}) => {
+  const q = String(query).trim().toLowerCase();
+  return tokens.filter((t) => {
+    if (status !== "all" && codeStatus(t) !== status) return false;
+    if (!q) return true;
+    return (
+      String(t.token || "").toLowerCase().includes(q) ||
+      eventName(t, eventsById).toLowerCase().includes(q)
+    );
+  });
+};
+
+/** One page of a list: { items, page, pages, from, to, total } (page is 1-based and clamped). */
+export const pageOf = (list = [], page = 1, size = 10) => {
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const p = Math.min(Math.max(1, Number(page) || 1), pages);
+  const start = (p - 1) * size;
+  const items = list.slice(start, start + size);
+  return { items, page: p, pages, from: total ? start + 1 : 0, to: start + items.length, total };
+};
+
+/** The codes an upload to this event can go under: the event's own usable codes. */
+export const codesForEvent = (tokens = [], eventId) =>
+  eventId
+    ? tokens.filter((t) => String(t.event_id) === String(eventId) && codeStatus(t) === "active")
+    : [];
