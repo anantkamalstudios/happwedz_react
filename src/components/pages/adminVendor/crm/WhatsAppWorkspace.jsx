@@ -7,6 +7,7 @@ import { unfilledBlanks, unfilledMessage } from "./crmFormat";
 import { WaText } from "./WaText";
 import { plainWhatsApp } from "./waFormat";
 import ContactAvatar from "./ContactAvatar";
+import useFillHeight from "../shared/useFillHeight";
 import { KIND_LABELS, UNKNOWN, isPlaceholder, mediaKind, templateLabel } from "./messagePreview";
 import { contactLabel, formatPhone } from "./phoneFormat";
 import { Spinner } from "./crmUi";
@@ -1834,12 +1835,16 @@ const Composer = ({ thread, templates, onSent }) => {
             </div>
           ) : null}
 
-          <UnfilledNote missing={missing} />
-
+          {/* The note sits in the pinned Send row, so the reason the button is
+              off is on screen whenever the button is. */}
           <div className="crm-inbox-send">
-            <span className="crm-hint">
-              {thread.clientId ? "" : "This number is not one of your clients yet."}
-            </span>
+            {missing.length ? (
+              <UnfilledNote missing={missing} />
+            ) : (
+              <span className="crm-hint">
+                {thread.clientId ? "" : "This number is not one of your clients yet."}
+              </span>
+            )}
             <button
               className="crm-btn crm-btn-primary"
               type="submit"
@@ -1928,6 +1933,9 @@ const Chats = () => {
   // year-old conversation makes the vendor scroll to find out what was just
   // said.
   const chatRef = useRef(null);
+  // The whole chat fills the window below it, so the message box is on
+  // screen without scrolling the page.
+  const inboxRef = useFillHeight({ min: 400 });
   useEffect(() => {
     const box = chatRef.current;
     if (box) box.scrollTop = box.scrollHeight;
@@ -2001,7 +2009,7 @@ const Chats = () => {
     <>
       {error ? <div className="crm-error">{error}</div> : null}
 
-      <div className={`crm-inbox wa-ui ${openKey ? "has-open" : ""}`}>
+      <div ref={inboxRef} className={`crm-inbox wa-ui ${openKey ? "has-open" : ""}`}>
         <div className="crm-inbox-list">
           <input
             className="crm-input wa-search"

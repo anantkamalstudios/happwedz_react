@@ -2,8 +2,8 @@
 
 .messages-page-wrapper {
   background: #f8fafc;
+  /* Until useFillHeight measures the room below the page title. */
   height: calc(100vh - 75px);
-  max-height: calc(100vh - 75px);
   padding: 16px 24px;
   box-sizing: border-box;
   overflow: hidden;

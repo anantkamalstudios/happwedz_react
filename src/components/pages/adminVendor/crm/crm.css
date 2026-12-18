@@ -3748,3 +3748,43 @@ textarea.crm-input {
   color: inherit;
   opacity: 0.85;
 }
+
+/* ---------- WhatsApp chat: fill the window, keep the message box on screen
+   The chat's height is set by useFillHeight (the room below it in the
+   window). Inside it, the messages take what the header and composer leave,
+   but never less than a few lines: the template form (blanks, preview) used
+   to grow until the conversation was squeezed to nothing. The form scrolls
+   on its own instead, with its Send row pinned at the bottom. */
+@media (min-width: 768px) {
+  .wa-ui .crm-inbox-head {
+    flex: none;
+  }
+  .wa-ui .crm-chat {
+    flex: 1 1 auto;
+    min-height: 140px;
+  }
+  .wa-ui .crm-inbox-foot {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 60%;
+    overflow-y: auto;
+    /* A wrapping column under a height cap wraps into a second column off
+       to the side; it has to scroll instead. */
+    flex-wrap: nowrap;
+  }
+  .wa-ui .crm-inbox-foot > * {
+    flex-shrink: 0;
+  }
+  .wa-ui .crm-inbox-compose .crm-inbox-send {
+    position: sticky;
+    bottom: -10px;
+    z-index: 1;
+    margin-bottom: -10px;
+    padding: 8px 0 10px;
+    background: #f0f2f5;
+  }
+}
+
+.crm-inbox-send .crm-tpl-missing {
+  margin: 0;
+}

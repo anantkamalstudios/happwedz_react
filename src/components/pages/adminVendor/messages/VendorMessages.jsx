@@ -8,6 +8,7 @@ import axiosInstance from "../../../../services/api/axiosInstance";
 import { formatDate, formatDateTime } from "../../../../utils/dateFormat";
 import "./VendorMessages.css";
 import VdEmptyState from "../shared/VdEmptyState";
+import useFillHeight from "../shared/useFillHeight";
 
 const ONLINE_WINDOW_MS = 60 * 1000;
 
@@ -98,6 +99,10 @@ const VendorMessages = () => {
   const [userNames, setUserNames] = useState({});
   const [userLastActive, setUserLastActive] = useState({});
   const scrollRef = useRef(null);
+  // The chat fills the window below the page title, so the message box is
+  // on screen without scrolling the page (a fixed 100vh - 75px forgot the
+  // title and pushed it below the fold).
+  const pageRef = useFillHeight({ min: 400 });
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.id === activeConversationId),
@@ -432,7 +437,7 @@ const VendorMessages = () => {
   const customerOnline = currentChatUser ? isOnline(userLastActive[currentChatUser]) : false;
 
   return (
-    <div className="messages-page-wrapper">
+    <div className="messages-page-wrapper" ref={pageRef}>
       <div className="messages-unified-container">
         {/* Left: Conversations List */}
         <div className="messages-conv-panel">
