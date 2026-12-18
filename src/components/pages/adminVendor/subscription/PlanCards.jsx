@@ -206,6 +206,8 @@ const PlanCards = ({
   processingLabel = "",
   processingPlanId = null,
   currentPlanId = null,
+  // access.subscription: lets the current plan's card offer a renewal.
+  currentSubscription = null,
   canPurchase = true,
   disabledReason = "",
   storefrontTabs = [],
@@ -225,6 +227,33 @@ const PlanCards = ({
     storefrontTabs.filter(
       (t) => t.id !== "business" && (plan.allowed_tabs || []).includes(t.id)
     );
+
+  /**
+   * How the vendor's own plan card can be bought again, or null when it cannot.
+   *
+   * Not for a free plan (nothing to buy), and not while auto-pay is on for a paid
+   * plan: the mandate already renews it, and a manual purchase would stop the
+   * mandate. A trial is offered as "keep this plan", starting today.
+   */
+  const renewal = (plan) => {
+    const sub = currentSubscription;
+    if (!sub || sub.isFree || Number(plan.price_inr) <= 0) return null;
+    if (sub.onAutopay && !sub.isTrial) return null;
+    if (sub.isTrial) {
+      return { label: "Keep this plan", note: "Starts today and replaces your free trial." };
+    }
+    const end = sub.endsAt ? new Date(sub.endsAt) : null;
+    const running = end && end.getTime() > Date.now();
+    return {
+      label: "Renew this plan",
+      note: running
+        ? `Your next ${cycleNoun(plan.billing_cycle)} starts on ${end.toLocaleDateString(
+            "en-IN",
+            { day: "numeric", month: "short", year: "numeric" }
+          )}, when this one ends.`
+        : "Starts today.",
+    };
+  };
 
   // The plan whose "Know more" was clicked, or null while the modal is closed.
   const [guidePlan, setGuidePlan] = useState(null);
@@ -341,9 +370,36 @@ const PlanCards = ({
                   </button>
                 )}
 
-                {isCurrent ? (
-                  <button className="hw-btn hw-btn--done" disabled>
-                    Your current plan
+                {isCurrent && renewal(plan) ? (
+                  // Buying the plan you are on is how it is renewed, and how a trial
+                  // becomes paid. The server stacks a renewal after the current end
+                  // date, so no paid day is lost by renewing early.
+                  <>
+                    <p className="hw-trial-note">{renewal(plan).note}</p>
+                    <button
+                      className="hw-btn hw-btn--solid"
+                      disabled={!canPurchase || processing}
+                      title={canPurchase ? undefined : disabledReason}
+                      onClick={() => onChoose?.(plan)}
+                    >
+                      {processing && processingPlanId === plan.id
+                        ? processingLabel || "Please wait…"
+                        : renewal(plan).label}
+                    </button>
+                  </>
+                ) : isCurrent ? (
+                  <button
+                    className="hw-btn hw-btn--done"
+                    disabled
+                    title={
+                      currentSubscription?.onAutopay
+                        ? "This plan renews automatically"
+                        : undefined
+                    }
+                  >
+                    {currentSubscription?.onAutopay && !currentSubscription?.isTrial
+                      ? "Renews automatically"
+                      : "Your current plan"}
                   </button>
                 ) : Number(plan.price_inr) === 0 ? (
                   // Nothing to buy: every verified vendor without a paid plan is on

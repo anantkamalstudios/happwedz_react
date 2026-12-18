@@ -188,6 +188,8 @@ const SubscriptionSettings = () => {
   const payments = data?.payments || [];
   const left = sub ? daysUntil(sub.endsAt) : null;
   const soon = left !== null && left <= 14;
+  // Auto-pay renews the plan by itself, so it gets no "Renew now" prompt.
+  const renewSoon = soon && sub && !sub.isTrial && !sub.isFree && !sub.onAutopay;
 
   return (
     <div className="hw-bill">
@@ -217,7 +219,7 @@ const SubscriptionSettings = () => {
                   : { background: "#e7f4ec", color: "#1a6b38" }
               }
             >
-              {soon ? "Renews soon" : "Active"}
+              {soon ? (sub.onAutopay ? "Renews soon" : "Ends soon") : "Active"}
             </span>
           )}
         </div>
@@ -278,10 +280,10 @@ const SubscriptionSettings = () => {
               </div>
               <div className="d-flex flex-column align-items-stretch gap-2">
                 <button
-                  className={`hw-cta ${soon && !sub.isTrial ? "" : "hw-cta--ghost"}`}
+                  className={`hw-cta ${renewSoon ? "" : "hw-cta--ghost"}`}
                   onClick={() => setShowPicker(true)}
                 >
-                  {soon && !sub.isTrial ? "Renew now" : "Change plan"}
+                  {renewSoon ? "Renew now" : "Change plan"}
                 </button>
 
                 {sub.onAutopay && (

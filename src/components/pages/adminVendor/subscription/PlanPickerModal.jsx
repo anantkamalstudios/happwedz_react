@@ -142,6 +142,7 @@ const PlanPickerModal = ({ show, onClose, onPurchased }) => {
             processingLabel={status}
             processingPlanId={activePlanId}
             currentPlanId={access.subscription?.planId ?? null}
+            currentSubscription={access.subscription ?? null}
             canPurchase={access.canPurchase !== false}
             disabledReason="Complete your business verification first"
           />
