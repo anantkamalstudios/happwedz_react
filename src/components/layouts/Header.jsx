@@ -130,17 +130,26 @@ const Header = () => {
   const isVendorLoggedIn = !!vendorToken && !!vendor;
   const isLoggedIn = isUserLoggedIn || isVendorLoggedIn;
 
-  const handleProfileMouseEnter = () => {
+  // Hover only for a real mouse. On touch, the browser fires a fake
+  // "enter" before the tap's click, which used to open the menu and then
+  // let the click toggle it straight back shut.
+  const openedByHoverRef = useRef(false);
+
+  const handleProfileMouseEnter = (e) => {
+    if (e?.pointerType && e.pointerType !== "mouse") return;
     if (profileMenuTimeoutRef.current) {
       clearTimeout(profileMenuTimeoutRef.current);
       profileMenuTimeoutRef.current = null;
     }
-    if (isLoggedIn) {
+    if (isLoggedIn && !profileMenuOpen) {
+      openedByHoverRef.current = true;
       setProfileMenuOpen(true);
     }
   };
 
-  const handleProfileMouseLeave = () => {
+  const handleProfileMouseLeave = (e) => {
+    if (e?.pointerType && e.pointerType !== "mouse") return;
+    openedByHoverRef.current = false;
     if (profileMenuTimeoutRef.current) {
       clearTimeout(profileMenuTimeoutRef.current);
     }
@@ -158,9 +167,9 @@ const Header = () => {
         setProfileMenuOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
       if (profileMenuTimeoutRef.current) {
         clearTimeout(profileMenuTimeoutRef.current);
       }
@@ -2311,18 +2320,26 @@ const Header = () => {
                       <div
                         ref={profileMenuContainerRef}
                         className="position-relative d-inline-flex align-items-center ms-auto me-1 flex-shrink-0"
-                        onMouseEnter={handleProfileMouseEnter}
-                        onMouseLeave={handleProfileMouseLeave}
+                        onPointerEnter={handleProfileMouseEnter}
+                        onPointerLeave={handleProfileMouseLeave}
                         style={{ height: "100%", zIndex: 1050 }}
                       >
                         {isLoggedIn ? (
                           /* Logged-in Profile Avatar Button with Dropdown Triangle */
                           <button
                             type="button"
+                            aria-haspopup="menu"
                             onClick={() => {
                               if (profileMenuTimeoutRef.current) {
                                 clearTimeout(profileMenuTimeoutRef.current);
                                 profileMenuTimeoutRef.current = null;
+                              }
+                              // If hover just opened it, a click keeps it open
+                              // instead of closing it again.
+                              if (openedByHoverRef.current) {
+                                openedByHoverRef.current = false;
+                                setProfileMenuOpen(true);
+                                return;
                               }
                               setProfileMenuOpen((prev) => !prev);
                             }}
@@ -2418,8 +2435,8 @@ const Header = () => {
                         {/* Dropdown Menu (ONLY rendered when logged in) */}
                         {isLoggedIn && profileMenuOpen && (
                           <div
-                            onMouseEnter={handleProfileMouseEnter}
-                            onMouseLeave={handleProfileMouseLeave}
+                            onPointerEnter={handleProfileMouseEnter}
+                            onPointerLeave={handleProfileMouseLeave}
                             style={{
                               position: "absolute",
                               top: "100%",
