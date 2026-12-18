@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { crmApi, errorMessage } from "./crmApi";
 import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots, UnfilledNote } from "./TemplateFiller";
 import { unfilledBlanks, unfilledMessage } from "./crmFormat";
+import { WaText } from "./WaText";
+import { plainWhatsApp } from "./waFormat";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
 
@@ -167,24 +169,15 @@ const TemplateBubble = ({ template, values = {}, name, plain = false }) => {
     );
   }
 
-  // The wording, with each value dropped into its place. {name} is the
-  // client's own name, as it is in a broadcast.
-  const parts = [];
+  // The wording, with each value dropped into its place and WhatsApp's
+  // *bold* / _italic_ applied. {name} is the client's own name, as it is in
+  // a broadcast.
   const body = String(template.body || "");
-  if (body) {
-    const re = /\{\{\s*(\d+)\s*\}\}/g;
-    let last = 0;
-    let match = re.exec(body);
-    while (match) {
-      if (match.index > last) parts.push({ text: body.slice(last, match.index) });
-      const n = match[1];
-      const typed = String(values[n] ?? "").replace(/\{name\}/gi, name || "their name");
-      parts.push(typed.trim() ? { text: typed, filled: true } : { text: `{{${n}}}`, empty: true });
-      last = match.index + match[0].length;
-      match = re.exec(body);
-    }
-    if (last < body.length) parts.push({ text: body.slice(last) });
-  }
+  const slot = (n) => {
+    const typed = String(values[n] ?? "").replace(/\{name\}/gi, name || "their name");
+    if (!typed.trim()) return <span className="crm-phone-slot">{`{{${n}}}`}</span>;
+    return plain ? typed : <span className="crm-phone-filled">{typed}</span>;
+  };
 
   return (
     <div className="crm-phone">
@@ -201,11 +194,7 @@ const TemplateBubble = ({ template, values = {}, name, plain = false }) => {
 
           {body ? (
             <div className="crm-phone-text">
-              {parts.map((p, i) => (
-                <span key={i} className={p.empty ? "crm-phone-slot" : p.filled && !plain ? "crm-phone-filled" : undefined}>
-                  {p.text}
-                </span>
-              ))}
+              <WaText text={body} slot={slot} />
             </div>
           ) : (
             <div className="crm-phone-text crm-muted">
@@ -227,17 +216,15 @@ const TemplateBubble = ({ template, values = {}, name, plain = false }) => {
 const HEADER_MEDIA = { DOCUMENT: "📄 Document", IMAGE: "🖼️ Image", VIDEO: "🎬 Video" };
 
 /** The body with each {{n}} replaced by its saved example, as the client reads it. */
-const fillExamples = (body, examples = {}) =>
-  String(body || "").split(/(\{\{\s*\d+\s*\}\})/g).map((part, i) => {
-    const m = part.match(/^\{\{\s*(\d+)\s*\}\}$/);
-    if (!m) return part;
-    const value = examples?.[m[1]];
-    return value ? (
-      <span key={i}>{value}</span>
-    ) : (
-      <span key={i} className="wa-tpl-slot">{part}</span>
-    );
-  });
+const fillExamples = (body, examples = {}) => (
+  <WaText
+    text={body}
+    slot={(n) => {
+      const value = examples?.[n] ?? examples?.[String(n)];
+      return value ? <span>{value}</span> : <span className="wa-tpl-slot">{`{{${n}}}`}</span>;
+    }}
+  />
+);
 
 /** A template card drawn as the WhatsApp message the client receives. */
 const TemplateCardPreview = ({ t }) => (
@@ -2048,7 +2035,7 @@ const Chats = () => {
                   <span className="crm-inbox-name">{t.name || t.number}</span>
                   <span className="crm-inbox-last">
                     {t.lastDirection === "out" ? "You: " : ""}
-                    {t.lastMessage}
+                    {plainWhatsApp(t.lastMessage)}
                   </span>
                 </span>
                 <span className="crm-inbox-meta">
@@ -2105,7 +2092,11 @@ const Chats = () => {
                         {m.direction === "in" && m.kind === "interactive" ? (
                           <div className="crm-bubble-tapped">Tapped a button</div>
                         ) : null}
-                        {m.body ? <div className="crm-bubble-text">{m.body}</div> : null}
+                        {m.body ? (
+                          <div className="crm-bubble-text">
+                            <WaText text={m.body} />
+                          </div>
+                        ) : null}
                         {/* The buttons sent with it, as the client saw them. */}
                         {m.buttons?.length ? (
                           <div className="crm-bubble-btns">

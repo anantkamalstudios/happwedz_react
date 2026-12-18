@@ -1,5 +1,6 @@
 import React from "react";
 import { templatePreview, unfilledMessage } from "./crmFormat";
+import { WaText } from "./WaText";
 
 /**
  * Filling in a WhatsApp template, without the {{1}} {{2}} {{3}} guessing game.
@@ -47,21 +48,24 @@ export const TemplatePreviewBubble = ({ body, values, activeSlot, examples }) =>
   return (
     <div className="crm-tpl-preview">
       <div className="crm-tpl-preview-label">As your client will see it</div>
+      {/* WhatsApp's *bold* / _italic_ applied, as the client's phone does. */}
       <div className="crm-tpl-bubble">
-        {pieces.map((piece, i) => {
-          if (piece.type === "text") return <span key={i}>{piece.text}</span>;
-          const live = activeSlot === piece.slot;
-          const eg = piece.type === "blank" ? exampleFor(examples, piece.slot) : "";
-          return (
-            <span
-              key={i}
-              title={eg ? `Example from the template: ${eg}` : undefined}
-              className={`crm-tpl-slot${piece.type === "blank" ? " crm-tpl-slot-empty" : ""}${eg ? " crm-tpl-slot-eg" : ""}${live ? " crm-tpl-slot-live" : ""}`}
-            >
-              {piece.type === "blank" ? eg || "—" : piece.text}
-            </span>
-          );
-        })}
+        <WaText
+          text={body}
+          slot={(n) => {
+            const typed = String(values?.[n] ?? values?.[String(n)] ?? "");
+            const blank = !typed.trim();
+            const eg = blank ? exampleFor(examples, n) : "";
+            return (
+              <span
+                title={eg ? `Example from the template: ${eg}` : undefined}
+                className={`crm-tpl-slot${blank ? " crm-tpl-slot-empty" : ""}${eg ? " crm-tpl-slot-eg" : ""}${activeSlot === n ? " crm-tpl-slot-live" : ""}`}
+              >
+                {blank ? eg || "—" : typed}
+              </span>
+            );
+          }}
+        />
       </div>
       {showingExamples ? (
         <div className="crm-tpl-preview-note">
