@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CalendarDays, Download, Kanban, LineChart, List, PhoneCall, Plus, Search, Settings2, Users, UsersRound } from "lucide-react";
+import { formatPhone } from "./phoneFormat";
 import { crmApi, errorMessage, openFile, pdfPaths } from "./crmApi";
 import { CLIENT_STATUSES, LEAD_SOURCES, formatDate, labelOf, rupees, todayIso } from "./crmFormat";
 import { Badge, Spinner } from "./crmUi";
@@ -401,7 +402,7 @@ const CrmHome = ({ onOpenClient, onOpenBusiness }) => {
                       <td className="crm-muted">{(page - 1) * PAGE_SIZE + index + 1}</td>
                       <td>
                         <div className="crm-strong">{client.name}</div>
-                        <div className="crm-muted crm-small">{[client.phone, client.location].filter(Boolean).join(" · ")}</div>
+                        <div className="crm-muted crm-small">{[formatPhone(client.phone), client.location].filter(Boolean).join(" · ")}</div>
                       </td>
                       <td>
                         <div className="crm-events-cell">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { ArrowLeft, FileText, Mail, MapPin, Paperclip, Pencil, Phone, Plus, Trash2, UserRound, X } from "lucide-react";
+import { formatPhone } from "./phoneFormat";
 import { crmApi, errorMessage, openFile, pdfPaths } from "./crmApi";
 import {
   CLIENT_STATUSES,
@@ -340,7 +341,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
             <Badge status={client.status}>{labelOf(CLIENT_STATUSES, client.status)}</Badge>
           </div>
           <div className="crm-client-meta">
-            {client.phone && <span><Phone size={13} /> <a href={`tel:${client.phone}`}>{client.phone}</a></span>}
+            {client.phone && <span><Phone size={13} /> <a href={`tel:${client.phone}`}>{formatPhone(client.phone) || client.phone}</a></span>}
             {client.email && <span><Mail size={13} /> <a href={`mailto:${client.email}`}>{client.email}</a></span>}
             {(client.location || client.state) && <span><MapPin size={13} /> {[client.location, client.state].filter(Boolean).join(", ")}</span>}
             <span>Source: {labelOf(LEAD_SOURCES, client.leadSource)}</span>

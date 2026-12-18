@@ -6,6 +6,8 @@ import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots, UnfilledNote } f
 import { unfilledBlanks, unfilledMessage } from "./crmFormat";
 import { WaText } from "./WaText";
 import { plainWhatsApp } from "./waFormat";
+import ContactAvatar from "./ContactAvatar";
+import { contactLabel, formatPhone } from "./phoneFormat";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
 
@@ -320,10 +322,10 @@ const SendTemplateModal = ({ template, onClose }) => {
             <label className="crm-label">To</label>
             {client ? (
               <div className="wa-send-to">
-                <span className="crm-inbox-avatar">{(client.name || "?").charAt(0).toUpperCase()}</span>
+                <ContactAvatar name={client.name} />
                 <span className="wa-send-to-who">
-                  <strong>{client.name}</strong>
-                  <small>{client.phone}</small>
+                  <strong>{contactLabel(client.name, client.phone)}</strong>
+                  <small>{formatPhone(client.phone)}</small>
                 </span>
                 <button type="button" className="crm-link" onClick={() => setClient(null)}>
                   Change
@@ -342,10 +344,10 @@ const SendTemplateModal = ({ template, onClose }) => {
                   {results.length ? (
                     results.map((c) => (
                       <button type="button" key={c.id} className="wa-send-result" onClick={() => setClient(c)}>
-                        <span className="crm-inbox-avatar">{(c.name || "?").charAt(0).toUpperCase()}</span>
+                        <ContactAvatar name={c.name} />
                         <span className="wa-send-to-who">
-                          <strong>{c.name}</strong>
-                          <small>{c.phone}</small>
+                          <strong>{contactLabel(c.name, c.phone)}</strong>
+                          <small>{formatPhone(c.phone)}</small>
                         </span>
                       </button>
                     ))
@@ -1975,7 +1977,9 @@ const Chats = () => {
   const shown = threads.filter((t) => {
     if (unreadOnly && !t.unread) return false;
     if (!term) return true;
-    return `${t.name || ""} ${t.number || ""}`.toLowerCase().includes(term);
+    // The number as shown (+91 77578 72473) as well as as stored, so it is
+    // found however it is typed.
+    return `${t.name || ""} ${t.number || ""} ${formatPhone(t.number)}`.toLowerCase().includes(term);
   });
   const unreadTotal = threads.reduce((n, t) => n + t.unread, 0);
 
@@ -2028,11 +2032,9 @@ const Chats = () => {
                 className={`crm-inbox-row ${openKey === t.key ? "is-open" : ""} ${t.unread ? "is-unread" : ""}`}
                 onClick={() => open(t.key)}
               >
-                <span className="crm-inbox-avatar">
-                  {(t.name || t.number || "?").trim().charAt(0).toUpperCase()}
-                </span>
+                <ContactAvatar name={t.name} />
                 <span className="crm-inbox-who">
-                  <span className="crm-inbox-name">{t.name || t.number}</span>
+                  <span className="crm-inbox-name">{contactLabel(t.name, t.number)}</span>
                   <span className="crm-inbox-last">
                     {t.lastDirection === "out" ? "You: " : ""}
                     {plainWhatsApp(t.lastMessage)}
@@ -2066,12 +2068,14 @@ const Chats = () => {
                 >
                   ←
                 </button>
-                <span className="crm-inbox-avatar">
-                  {(thread.name || thread.number || "?").trim().charAt(0).toUpperCase()}
-                </span>
+                <ContactAvatar name={thread.name} />
                 <span>
-                  <span className="crm-inbox-name">{thread.name || thread.number}</span>
-                  <span className="crm-inbox-last">{thread.number}</span>
+                  <span className="crm-inbox-name">{contactLabel(thread.name, thread.number)}</span>
+                  {/* The number under the name; not again when the number is
+                      the name, and never Wapzio's id ("IN.1449…"). */}
+                  {formatPhone(thread.number) && formatPhone(thread.number) !== contactLabel(thread.name, thread.number) ? (
+                    <span className="crm-inbox-last">{formatPhone(thread.number)}</span>
+                  ) : null}
                 </span>
                 {!thread.clientId ? <span className="crm-chip">not a client yet</span> : null}
               </div>
@@ -2235,7 +2239,7 @@ const Contacts = () => {
                   <td className="crm-strong">
                     {c.name || <span className="crm-muted">Not named</span>}
                   </td>
-                  <td>{c.phone}</td>
+                  <td>{formatPhone(c.phone) || "—"}</td>
                   <td>
                     {c.status ? (
                       <span className={STATUS_TONE[c.status] || "crm-badge crm-tone-grey"}>{c.status}</span>
@@ -2372,7 +2376,7 @@ const History = () => {
                       half a plain name, which read as two kinds of row. */}
                   <td>
                     <div className="crm-strong">{m.client || "Not a client yet"}</div>
-                    <div className="crm-muted crm-small">{m.to}</div>
+                    <div className="crm-muted crm-small">{formatPhone(m.to)}</div>
                   </td>
                   <td>{m.sentBy || "—"}</td>
                   <td>

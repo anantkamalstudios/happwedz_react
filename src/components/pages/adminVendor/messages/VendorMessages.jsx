@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useVendorCounts } from "../../../../context/VendorCountsContext";
 import { useSelector } from "react-redux";
-import { FiSend, FiSmile, FiSearch, FiMessageSquare } from "react-icons/fi";
+import { FiSend, FiSmile, FiSearch, FiMessageSquare, FiUser } from "react-icons/fi";
 import vendorMessagesApi from "../../../../services/api/vendorMessagesApi";
 import { vendorsApi } from "../../../../services/api/vendorAuthApi";
 import axiosInstance from "../../../../services/api/axiosInstance";
@@ -29,7 +29,10 @@ function formatTime(iso) {
 // Resilient Avatar component that displays user logo/image or initial
 const UserAvatar = ({ name, imageUrl, size = 42, className = "conv-avatar" }) => {
   const [hasError, setHasError] = useState(false);
-  const initial = (name?.charAt(0) || "C").toUpperCase();
+  // A name's first letter; a person icon when there is no letter to take (no
+  // name, or one that starts with a digit) rather than a made-up "C" or a "9".
+  const first = String(name ?? "").trim().charAt(0);
+  const initial = /\p{L}/u.test(first) ? first.toUpperCase() : <FiUser size={size > 40 ? 18 : 15} aria-hidden="true" />;
 
   if (imageUrl && !hasError) {
     return (
