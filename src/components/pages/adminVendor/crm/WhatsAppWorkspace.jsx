@@ -7,6 +7,7 @@ import { unfilledBlanks, unfilledMessage } from "./crmFormat";
 import { WaText } from "./WaText";
 import { plainWhatsApp } from "./waFormat";
 import ContactAvatar from "./ContactAvatar";
+import { KIND_LABELS, UNKNOWN, isPlaceholder, mediaKind, templateLabel } from "./messagePreview";
 import { contactLabel, formatPhone } from "./phoneFormat";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
@@ -2096,7 +2097,13 @@ const Chats = () => {
                         {m.direction === "in" && m.kind === "interactive" ? (
                           <div className="crm-bubble-tapped">Tapped a button</div>
                         ) : null}
-                        {m.body ? (
+                        {/* Which template this was, in words, above its message. */}
+                        {m.template && !isPlaceholder(m.body) && m.body ? (
+                          <div className="crm-bubble-tapped" title={m.template}>
+                            Template · {templateLabel(m.template)}
+                          </div>
+                        ) : null}
+                        {m.body && !isPlaceholder(m.body) ? (
                           <div className="crm-bubble-text">
                             <WaText text={m.body} />
                           </div>
@@ -2111,14 +2118,19 @@ const Chats = () => {
                             ))}
                           </div>
                         ) : null}
+                        {/* "📷 Photo", "📄 Document": what it is, not its mime type. */}
                         {m.mediaUrl ? (
                           <a className="crm-bubble-file" href={m.mediaUrl} target="_blank" rel="noreferrer">
-                            📎 {m.mediaType || "Attachment"}
+                            {KIND_LABELS[mediaKind(m.kind, m.mediaType)] || "📎 File"}
                           </a>
                         ) : null}
-                        {!m.body && !m.mediaUrl ? (
+                        {/* Nothing else to show: say what it was, in words. Never
+                            Wapzio's "Unsupported message type" or a raw name. */}
+                        {(!m.body || isPlaceholder(m.body)) && !m.mediaUrl && !(m.direction === "in" && m.kind === "interactive") ? (
                           <div className="crm-bubble-text crm-muted">
-                            {m.template ? `Template: ${m.template}` : m.kind}
+                            {m.template
+                              ? `Template: ${templateLabel(m.template)}`
+                              : KIND_LABELS[m.kind === "file" ? mediaKind(m.kind, m.mediaType) : m.kind] || UNKNOWN}
                           </div>
                         ) : null}
                         <div className="crm-bubble-foot">
@@ -2369,7 +2381,11 @@ const History = () => {
                   <td>{when(m.at)}</td>
                   <td>
                     {KIND_LABEL[m.kind] || m.kind}
-                    {m.template ? <div className="crm-muted crm-small">{m.template}</div> : null}
+                    {m.template ? (
+                      <div className="crm-muted crm-small" title={m.template}>
+                        {templateLabel(m.template)}
+                      </div>
+                    ) : null}
                   </td>
                   {/* The same two lines in every row: who, then the
                       number under it. Half the rows were a bold number and
