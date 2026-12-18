@@ -2576,6 +2576,16 @@ textarea.crm-input {
   color: #8a8f9e;
 }
 
+/* Which blanks still stop a template's Send button. */
+.crm-tpl-missing {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-weight: 500;
+}
+
 /* The example under its own box. Under, not inside - grey words inside an
    empty input read as a value already saved. */
 .crm-tpl-eg {

@@ -1,5 +1,5 @@
 import React from "react";
-import { templatePreview } from "./crmFormat";
+import { templatePreview, unfilledMessage } from "./crmFormat";
 
 /**
  * Filling in a WhatsApp template, without the {{1}} {{2}} {{3}} guessing game.
@@ -71,6 +71,20 @@ export const TemplatePreviewBubble = ({ body, values, activeSlot, examples }) =>
       ) : null}
     </div>
   );
+};
+
+/**
+ * Which blanks still stop the send, said next to the Send button. The button
+ * is off until there are none: a template that goes out with a blank in it
+ * reaches the client with a hole in the sentence, and cannot be taken back.
+ */
+export const UnfilledNote = ({ missing }) => {
+  const text = unfilledMessage(missing);
+  return text ? (
+    <div className="crm-hint crm-tpl-missing" role="status">
+      {text}
+    </div>
+  ) : null;
 };
 
 /**

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
+import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots, UnfilledNote } from "./TemplateFiller";
+import { unfilledBlanks } from "./crmFormat";
 import {
   Bell,
   CheckCircle2,
@@ -277,6 +278,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
   const [sent, setSent] = React.useState("");
 
   const chosen = (templates || []).find((t) => t.name === templateName);
+  const missing = chosen ? unfilledBlanks(chosen.body, chosen.variableCount, values) : [];
 
   const openTemplates = async () => {
     setTemplating(true);
@@ -524,6 +526,8 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
                   many values it takes. Fill in the ones it uses and leave the rest blank.
                 </div>
               ) : null}
+
+              <UnfilledNote missing={missing} />
             </>
           )}
         </div>
@@ -554,6 +558,7 @@ export const WhatsAppReply = ({ client, connected, onClientChanged }) => {
             disabled={
               sending ||
               !templateName ||
+              missing.length > 0 ||
               (chosen?.headerTakesMedia && !headerUrl.trim()) ||
               (chosen?.urlButton?.takesParam && !chosen.urlButton.document && !buttonLink.trim())
             }

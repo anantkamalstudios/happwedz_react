@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { crmApi, errorMessage } from "./crmApi";
-import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots } from "./TemplateFiller";
+import { ButtonLinkField, TemplatePreviewBubble, TemplateSlots, UnfilledNote } from "./TemplateFiller";
+import { unfilledBlanks, unfilledMessage } from "./crmFormat";
 import { Spinner } from "./crmUi";
 import { WhatsAppIcon } from "./ClientExtras";
 
@@ -292,6 +293,7 @@ const SendTemplateModal = ({ template, onClose }) => {
   const needsFile = template.headerTakesMedia && !headerUrl.trim();
   const needsLink =
     template.urlButton?.takesParam && !template.urlButton.document && !buttonLink.trim();
+  const missing = unfilledBlanks(template.body, template.variableCount, values);
 
   const send = async () => {
     if (!client || sending) return;
@@ -399,6 +401,7 @@ const SendTemplateModal = ({ template, onClose }) => {
                     activeSlot={activeSlot}
                   />
                 ) : null}
+                <UnfilledNote missing={missing} />
               </div>
             ) : null}
 
@@ -414,7 +417,7 @@ const SendTemplateModal = ({ template, onClose }) => {
           <button
             type="button"
             className="crm-btn crm-btn-primary"
-            disabled={!client || sending || needsFile || needsLink}
+            disabled={!client || sending || needsFile || needsLink || missing.length > 0}
             onClick={send}
           >
             <WhatsAppIcon /> {sending ? "Sending…" : "Send"}
@@ -1228,12 +1231,7 @@ const Campaigns = () => {
       // still looking at the field rather than after a round trip.
       if (at.getTime() < Date.now() + 60 * 1000) return "Pick a time at least a minute from now";
     }
-    const needed = chosen?.variableCount || 0;
-    const missing = Array.from({ length: needed }, (_, i) => String(i + 1)).find(
-      (n) => !(variables[n] || "").trim()
-    );
-    if (missing) return `Fill in {{${missing}}}`;
-    return "";
+    return unfilledMessage(unfilledBlanks(chosen?.body, chosen?.variableCount, variables));
   })();
 
   const send = async (e) => {
@@ -1635,6 +1633,7 @@ const Composer = ({ thread, templates, onSent }) => {
   const [activeSlot, setActiveSlot] = useState(null);
 
   const chosen = templates.find((t) => t.name === templateName);
+  const missing = chosen ? unfilledBlanks(chosen.body, chosen.variableCount, values) : [];
   const canWrite = Boolean(thread.window?.open);
   const showTemplate = !canWrite || wantsTemplate;
   const replyable = thread.key?.startsWith("p-");
@@ -1845,6 +1844,8 @@ const Composer = ({ thread, templates, onSent }) => {
             </div>
           ) : null}
 
+          <UnfilledNote missing={missing} />
+
           <div className="crm-inbox-send">
             <span className="crm-hint">
               {thread.clientId ? "" : "This number is not one of your clients yet."}
@@ -1855,6 +1856,7 @@ const Composer = ({ thread, templates, onSent }) => {
               disabled={
                 sending ||
                 !templateName ||
+                missing.length > 0 ||
                 (chosen?.headerTakesMedia && !headerUrl.trim()) ||
                 (chosen?.urlButton?.takesParam && !chosen.urlButton.document && !buttonLink.trim())
               }

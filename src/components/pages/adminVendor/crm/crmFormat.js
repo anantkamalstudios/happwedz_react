@@ -283,6 +283,47 @@ export const templateSlotLabel = (body, n) => {
  * not been filled in differently from one that has - a half-finished preview
  * that looks finished is worse than no preview.
  */
+/**
+ * The blanks of a template still to fill, as numbers: [2, 3].
+ *
+ * A template sent with a blank empty reaches the client as "Hi , your
+ * booking for  is confirmed", and there is no taking it back. Send buttons
+ * stay off until this is empty; the server refuses the same cases.
+ *
+ * Where the wording (or the count) is known, every blank in it must be
+ * filled. Where it is not, we cannot know how many there are, so the highest
+ * box filled is taken as the last blank and only gaps below it count: values
+ * in {{1}} and {{3}} with {{2}} empty would shift into the wrong places.
+ * {name} counts as filled; it becomes the client's name.
+ */
+export const unfilledBlanks = (body, count, values = {}) => {
+  const read = (n) => String(values[n] ?? values[String(n)] ?? "").trim();
+  const filled = (v) => v !== "" && !/\{\{\s*\d+\s*\}\}/.test(v);
+  const inBody = [...String(body || "").matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  let total = Math.max(0, Number(count) || 0, ...inBody);
+  if (!total) {
+    // Nothing says how many: pass the template's real count, never the number
+    // of boxes drawn while guessing.
+    total = Math.max(
+      0,
+      ...Object.keys(values)
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0 && filled(read(n)))
+    );
+  }
+  const missing = [];
+  for (let n = 1; n <= total; n += 1) if (!filled(read(n))) missing.push(n);
+  return missing;
+};
+
+/** "Fill in {{2}} and {{3}} to send." - or "" when nothing is missing. */
+export const unfilledMessage = (missing) => {
+  if (!missing?.length) return "";
+  const list = missing.map((n) => `{{${n}}}`);
+  const named = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list[0];
+  return `Fill in ${named} to send.`;
+};
+
 export const templatePreview = (body, values = {}) => {
   if (!body) return [];
   const pieces = [];
