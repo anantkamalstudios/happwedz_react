@@ -7,6 +7,7 @@ import {
 } from "../../redux/vendorAuthSlice";
 import { toast } from "react-toastify";
 import { API_BASE_URL, AI_API_BASE_URL } from "../../config/constants";
+import { authUrlWithReturn } from "../../utils/loginReturn";
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -43,10 +44,11 @@ const handle401Error = (error) => {
     const token = localStorage.getItem("token");
     const vendorToken = localStorage.getItem("vendorToken");
 
+    // Back to this page once signed in again.
     const redirectWithReason = (path) => {
-      const url = new URL(path, window.location.origin);
-      url.searchParams.set("session", "expired");
-      window.location.href = url.pathname + url.search + url.hash;
+      window.location.href = authUrlWithReturn(path, window.location, {
+        session: "expired",
+      });
     };
 
     if (token) {

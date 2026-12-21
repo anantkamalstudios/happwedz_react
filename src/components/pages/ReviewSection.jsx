@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { loginLinkProps } from "../../utils/loginReturn";
 import { FaStar } from "react-icons/fa";
 import "react-toastify/dist/ReactToastify.css";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -15,6 +16,7 @@ const getReviewerInitial = (review) =>
 const ReviewSection = ({ vendor }) => {
   const { user, token } = useSelector((state) => state.auth);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [reviews, setReviews] = useState([]);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -41,7 +43,10 @@ const ReviewSection = ({ vendor }) => {
   };
 
   const handleWriteReviewClick = () => {
-    if (!user || !token) navigate("/customer-login");
+    if (!user || !token) {
+      const { to, state } = loginLinkProps(location);
+      navigate(to, { state });
+    }
     else navigate(`/write-review/${vendor.id}`);
   };
 

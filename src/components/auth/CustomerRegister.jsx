@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useReturnTarget, authUrlWithReturn } from "../../utils/loginReturn";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
@@ -32,6 +33,11 @@ const CustomerRegister = () => {
   const [countries, setCountries] = useState([]);
   const [cities, setCities] = useState([]);
   const navigate = useNavigate();
+  const location = useLocation();
+  // The page that sent the user to log in, carried over from the login page.
+  const returnTarget = useReturnTarget("/");
+  const goToReturnTarget = () =>
+    navigate(returnTarget.to, { replace: true, state: returnTarget.state });
   const [passwordVisible, setPasswordVisible] = useState(false);
   const auth = useSelector((state) => state.auth);
   const [signInCms, setSignInCms] = useState(null);
@@ -46,9 +52,10 @@ const CustomerRegister = () => {
   // Redirect authenticated users away from register page
   useEffect(() => {
     if (auth?.isAuthenticated) {
-      navigate("/", { replace: true });
+      goToReturnTarget();
     }
-  }, [auth?.isAuthenticated, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth?.isAuthenticated]);
 
   useEffect(() => {
     (async () => {
@@ -274,7 +281,7 @@ const CustomerRegister = () => {
             captchaToken: "test-captcha-token",
           });
           toast.success("Registration successful!");
-          navigate("/");
+          goToReturnTarget();
         } else {
           const msg = data.message || "Registration failed";
           if (
@@ -603,7 +610,8 @@ const CustomerRegister = () => {
               <p className="text-muted fs-16">
                 I have an account?
                 <Link
-                  to="/customer-login"
+                  to={authUrlWithReturn("/customer-login", returnTarget.path)}
+                  state={location.state}
                   className="fw-semibold px-2 wedding-link"
                 >
                   Login

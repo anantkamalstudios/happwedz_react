@@ -4,7 +4,8 @@ import { Form, Button } from "react-bootstrap";
 import { useDispatch } from "react-redux";
 import { loginVendor } from "../../redux/vendorAuthSlice";
 import vendorsAuthApi from "../../services/api/vendorAuthApi";
-import { vendorLandingRoute } from "../../utils/vendorLanding";
+import { vendorLandingRoute, needsOnboarding } from "../../utils/vendorLanding";
+import { useReturnTarget } from "../../utils/loginReturn";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
@@ -28,6 +29,8 @@ const VendorLogin = () => {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+  // The dashboard page that sent the vendor here, if any.
+  const returnTarget = useReturnTarget(null);
   const dispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const [sessionMessage, setSessionMessage] = useState("");
@@ -76,7 +79,13 @@ const VendorLogin = () => {
 
       // A vendor who still has to complete their business details is sent there rather
       // than to a dashboard they cannot act on yet.
-      navigate(vendorLandingRoute(vendor), { replace: true });
+      // Otherwise back to the dashboard page that asked them to log in.
+      const back = returnTarget.path;
+      if (!needsOnboarding(vendor) && back && back.startsWith("/vendor-dashboard")) {
+        navigate(returnTarget.to, { replace: true, state: returnTarget.state });
+      } else {
+        navigate(vendorLandingRoute(vendor), { replace: true });
+      }
     } catch (err) {
       const serverMsg =
         err.response?.data?.message ||

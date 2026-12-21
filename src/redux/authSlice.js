@@ -7,6 +7,7 @@ import {
 } from "../utils/ssoCookies";
 import { API_BASE_URL } from "../config/constants";
 import { isJwtExpired } from "../utils/jwt";
+import { authUrlWithReturn } from "../utils/loginReturn";
 
 // Initialize state from localStorage if available
 const storedToken = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -149,15 +150,17 @@ export const toggleWishlist = (vendor) => async (dispatch, getState) => {
     // Loaded on demand: this slice is pulled in by the redux store on every page,
     // and a static sweetalert2 import made it part of the initial bundle.
     const { default: Swal } = await import("sweetalert2");
-    Swal.fire({
+    // Waits for the answer: redirecting straight away flashed the popup off the
+    // screen, and "Cancel" did nothing. Login returns to the page they are on —
+    // the old /vendors/<slug> target was not a real page.
+    const { isConfirmed } = await Swal.fire({
       icon: "warning",
       text: "Please log in to add items to your wishlist.",
       confirmButtonText: "Login",
       showCancelButton: true,
       cancelButtonText: "Cancel",
     });
-    window.location.href = `/customer-login?redirect=/vendors/${vendor.slug || vendor.id
-      }`;
+    if (isConfirmed) window.location.href = authUrlWithReturn();
     return { success: false, requiresLogin: true };
   }
 

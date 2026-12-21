@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { isInternalPath } from "../../utils/bookingDraft";
+import { useReturnTarget, authUrlWithReturn } from "../../utils/loginReturn";
 import { Form, Button } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { loginUser } from "../../redux/authSlice";
@@ -36,32 +36,9 @@ const CustomerLoginForm = () => {
   // Check if user is already authenticated
   const { isAuthenticated } = useSelector((state) => state.auth);
 
-  // Where to go after signing in. `state.from` is the whole location object,
-  // so forwarding its `state` below carries history state — the hotel search
-  // payload and response live there — back to the page. The `redirect` query
-  // param is the fallback for when that state is gone: a hard reload here, or
-  // the login page opened in a new tab.
-  const returnTarget = useMemo(() => {
-    const raw = location.state?.from;
-
-    if (raw && typeof raw === "object" && raw.pathname) {
-      return {
-        to: {
-          pathname: raw.pathname,
-          search: raw.search || "",
-          hash: raw.hash || "",
-        },
-        state: raw.state,
-      };
-    }
-
-    if (isInternalPath(raw)) return { to: raw, state: undefined };
-
-    const redirect = new URLSearchParams(location.search).get("redirect");
-    if (isInternalPath(redirect)) return { to: redirect, state: undefined };
-
-    return { to: "/", state: undefined };
-  }, [location.state, location.search]);
+  // Where to go after signing in: the page that sent the user here (router
+  // state, or the ?redirect= param when that state is gone), else home.
+  const returnTarget = useReturnTarget("/");
 
   const goToReturnTarget = useCallback(() => {
     navigate(returnTarget.to, { replace: true, state: returnTarget.state });
@@ -383,7 +360,8 @@ const CustomerLoginForm = () => {
             <p className="text-muted fs-14">
               Don't have an account?{" "}
               <Link
-                to="/customer-register"
+                to={authUrlWithReturn("/customer-register", returnTarget.path)}
+                state={location.state}
                 className="text-decoration-none wedding-link fw-semibold"
               >
                 Sign up

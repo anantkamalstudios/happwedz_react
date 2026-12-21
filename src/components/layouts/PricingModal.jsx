@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Modal, Button, Form, Row, Col, Image } from "react-bootstrap";
 import { FaPaperPlane } from "react-icons/fa";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { loginLinkProps } from "../../utils/loginReturn";
 import EventDatePicker from "./DayPicker";
 import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
@@ -11,6 +12,12 @@ import { API_BASE_URL } from "../../config/constants";
 const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailableSlots }) => {
   const { user, token } = useSelector((state) => state.auth);
   const navigate = useNavigate();
+  const location = useLocation();
+  // Back to this page after logging in.
+  const goToLogin = () => {
+    const { to, state } = loginLinkProps(location);
+    navigate(to, { state });
+  };
   const [vendorDetails, setVendorDetails] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -89,7 +96,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
     // 1. Check login state
     if (!token || !user) {
       handleClose();
-      navigate("/customer-login");
+      goToLogin();
       return;
     }
 
@@ -136,7 +143,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
         if (result.message?.toLowerCase().includes("token")) {
           setError("Your session has expired. Please login again.");
           handleClose();
-          navigate("/customer-login");
+          goToLogin();
           return;
         }
         throw new Error(result.message || "Something went wrong.");

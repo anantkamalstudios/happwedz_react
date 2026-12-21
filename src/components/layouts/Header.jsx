@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
+import { loginLinkProps } from "../../utils/loginReturn";
 import LocationModalWithCategories from "./LocationModalWithCategories";
 import { RiMenuFill } from "react-icons/ri";
 import { IoClose } from "react-icons/io5";
@@ -210,6 +211,9 @@ const Header = () => {
       .replace(/[^a-z0-9\-]/g, "") || "";
 
   const location = window.location.pathname;
+  // The Login links return to this page once signed in.
+  const routerLocation = useLocation();
+  const loginLink = loginLinkProps(routerLocation);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -1008,7 +1012,8 @@ const Header = () => {
                 </Link>
               ) : (
                 <Link
-                  to="/customer-login"
+                  to={loginLink.to}
+                  state={loginLink.state}
                   className="btn w-100 text-start p-3 border-0 bg-light fw-semibold text-dark"
                   onClick={handleMobileLinkClick}
                 >
@@ -2394,7 +2399,8 @@ const Header = () => {
                         ) : (
                           /* Guest: Direct link to Customer Login without any popup dropdown */
                           <Link
-                            to="/customer-login"
+                            to={loginLink.to}
+                            state={loginLink.state}
                             aria-label="Customer Log In"
                             title="Log In"
                             style={{

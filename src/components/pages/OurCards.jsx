@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { authUrlWithReturn } from "../../utils/loginReturn";
 import { useSelector } from "react-redux";
 import { einviteApi } from "../../services/api/einviteApi";
 import EinviteCardGrid from "../layouts/einvites/EinviteCardGrid";
@@ -44,7 +45,7 @@ const OurCards = () => {
             <div className="container py-5">
                 <div className="text-center">
                     <h4>Please log in to view your cards</h4>
-                    <Link className="btn btn-primary mt-3" to="/customer-login">Login</Link>
+                    <Link className="btn btn-primary mt-3" to={authUrlWithReturn()}>Login</Link>
                 </div>
             </div>
         );

@@ -2,6 +2,7 @@ import store from "../redux/store";
 import { logout } from "../redux/authSlice";
 import { vendorLogout } from "../redux/vendorAuthSlice";
 import { toast } from "react-toastify";
+import { authUrlWithReturn } from "./loginReturn";
 
 export const authenticatedFetch = async (url, options = {}) => {
   const token = localStorage.getItem("token");
@@ -30,7 +31,7 @@ export const authenticatedFetch = async (url, options = {}) => {
         toast.error("Your session has expired. Please login again.");
 
         if (window.location.pathname !== "/customer-login") {
-          window.location.href = "/customer-login";
+          window.location.href = authUrlWithReturn();
         }
       } else if (vendorToken) {
         store.dispatch(vendorLogout());
