@@ -5391,7 +5391,7 @@ const Detailed = () => {
         try {
           if (/^\d+$/.test(slug)) {
             const idResponse = await axios.get(
-              `${cleanApiBase}/api/vendor-services/${slug}`,
+              `${cleanApiBase}/vendor-services/${slug}`,
             );
             if (
               idResponse.data &&
@@ -5434,7 +5434,7 @@ const Detailed = () => {
               .replace(/[-_]+/g, " ")
               .trim();
             const searchRes = await axios.get(
-              `${cleanApiBase}/api/vendor-services`,
+              `${cleanApiBase}/vendor-services`,
               {
                 params: {
                   search: cleanSearch,
@@ -5467,7 +5467,7 @@ const Detailed = () => {
               if (matched && (matched.id || matched.vendor_id)) {
                 try {
                   const matchedDetailRes = await axios.get(
-                    `${cleanApiBase}/api/vendor-services/${matched.id || matched.vendor_id}`,
+                    `${cleanApiBase}/vendor-services/${matched.id || matched.vendor_id}`,
                   );
                   if (
                     matchedDetailRes.data &&
