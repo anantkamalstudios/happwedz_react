@@ -552,3 +552,11 @@
 /* The "Most Popular" and "Current Plan" badges sit above the card edge, so the row
    needs a little headroom or they clip against whatever is above. */
 .packages-grid { padding-top: .75rem; }
+
+/* "+ 18% GST" under a package price, once GST is added at checkout. */
+.package-gst-note {
+  font-size: .78rem;
+  color: #6b7280;
+  margin: 0 0 .1rem;
+  font-weight: 500;
+}

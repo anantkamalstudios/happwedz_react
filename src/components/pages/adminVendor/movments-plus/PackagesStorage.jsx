@@ -5,6 +5,7 @@ import MomentsSkeleton from "./MomentsSkeleton";
 import SectionHead from "./SectionHead";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
 import "./packages.css";
+import { withGst } from "./gstTotal";
 import { CiStar } from "react-icons/ci";
 import { FiInfo } from "react-icons/fi";
 import { IoCheckmark } from "react-icons/io5";
@@ -21,10 +22,15 @@ const ALLOWANCE_INFO = {
   "Media files": "Number of photos and videos you can upload, regardless of size.",
 };
 
+const rupees = (n) =>
+  Number(n).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
 const PackagesStorage = () => {
   const [availablePackages, setAvailablePackages] = useState([]);
   const [currentPackage, setCurrentPackage] = useState(null);
   const [quota, setQuota] = useState(null);
+  // { exclusive, rate } from the package list: whether checkout adds GST.
+  const [gst, setGst] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   // "<packageId>:<label>" of the one open tooltip, or null. A ref rather than only
@@ -69,6 +75,7 @@ const PackagesStorage = () => {
           ? packagesRes.data.packages
           : [];
         setAvailablePackages(list);
+        setGst(packagesRes.data?.gst || null);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to load data");
       } finally {
@@ -111,9 +118,16 @@ const PackagesStorage = () => {
       return;
     }
 
+    // The total the server will charge, with the GST spelled out when it is added.
+    const total = withGst(price, gst);
+    const charge =
+      total > price
+        ? `<b>&#8377;${rupees(total)}</b> (&#8377;${rupees(price)} + ${Number(gst.rate)}% GST)`
+        : `<b>&#8377;${rupees(price)}</b>`;
+
     Swal.fire({
       title: `Upgrade to ${pkg.name}?`,
-      html: `You will be charged <b>&#8377;${price.toLocaleString("en-IN")}</b> for ${
+      html: `You will be charged ${charge} for ${
         pkg.duration_days || 30
       } days.<br/>Your package activates as soon as the payment succeeds.`,
       icon: "question",
@@ -335,12 +349,16 @@ const PackagesStorage = () => {
                   <span className="currency">₹</span>
                   {Number(pkg.price).toLocaleString("en-IN")}
                 </div>
+                {/* Prices exclude GST; once it is added at checkout, the card says so. */}
+                {gst?.exclusive && Number(pkg.price) > 0 && (
+                  <p className="package-gst-note inter">+ {Number(gst.rate)}% GST</p>
+                )}
                 <p className="package-billing inter">
                   {Number(pkg.price) === 0
                     ? "Free forever"
-                    : pkg.duration_days
-                      ? `Every ${pkg.duration_days} days`
-                      : "No expiry"}
+                    : // A blank duration is sold as 30 days (checkout's default), so it
+                      // must not say "No expiry". Every paid plan is monthly.
+                      `Every ${pkg.duration_days || 30} days`}
                 </p>
               </div>
 
