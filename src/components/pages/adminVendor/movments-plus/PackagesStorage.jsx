@@ -4,6 +4,7 @@ import { loadRazorpayScript } from "../../../../services/api/cabApi";
 import MomentsSkeleton from "./MomentsSkeleton";
 import SectionHead from "./SectionHead";
 import MomentsQuotaBanner from "./MomentsQuotaBanner";
+import MomentsPayments from "./MomentsPayments";
 import "./packages.css";
 import { withGst } from "./gstTotal";
 import { CiStar } from "react-icons/ci";
@@ -439,6 +440,8 @@ const PackagesStorage = () => {
           );
         })}
       </div>
+
+      <MomentsPayments />
     </div>
   );
 };

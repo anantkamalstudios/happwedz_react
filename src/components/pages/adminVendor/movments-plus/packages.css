@@ -560,3 +560,74 @@
   margin: 0 0 .1rem;
   font-weight: 500;
 }
+
+/* Paid Moments+ packages, each with its invoice. */
+.moments-payments {
+  margin-top: 2rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+}
+
+.moments-payments__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 .75rem;
+}
+
+.moments-payments__scroll {
+  overflow-x: auto;
+}
+
+.moments-payments__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+  color: #374151;
+}
+
+.moments-payments__table th {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #6b7280;
+  text-align: left;
+  padding: .5rem .6rem;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.moments-payments__table td {
+  padding: .6rem;
+  border-bottom: 1px solid #f3f4f6;
+  white-space: nowrap;
+}
+
+.moments-payments__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.moments-payments__table .num {
+  text-align: right;
+}
+
+.moments-payments__table .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem;
+}
+
+.moments-payments__link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #e91e63;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moments-payments__link:hover {
+  text-decoration: underline;
+}
