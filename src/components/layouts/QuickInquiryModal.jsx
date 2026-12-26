@@ -5,6 +5,8 @@ import EventDatePicker from "./DayPicker";
 import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
+import { trackEnquiryConversion } from "../../utils/adConversions";
+import { currentAdSource } from "../../utils/adAttribution";
 
 const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableSlots }) => {
   const [formData, setFormData] = useState({
@@ -62,6 +64,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
       eventDate: eventDate,
       message: "Quick inquiry from listing page",
       isGuestInquiry: true, // Flag to identify guest inquiries
+      adSource: currentAdSource(),
     };
 
     try {
@@ -81,6 +84,8 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
       if (!response.ok) {
         throw new Error(result.message || "Something went wrong.");
       }
+      // The enquiry is saved: count it for Google Ads.
+      trackEnquiryConversion();
 
       // Try to create conversation (optional, may fail for guest users)
       try {

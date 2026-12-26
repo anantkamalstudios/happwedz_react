@@ -9,6 +9,7 @@ import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
+import { currentAdSource } from "../../utils/adAttribution";
 
 const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailableSlots }) => {
   const { user, token } = useSelector((state) => state.auth);
@@ -123,6 +124,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
       ...formData,
       vendorId: vendorId,
       userId: user.id,
+      adSource: currentAdSource(),
     };
 
     try {
@@ -149,8 +151,8 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
         }
         throw new Error(result.message || "Something went wrong.");
       }
-      // The enquiry is saved: count it for Google Ads (Nahata Lawns only).
-      trackEnquiryConversion(vendorId);
+      // The enquiry is saved: count it for Google Ads.
+      trackEnquiryConversion();
       // Try to create or ensure a conversation exists for this vendor/user
       try {
         const createdRequestId =

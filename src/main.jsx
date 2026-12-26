@@ -4,6 +4,11 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import axios from "axios";
 import App from "./App.jsx";
+import { rememberAdClick } from "./utils/adAttribution";
+
+// Before the router can change the URL: remember an ad click (gclid / utm_*)
+// so the enquiry sent later can say which ad brought the couple.
+rememberAdClick();
 
 
 

@@ -11,8 +11,8 @@ describe("trackEnquiryConversion", () => {
     delete globalThis.window;
   });
 
-  it("sends one conversion for a Nahata Lawns enquiry", () => {
-    expect(trackEnquiryConversion(99448)).toBe(true);
+  it("sends one conversion per saved enquiry, for any vendor", () => {
+    expect(trackEnquiryConversion()).toBe(true);
     expect(gtag).toHaveBeenCalledTimes(1);
     expect(gtag).toHaveBeenCalledWith("event", "conversion", {
       send_to: "AW-18143448809/r7nQCJHvndEdEOmdvMtD",
@@ -21,15 +21,8 @@ describe("trackEnquiryConversion", () => {
     });
   });
 
-  it("ignores other vendors, including the Nahata listing id", () => {
-    expect(trackEnquiryConversion(12345)).toBe(false);
-    expect(trackEnquiryConversion("98342")).toBe(false);
-    expect(trackEnquiryConversion(undefined)).toBe(false);
-    expect(gtag).not.toHaveBeenCalled();
-  });
-
   it("does nothing when the Google tag is blocked or missing", () => {
     globalThis.window = {};
-    expect(trackEnquiryConversion(99448)).toBe(false);
+    expect(trackEnquiryConversion()).toBe(false);
   });
 });
