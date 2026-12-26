@@ -137,7 +137,15 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
               },
             },
             popper: {
+              // Draw the calendar inside the enquiry modal, not at the end of
+              // the page: there it slid away and flipped above/below the field
+              // as the page scrolled, and the modal's focus trap could swallow
+              // clicks on a date.
+              disablePortal: true,
+              placement: "bottom-start",
+              modifiers: [{ name: "flip", enabled: false }],
               sx: {
+                zIndex: 1060,
                 "& .MuiPaper-root": {
                   borderRadius: "10px",
                   boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
