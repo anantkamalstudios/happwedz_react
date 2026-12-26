@@ -299,6 +299,8 @@ export function LicenceStep({ kitchen, setKitchen, onBack, onNext }) {
   const property = kitchen.property;
   const status = property?.fssai || null;
   const verified = Boolean(status?.verified_at);
+  // HygieneTrack can make verification optional (Platform Admin → Integrations): then Continue works without it.
+  const optional = status?.required === false;
   const [has, setHas] = useState(true);
   const [value, setValue] = useState(status?.number || "");
   const [verifying, setVerifying] = useState(false);
@@ -363,7 +365,9 @@ export function LicenceStep({ kitchen, setKitchen, onBack, onNext }) {
     setMarking(true);
     setMarkError("");
     try {
-      setKitchen(await hygieneApi.put("onboarding/kitchen/steps/licence", {}));
+      // Optional: a full number that was not verified is saved as it is.
+      const body = optional && has && !verified && ready ? { fssai_number: value } : {};
+      setKitchen(await hygieneApi.put("onboarding/kitchen/steps/licence", body));
       onNext();
     } catch (err) {
       setMarkError(errText(err));
@@ -377,7 +381,9 @@ export function LicenceStep({ kitchen, setKitchen, onBack, onNext }) {
     : sameAsVerified
     ? "✓ FSSAI Licence Verified"
     : ready
-    ? "✓ Looks valid. Press Verify."
+    ? status?.available
+      ? "✓ Looks valid. Press Verify."
+      : "✓ Looks valid."
     : `${14 - value.length} ${14 - value.length === 1 ? "digit" : "digits"} to go`;
 
   return (
@@ -450,7 +456,7 @@ export function LicenceStep({ kitchen, setKitchen, onBack, onNext }) {
               </button>
             </div>
             <p className={`hy-setup-hint ${fieldError ? "is-bad" : sameAsVerified || ready ? "is-ok" : ""}`}>{hint}</p>
-            {!status?.available && (
+            {!status?.available && !optional && (
               <div className="hy-note">
                 FSSAI verification is not switched on yet. Please contact HappyWedz support.
               </div>
@@ -522,17 +528,19 @@ export function LicenceStep({ kitchen, setKitchen, onBack, onNext }) {
         </>
       ) : (
         <div className="hy-note">
-          <b>HygieneTrack needs an FSSAI licence.</b>
+          <b>{optional ? "You can continue without a verified licence." : "HygieneTrack needs an FSSAI licence."}</b>
           <br />
           Come back to verify your number once it is issued.
         </div>
       )}
 
       <Alert>{markError}</Alert>
-      <Foot onBack={onBack} onNext={next} busy={marking} disabled={!verified} />
-      {!verified && (
+      <Foot onBack={onBack} onNext={next} busy={marking} disabled={optional ? has && value.length > 0 && !ready : !verified} />
+      {!verified && !(optional && !has) && (
         <p className="hy-muted hy-small" style={{ textAlign: "right", marginTop: 8 }}>
-          HygieneTrack is for FSSAI-licensed food businesses. You can continue once your licence is verified.
+          {optional
+            ? "You can continue without a verified licence."
+            : "HygieneTrack is for FSSAI-licensed food businesses. You can continue once your licence is verified."}
         </p>
       )}
     </section>
