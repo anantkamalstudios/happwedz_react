@@ -6649,12 +6649,31 @@ const Detailed = () => {
   }, [venueData]);
 
   useEffect(() => {
+    // Ads link straight to sections (#gallery, #pricing-packages, ...): those
+    // are scrolled to once the venue has loaded, below.
+    if (window.location.hash) return;
     window.scrollTo({
       top: 0,
       left: 0,
       behavior: "smooth",
     });
   }, []);
+
+  // The sections only exist after the venue loads, so the browser's own jump
+  // to #section on page open finds nothing; scroll to it here instead.
+  const scrolledToHash = useRef(false);
+  useEffect(() => {
+    if (loading || !venueData || scrolledToHash.current) return;
+    const sectionId = window.location.hash.slice(1);
+    if (!sectionId) return;
+    scrolledToHash.current = true;
+    const timer = setTimeout(() => {
+      document
+        .getElementById(sectionId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [loading, venueData]);
 
   if (loading) {
     return (
@@ -7116,7 +7135,10 @@ const Detailed = () => {
         />
         <Row>
           <Col lg={8}>
-            <div className="main-image-container mb-4 position-relative">
+            <div
+              id="gallery"
+              className="main-image-container mb-4 position-relative"
+            >
               {mediaTab === "gallery" ? (
                 mainImage ? (
                   <img

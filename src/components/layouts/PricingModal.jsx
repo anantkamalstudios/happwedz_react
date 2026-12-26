@@ -8,6 +8,7 @@ import EventDatePicker from "./DayPicker";
 import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
+import { trackEnquiryConversion } from "../../utils/adConversions";
 
 const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailableSlots }) => {
   const { user, token } = useSelector((state) => state.auth);
@@ -148,6 +149,8 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
         }
         throw new Error(result.message || "Something went wrong.");
       }
+      // The enquiry is saved: count it for Google Ads (Nahata Lawns only).
+      trackEnquiryConversion(vendorId);
       // Try to create or ensure a conversation exists for this vendor/user
       try {
         const createdRequestId =
