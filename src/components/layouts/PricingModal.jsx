@@ -2,24 +2,16 @@ import React, { useState, useEffect } from "react";
 import { Modal, Button, Form, Row, Col, Image } from "react-bootstrap";
 import { FaPaperPlane } from "react-icons/fa";
 import { useSelector } from "react-redux";
-import { useNavigate, useLocation } from "react-router-dom";
-import { loginLinkProps } from "../../utils/loginReturn";
 import EventDatePicker from "./DayPicker";
 import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
 import { currentAdSource } from "../../utils/adAttribution";
+import { eventDay } from "../../utils/eventDay";
 
 const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailableSlots }) => {
   const { user, token } = useSelector((state) => state.auth);
-  const navigate = useNavigate();
-  const location = useLocation();
-  // Back to this page after logging in.
-  const goToLogin = () => {
-    const { to, state } = loginLinkProps(location);
-    navigate(to, { state });
-  };
   const [vendorDetails, setVendorDetails] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -81,7 +73,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
         lastName: "",
         email: "",
         phone: "",
-        eventDate: new Date(),
+        eventDate: "",
         message: "",
       });
     }
@@ -95,17 +87,12 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // 1. Check login state
-    if (!token || !user) {
-      handleClose();
-      goToLogin();
-      return;
-    }
-
-    // 2. Validate required fields
-    const { firstName, lastName, email, phone, eventDate } = formData;
-    if (!firstName || !lastName || !email || !phone || !eventDate) {
-      setError("Please fill in all required fields.");
+    // No login needed: couples who are not signed in send it as guests,
+    // signed-in couples have their details filled in. The date is optional.
+    const filled = (v) => String(v ?? "").trim() !== "";
+    const { firstName, lastName, email, phone } = formData;
+    if (![firstName, lastName, email, phone].every(filled)) {
+      setError("Please fill in your name, email and phone.");
       return;
     }
 
@@ -123,7 +110,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
     const payload = {
       ...formData,
       vendorId: vendorId,
-      userId: user.id,
+      eventDate: eventDay(formData.eventDate),
       adSource: currentAdSource(),
     };
 
@@ -143,30 +130,26 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
       const result = await response.json();
 
       if (!response.ok) {
-        if (result.message?.toLowerCase().includes("token")) {
-          setError("Your session has expired. Please login again.");
-          handleClose();
-          goToLogin();
-          return;
-        }
         throw new Error(result.message || "Something went wrong.");
       }
       // The enquiry is saved: count it for Google Ads.
       trackEnquiryConversion();
-      // Try to create or ensure a conversation exists for this vendor/user
-      try {
-        const createdRequestId =
-          result?.data?.id || result?.request?.id || result?.id || null;
-        await messagesApi.createConversation({
-          vendorId,
-          ...(createdRequestId ? { requestId: createdRequestId } : {}),
-        });
-      } catch (convErr) {
-        // Non-fatal: if conversation already exists or API returns a soft error, we ignore
-        console.warn(
-          "createConversation warning:",
-          convErr?.message || convErr
-        );
+      // Signed-in couples also get a chat thread with the vendor.
+      if (token) {
+        try {
+          const createdRequestId =
+            result?.data?.id || result?.request?.id || result?.id || null;
+          await messagesApi.createConversation({
+            vendorId,
+            ...(createdRequestId ? { requestId: createdRequestId } : {}),
+          });
+        } catch (convErr) {
+          // Non-fatal: if conversation already exists or API returns a soft error, we ignore
+          console.warn(
+            "createConversation warning:",
+            convErr?.message || convErr
+          );
+        }
       }
 
       Swal.fire({

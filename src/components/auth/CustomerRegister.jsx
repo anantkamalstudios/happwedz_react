@@ -11,6 +11,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { API_BASE_URL } from "../../config/constants";
 import { getCountries, getCities } from "../../services/api/geoApi";
+import { currentAdSource } from "../../utils/adAttribution";
 
 const CustomerRegister = () => {
   const [formData, setFormData] = useState({
@@ -251,6 +252,8 @@ const CustomerRegister = () => {
       const payload = {
         ...formData,
         role: "user",
+        // A sign-up after an ad click is counted on the admin Ad leads page.
+        adSource: currentAdSource(),
       };
 
       try {

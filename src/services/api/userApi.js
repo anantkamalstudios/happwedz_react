@@ -109,11 +109,13 @@
 // };
 
 import axiosInstance from "./axiosInstance";
+import { currentAdSource } from "../../utils/adAttribution";
 
 const userApi = {
   register: async (data) => {
     try {
-      const res = await axiosInstance.post("/user/register", data);
+      // A sign-up after an ad click is counted on the admin Ad leads page.
+      const res = await axiosInstance.post("/user/register", { ...data, adSource: currentAdSource() });
       return res.data;
     } catch (err) {
       return (
@@ -132,7 +134,8 @@ const userApi = {
   },
   googleAuth: async (data) => {
     try {
-      const res = await axiosInstance.post("/user/google-auth", data);
+      // Counted as an ad sign-up only if this creates a new account.
+      const res = await axiosInstance.post("/user/google-auth", { ...data, adSource: currentAdSource() });
       return res.data;
     } catch (err) {
       return (

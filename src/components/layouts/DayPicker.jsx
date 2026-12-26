@@ -86,10 +86,10 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
   return (
     <div className="form-group mb-3">
       <div className="d-flex justify-content-between align-items-center mb-1">
-        <label className="form-label mb-0">Event Date *</label>
+        <label className="form-label mb-0">Event Date (optional)</label>
         {normalizedSlots.length > 0 && (
           <small className="text-muted" style={{ fontSize: "11.5px" }}>
-            Only available dates are selectable
+            Dates circled in pink are available
           </small>
         )}
       </div>
@@ -100,11 +100,9 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
           format="DD/MM/YYYY"
           referenceDate={firstAvailableDayjs}
           minDate={dayjs()}
-          shouldDisableDate={(day) => {
-            if (!normalizedSlots || normalizedSlots.length === 0) return false;
-            const dayStr = day.format("YYYY-MM-DD");
-            return !normalizedSlots.includes(dayStr);
-          }}
+          // Any future date can be picked. The vendor's available dates are
+          // only highlighted: blocking the rest stopped enquiries altogether
+          // when a vendor had none marked.
           onChange={(newDate) =>
             setFormData({
               ...formData,
@@ -115,6 +113,7 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
             day: CustomDay,
           }}
           slotProps={{
+            field: { clearable: true },
             textField: {
               fullWidth: true,
               variant: "outlined",
@@ -167,7 +166,7 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
             </span>
           ) : (
             <span className="text-muted">
-              Custom date selected
+              Not marked available yet: the vendor will confirm
             </span>
           )}
         </div>

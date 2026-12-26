@@ -7,6 +7,7 @@ import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
 import { currentAdSource } from "../../utils/adAttribution";
+import { eventDay } from "../../utils/eventDay";
 
 const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableSlots }) => {
   const [formData, setFormData] = useState({
@@ -27,9 +28,10 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
     e.preventDefault();
 
     // Validate required fields
+    // The event date is optional: couples may not have fixed one yet.
     const { name, phone, eventDate } = formData;
-    if (!name || !phone || !eventDate) {
-      setError("Please fill in all fields.");
+    if (!name.trim() || !phone) {
+      setError("Please fill in your name and phone.");
       return;
     }
 
@@ -61,7 +63,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
       lastName: lastName,
       email: `guest_${Date.now()}@happywedz.com`, // Temporary email for guest
       phone: phone,
-      eventDate: eventDate,
+      eventDate: eventDay(eventDate),
       message: "Quick inquiry from listing page",
       isGuestInquiry: true, // Flag to identify guest inquiries
       adSource: currentAdSource(),
