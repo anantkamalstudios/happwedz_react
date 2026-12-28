@@ -2,12 +2,13 @@ import React, { useState } from "react";
 import { Modal, Button, Form, Row, Col } from "react-bootstrap";
 import { FaPaperPlane, FaUser, FaPhone, FaCalendar } from "react-icons/fa";
 import EventDatePicker from "./DayPicker";
-import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
 import { currentAdSource } from "../../utils/adAttribution";
 import { eventDay } from "../../utils/eventDay";
+import { showEnquiryConfirmation } from "../../utils/enquiryConfirmation";
+import { vendorPhone } from "../../utils/vendorPhone";
 
 const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableSlots }) => {
   const [formData, setFormData] = useState({
@@ -31,7 +32,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
     // The event date is optional: couples may not have fixed one yet.
     const { name, phone, eventDate } = formData;
     if (!name.trim() || !phone) {
-      setError("Please fill in your name and phone.");
+      setError("Please fill in your name and WhatsApp number.");
       return;
     }
 
@@ -103,13 +104,15 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
         console.warn("createConversation warning:", convErr?.message || convErr);
       }
 
-      Swal.fire({
-        icon: "success",
-        title: "Inquiry Sent!",
-        text: `${vendorName || "The vendor"} will contact you soon at ${phone}`,
-        timer: 3000,
-        showConfirmButton: false,
-      });
+      let contact = "";
+      try {
+        const vendorResponse = await fetch(`${API_BASE_URL}/vendor-services/${vendorId}`);
+        const vendorResult = await vendorResponse.json();
+        if (vendorResult.success) contact = vendorPhone(vendorResult.data);
+      } catch (contactError) {
+        console.warn("Could not load vendor contact actions:", contactError?.message || contactError);
+      }
+      showEnquiryConfirmation({ vendorName, vendorPhone: contact, phone });
 
       // Reset form
       setFormData({
@@ -373,7 +376,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
             <Form.Group className="mb-3">
               <Form.Label>
                 <FaPhone size={15} />
-                Phone Number
+                WhatsApp Number
               </Form.Label>
               <Form.Control
                 type="tel"

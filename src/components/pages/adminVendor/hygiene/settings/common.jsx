@@ -18,11 +18,11 @@ export const errorStatus = (err) => err?.response?.status || 0;
 export function errorText(err, fallback) {
   const code = errorCode(err);
   const status = errorStatus(err);
-  if (status === 402 || code === "subscription_required") return "Your Hygiene plan is not active.";
-  if (code === "organisation_suspended") return "Hygiene is paused because your plan no longer includes it. Renew or upgrade your plan to continue.";
-  if (code === "READ_ONLY_MEMBER") return "Your login can only view Hygiene. Ask the owner to make this change.";
-  if (code === "HYGIENE_PATH_BLOCKED") return "This part of Hygiene is not available in HappyWedz.";
-  if (code === "network_error") return "We could not reach Hygiene. Check your connection and try again.";
+  if (status === 402 || code === "subscription_required") return "Your Cleanliness Track plan is not active.";
+  if (code === "organisation_suspended") return "Cleanliness Track is paused because your plan no longer includes it. Renew or upgrade your plan to continue.";
+  if (code === "READ_ONLY_MEMBER") return "Your login can only view Cleanliness Track. Ask the owner to make this change.";
+  if (code === "HYGIENE_PATH_BLOCKED") return "This part of Cleanliness Track is not available in HappyWedz.";
+  if (code === "network_error") return "We could not reach Cleanliness Track. Check your connection and try again.";
   if (status === 404 && !err?.response?.data?.error?.message) return "Not found.";
   // These 5xx answers carry the provider's own words, meant for the person.
   const forPerson = ["email_unavailable", "fssai_verify_failed", "wapzio_failed", "meta_failed"];

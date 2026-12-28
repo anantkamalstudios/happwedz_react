@@ -3,7 +3,6 @@ import { Modal, Button, Form, Row, Col, Image } from "react-bootstrap";
 import { FaPaperPlane } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import EventDatePicker from "./DayPicker";
-import Swal from "sweetalert2";
 import messagesApi from "../../services/api/messagesApi";
 import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
@@ -11,6 +10,8 @@ import { currentAdSource } from "../../utils/adAttribution";
 import { eventDay } from "../../utils/eventDay";
 import { priceSelection } from "../../utils/priceOptions";
 import PriceBreakdown from "./PriceBreakdown";
+import { showEnquiryConfirmation } from "../../utils/enquiryConfirmation";
+import { vendorPhone } from "../../utils/vendorPhone";
 
 /**
  * `selection` is the package or venue rental the couple picked on the page, priced
@@ -24,6 +25,7 @@ const PricingModal = ({
   selection,
   attributes,
   onClearSelection,
+  contactPhone,
 }) => {
   const { user, token } = useSelector((state) => state.auth);
   const [vendorDetails, setVendorDetails] = useState(null);
@@ -99,15 +101,24 @@ const PricingModal = ({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleFullNameChange = (e) => {
+    const parts = e.target.value.trimStart().split(/\s+/);
+    setFormData((prev) => ({
+      ...prev,
+      firstName: parts.shift() || "",
+      lastName: parts.join(" "),
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     // No login needed: couples who are not signed in send it as guests,
     // signed-in couples have their details filled in. The date is optional.
     const filled = (v) => String(v ?? "").trim() !== "";
-    const { firstName, lastName, email, phone } = formData;
-    if (![firstName, lastName, email, phone].every(filled)) {
-      setError("Please fill in your name, email and phone.");
+    const { firstName, email, phone } = formData;
+    if (![firstName, phone].every(filled)) {
+      setError("Please fill in your name and WhatsApp number.");
       return;
     }
 
@@ -124,6 +135,7 @@ const PricingModal = ({
     // 4. Build payload
     const payload = {
       ...formData,
+      email: email.trim() || null,
       vendorId: vendorId,
       eventDate: eventDay(formData.eventDate),
       adSource: currentAdSource(),
@@ -168,10 +180,10 @@ const PricingModal = ({
         }
       }
 
-      Swal.fire({
-        icon: "Success",
-        text: "Request sent successfully!",
-        timer: 1500,
+      showEnquiryConfirmation({
+        vendorName: vendorDetails?.attributes?.name || vendorDetails?.attributes?.Name || "The vendor",
+        vendorPhone: contactPhone || vendorPhone(vendorDetails),
+        phone,
       });
       handleClose();
     } catch (err) {
@@ -213,43 +225,35 @@ const PricingModal = ({
                     Remove
                   </button>
                 </div>
-                <PriceBreakdown quote={picked} />
+                  <div className="d-none d-md-block">
+                    <PriceBreakdown quote={picked} />
+                  </div>
+                  <div className="d-md-none">
+                    <PriceBreakdown quote={picked} compact />
+                  </div>
               </div>
             )}
 
-            {/* First/Last Name */}
+            {/* One name field */}
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>First Name *</Form.Label>
+                  <Form.Label>Name *</Form.Label>
                   <Form.Control
                     type="text"
-                    name="firstName"
-                    placeholder="John"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Last Name *</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="lastName"
-                    placeholder="Doe"
-                    value={formData.lastName}
-                    onChange={handleChange}
+                    placeholder="Your full name"
+                    value={[formData.firstName, formData.lastName].filter(Boolean).join(" ")}
+                    onChange={handleFullNameChange}
                   />
                 </Form.Group>
               </Col>
             </Row>
 
-            {/* Email / Phone */}
+            {/* Email / WhatsApp number */}
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Email *</Form.Label>
+                  <Form.Label>Email (Optional)</Form.Label>
                   <Form.Control
                     type="email"
                     name="email"
@@ -261,7 +265,7 @@ const PricingModal = ({
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Phone *</Form.Label>
+                  <Form.Label>WhatsApp Number *</Form.Label>
                   <Form.Control
                     type="tel"
                     name="phone"

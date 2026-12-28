@@ -2,7 +2,7 @@ import React from "react";
 import { formatRupees } from "../../utils/guestPricing";
 
 /** Every line of a priced option, then offer, GST and the final amount. */
-const PriceBreakdown = ({ quote }) => {
+const PriceBreakdown = ({ quote, compact = false }) => {
   const row = (label, amount, extra = {}) => (
     <div className={`d-flex justify-content-between gap-3 fs-14 py-1 ${extra.className || ""}`} style={extra.style} key={label}>
       <span>{label}</span>
@@ -10,6 +10,14 @@ const PriceBreakdown = ({ quote }) => {
     </div>
   );
   const hasGst = quote.gstPercent !== null && quote.gstPercent !== undefined;
+  if (compact) {
+    return (
+      <div className="d-flex justify-content-between gap-3 fw-bold fs-16" style={{ color: "#ed1173" }}>
+        <span>Estimated total</span>
+        <span className="text-nowrap">{formatRupees(quote.total)}</span>
+      </div>
+    );
+  }
   return (
     <div>
       {quote.lines.map((line, index) => (

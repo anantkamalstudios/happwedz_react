@@ -16,8 +16,8 @@ export const isPlanOff = (err) =>
 
 /** Plain words for any failed call. */
 export function errorText(err, fallback) {
-  if (isPlanOff(err)) return "Your Hygiene plan is not active.";
-  if (err && !err.response && err.request) return "We could not reach Hygiene. Check your connection and try again.";
+  if (isPlanOff(err)) return "Your Cleanliness Track plan is not active.";
+  if (err && !err.response && err.request) return "We could not reach Cleanliness Track. Check your connection and try again.";
   if (statusOf(err) >= 500 && !err?.response?.data?.error?.message)
     return "Something went wrong on our side. Please try again.";
   return hygieneError(err, fallback);

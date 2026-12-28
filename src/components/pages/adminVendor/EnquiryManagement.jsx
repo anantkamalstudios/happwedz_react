@@ -558,7 +558,7 @@ const EnquiryManagement = () => {
                             )}
                           </div>
                           <p className="enquiry-lead-email">
-                            {lead.request?.user?.email || "No email provided"}
+                            {lead.request?.user?.email || lead.request?.email || "No email provided"}
                           </p>
                         </div>
                       </div>
@@ -629,22 +629,22 @@ const EnquiryManagement = () => {
                         {`${selectedLead.request?.firstName || ""} ${selectedLead.request?.lastName || ""}`.trim() || "Client Inquiry"}
                       </h5>
                       <div className="d-flex flex-wrap gap-2 mt-1">
-                        {selectedLead.request?.user?.email && (
+                        {(selectedLead.request?.user?.email || selectedLead.request?.email) && (
                           <a
-                            href={`mailto:${selectedLead.request.user.email}`}
+                            href={`mailto:${selectedLead.request?.user?.email || selectedLead.request?.email}`}
                             className="enquiry-contact-chip"
                           >
                             <Mail size={13} className="text-muted" />
-                            <span className="text-truncate">{selectedLead.request.user.email}</span>
+                            <span className="text-truncate">{selectedLead.request?.user?.email || selectedLead.request?.email}</span>
                           </a>
                         )}
-                        {selectedLead.request?.user?.phone && (
+                        {(selectedLead.request?.user?.phone || selectedLead.request?.phone) && (
                           <a
-                            href={`tel:${selectedLead.request.user.phone}`}
+                            href={`tel:${selectedLead.request?.user?.phone || selectedLead.request?.phone}`}
                             className="enquiry-contact-chip"
                           >
                             <Phone size={13} className="text-muted" />
-                            <span>{selectedLead.request.user.phone}</span>
+                            <span>{selectedLead.request?.user?.phone || selectedLead.request?.phone}</span>
                           </a>
                         )}
                       </div>

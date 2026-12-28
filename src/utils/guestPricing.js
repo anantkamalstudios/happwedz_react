@@ -132,6 +132,7 @@ export const normaliseExtras = (raw) =>
       name: String(extra?.name || "").trim(),
       description: String(extra?.description || "").trim(),
       amount: readAmount(extra?.amount) || 0,
+      condition: String(extra?.condition || "").trim() || (/\b(?:ac|air[- ]?conditioning)\b/i.test(`${extra?.name || ""} ${extra?.description || ""}`) && /\b(?:charge|fee|banquet)\b/i.test(`${extra?.name || ""} ${extra?.description || ""}`) ? "Morning function in the AC hall" : ""),
     }))
     .filter((extra) => extra.name || extra.amount);
 
@@ -173,7 +174,10 @@ export const quoteForGuests = (pricing, offers, guests, days, extras) => {
   //
   // Optional extras stay OUT of the figure and are returned separately, to be
   // offered as add-ons. The client's formula names only essential ones.
-  const essentialExtras = normaliseExtras(extras?.essential);
+  // Conditional charges must not be silently included in every estimate. The
+  // package picker exposes them as an explicit choice; legacy guest pricing
+  // keeps them out until the vendor has supplied that context.
+  const essentialExtras = normaliseExtras(extras?.essential).filter((extra) => !extra.condition);
   const essentialExtrasTotal = essentialExtras.reduce((sum, e) => sum + e.amount, 0);
   const netSubtotal = subtotal + essentialExtrasTotal;
 

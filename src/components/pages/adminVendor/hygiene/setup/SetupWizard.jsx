@@ -257,7 +257,7 @@ export default function SetupWizard({ onDone }) {
   return (
     <>
       <div className="hy-setup-intro">
-        <h2>Set Up Hygiene</h2>
+        <h2>Set Up Cleanliness Track</h2>
         <p className="hy-muted">A few short steps. Each step is saved as you go.</p>
       </div>
       <div className="hy-setup">

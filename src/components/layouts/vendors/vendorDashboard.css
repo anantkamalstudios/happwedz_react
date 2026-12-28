@@ -1261,3 +1261,172 @@ body:has(.vd-savebar) .vd-assistant-show {
   border-color: var(--vd-pink, #ed1173);
   box-shadow: 0 0 0 0.2rem rgba(237, 17, 115, 0.2);
 }
+
+/* ---------- Section layout: inner menu + panel (shared/SectionLayout.jsx) ----------
+   Settings, Storefront, Instagram and Moments+ all use this, so the menu is the
+   same width, starts at the same place and has the same items everywhere.
+   !important where the public site forces sizes on buttons, links and h2. */
+.vd-sections {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.vd-secnav {
+  position: sticky;
+  top: calc(var(--vd-header-h, 60px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--vd-surface, #fff);
+  border: 1px solid var(--vd-line);
+  border-radius: 12px;
+}
+.vd-secnav-group {
+  padding: 12px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vd-muted);
+}
+.vd-secnav-group:first-child {
+  padding-top: 6px;
+}
+.vd-app .vd-secnav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vd-ink) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  text-align: left;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.vd-app .vd-secnav-item:hover {
+  background: #f3f4f6;
+}
+.vd-app .vd-secnav-item.is-active,
+.vd-app .vd-secnav-item.is-active:hover {
+  background: var(--vd-pink-soft);
+  color: var(--vd-pink) !important;
+}
+.vd-app .vd-secnav-item:focus-visible {
+  outline: 2px solid var(--vd-pink);
+  outline-offset: -2px;
+}
+.vd-secnav-icon {
+  flex: 0 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vd-muted);
+}
+.vd-secnav-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.vd-secnav-item.is-active .vd-secnav-icon {
+  color: var(--vd-pink);
+}
+.vd-secnav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vd-secnav-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--vd-pink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.vd-secnav-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.vd-secpanel {
+  min-width: 0;
+}
+.vd-secpanel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+.vd-secpanel-heading {
+  min-width: 0;
+}
+.vd-app .vd-secpanel-title {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  color: var(--vd-ink) !important;
+}
+.vd-secpanel-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--vd-muted);
+}
+.vd-secpanel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 767.98px) {
+  .vd-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .vd-secnav {
+    position: static;
+    flex-direction: row;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px;
+    scrollbar-width: none;
+  }
+  .vd-secnav::-webkit-scrollbar {
+    display: none;
+  }
+  .vd-secnav.is-mobile-hidden,
+  .vd-secnav-group {
+    display: none;
+  }
+  .vd-app .vd-secnav-item {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .vd-app .vd-secpanel-title {
+    font-size: 18px !important;
+  }
+}

@@ -11,8 +11,8 @@ const EMPTY = { from: "", to: "", actor_type: "", actor_id: "", action: "", prop
 const ACTOR_TYPES = [
   ["user", "A person (web)"],
   ["employee", "Staff (WhatsApp)"],
-  ["system", "Hygiene (automatic)"],
-  ["the_dco", "Hygiene support"],
+  ["system", "Cleanliness Track (automatic)"],
+  ["the_dco", "Cleanliness Track support"],
 ];
 
 const browserZone = () => {
@@ -32,8 +32,8 @@ function paramsOf(f, withPage = true) {
 const actionText = (a) => a.replace(/_/g, " ").replace(".", " · ");
 
 function who(e) {
-  if (e.actor_type === "system") return "Hygiene";
-  if (e.actor_type === "the_dco") return "Hygiene support";
+  if (e.actor_type === "system") return "Cleanliness Track";
+  if (e.actor_type === "the_dco") return "Cleanliness Track support";
   const name = e.actor_name || "Someone";
   return e.actor_type === "employee" ? `${name} (WhatsApp)` : name;
 }

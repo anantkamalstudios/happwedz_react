@@ -2,6 +2,7 @@ import React from "react";
 import { Accordion } from "react-bootstrap";
 import { Helmet } from "react-helmet-async";
 import { FOOD_SERVED_OPTIONS, foodServed } from "../../utils/foodServed";
+import { formatAdvance, formatSavedPrice, cateringPolicySentence } from "../../utils/venuePricingText";
 
 export default function VenueFAQ({ venueData, activeVendor }) {
   if (!venueData) return null;
@@ -26,13 +27,13 @@ export default function VenueFAQ({ venueData, activeVendor }) {
 
   // 1. Price per plate / Starting price
   const vegStartingPrice =
-    attrs.veg_starting_price || vFood.per_plate_cost_range;
+    attrs.veg_price || attrs.veg_starting_price || vFood.per_plate_cost_range;
   const generalStartingPrice =
     attrs.starting_price || vPricing.starting_venue_price;
   if (vegStartingPrice || generalStartingPrice) {
     const priceText = vegStartingPrice
-      ? `₹${vegStartingPrice} per plate for vegetarian menus`
-      : `starting price of ₹${generalStartingPrice}`;
+      ? `${formatSavedPrice(vegStartingPrice)} per plate for vegetarian menus`
+      : `starting price of ${formatSavedPrice(generalStartingPrice)}`;
     faqs.push({
       q: `What is the price per plate at ${venueName}?`,
       a: `${venueName}${venueCity ? ` in ${venueCity}` : ""} starts at ${priceText}.`,
@@ -79,7 +80,7 @@ export default function VenueFAQ({ venueData, activeVendor }) {
   if (cateringPolicy) {
     faqs.push({
       q: `Is outside catering allowed at ${venueName}?`,
-      a: `Catering policy at ${venueName}: ${cateringPolicy}.`,
+      a: cateringPolicySentence(cateringPolicy, venueName),
     });
   }
 
@@ -124,7 +125,7 @@ export default function VenueFAQ({ venueData, activeVendor }) {
   }
 
   // 9. Booking advance amount
-  const advance = vPricing.advance_payment_range || attrs.advance_booking;
+  const advance = formatAdvance(vPricing.advance_payment_range || attrs.advance_booking);
   if (advance) {
     faqs.push({
       q: `How much is the booking advance at ${venueName}?`,

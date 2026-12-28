@@ -40,6 +40,38 @@
   border-bottom: 1px solid #eee;
 }
 
+/* On narrow phones the tab labels must stay in one row. The old flex-wrap
+   layout pushed the first row over the content and made the lower sections
+   difficult to reach. */
+.section-tabs-sticky > .d-flex {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.section-tabs-sticky > .d-flex::-webkit-scrollbar {
+  display: none;
+}
+
+.section-tabs-sticky .section-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 576px) {
+  .section-tabs-sticky {
+    padding: 6px 0;
+    margin-bottom: 14px;
+  }
+
+  .section-tabs-sticky .section-tab {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+
 /* Ensure scroll positions look good */
 #about,
 #pricing-packages,

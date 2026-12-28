@@ -21,6 +21,14 @@ import PriceOptionPicker from "./PriceOptionPicker";
  */
 const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
   const attrs = attributes || {};
+  const conditionForExtra = (item) => {
+    const explicit = String(item?.condition || "").trim();
+    if (explicit) return explicit;
+    const words = `${item?.name || ""} ${item?.description || ""}`;
+    return /\b(?:ac|air[- ]?conditioning)\b/i.test(words) && /\b(?:charge|fee|banquet)\b/i.test(words)
+      ? "Morning function in the AC hall"
+      : "";
+  };
 
   const pricing = useMemo(
     () => normaliseGuestPricing(attrs.guest_pricing),
@@ -106,6 +114,11 @@ const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
                 {item.description && (
                   <span className="d-block text-secondary fs-13">
                     {item.description}
+                  </span>
+                )}
+                {conditionForExtra(item) && (
+                  <span className="d-block text-secondary fs-12">
+                    Only when: {conditionForExtra(item)}
                   </span>
                 )}
               </span>

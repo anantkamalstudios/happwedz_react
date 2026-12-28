@@ -68,8 +68,8 @@ const Main = () => {
         return (
           <FeatureGuard
             module="hygiene"
-            title="Hygiene & daily checklists"
-            description="Daily hygiene and safety checklists for your venue staff on WhatsApp, with photos, problems and reports in one place."
+            title="Cleanliness Track"
+            description="Daily cleanliness and safety checklists for your venue staff on WhatsApp, with photos, problems and reports in one place."
           >
             <HygienePage />
           </FeatureGuard>

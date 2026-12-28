@@ -27,7 +27,7 @@ export const isPlanOff = (err) => {
 };
 
 export const PLAN_OFF_TEXT =
-  "Your Hygiene plan is not active. Renew or upgrade your HappyWedz plan to continue.";
+  "Your Cleanliness Track plan is not active. Renew or upgrade your HappyWedz plan to continue.";
 
 /** A readable message for any failed call. */
 export const errText = (err, fallback) => (isPlanOff(err) ? PLAN_OFF_TEXT : hygieneError(err, fallback));

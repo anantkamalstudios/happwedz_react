@@ -336,7 +336,7 @@ export function ChatMessages({ messages, zone, employeeName }) {
           <React.Fragment key={m.id}>
             {newDay && <li className="hy-cl-chat-day">{dayOnly(m.created_at, zone)}</li>}
             <li className={`hy-cl-bubble ${out ? "hy-cl-bubble-out" : "hy-cl-bubble-in"}`}>
-              {!sameSender && <p className="hy-cl-bubble-from">{out ? "Hygiene" : employeeName || "Staff"}</p>}
+              {!sameSender && <p className="hy-cl-bubble-from">{out ? "Cleanliness Track" : employeeName || "Staff"}</p>}
               <p className="hy-cl-pre">
                 {m.body_summary ?? (m.template_key ? `Template ${m.template_key}` : "")}
               </p>

@@ -73,8 +73,8 @@ export function ErrorBox({ error, onRetry, title = "Something went wrong" }) {
   if (isPlanOff(error)) {
     return (
       <div className="hy-card hy-center">
-        <p className="hy-cl-state-title">Your Hygiene plan is not active</p>
-        <p className="hy-muted">Renew or upgrade your HappyWedz plan to use Hygiene again.</p>
+        <p className="hy-cl-state-title">Your Cleanliness Track plan is not active</p>
+        <p className="hy-muted">Renew or upgrade your HappyWedz plan to use Cleanliness Track again.</p>
       </div>
     );
   }

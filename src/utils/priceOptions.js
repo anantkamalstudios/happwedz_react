@@ -52,9 +52,18 @@ export const extraUnit = (extra) => {
   return /\bper[\s-]*(person|guest|plate|head|pax)\b/i.test(words) ? "guest" : "event";
 };
 
+const chargeCondition = (charge) => {
+  const explicit = text(charge?.condition);
+  if (explicit) return explicit;
+  const words = `${charge?.name || ""} ${charge?.description || ""}`;
+  return /\b(?:ac|air[- ]?conditioning)\b/i.test(words) && /\b(?:charge|fee|banquet)\b/i.test(words)
+    ? "Morning function in the AC hall"
+    : "";
+};
+
 const readCharges = (raw) =>
   list(raw)
-    .map((c) => ({ name: text(c.name), amount: readAmount(c.amount) || 0, condition: text(c.condition) }))
+    .map((c) => ({ name: text(c.name), amount: readAmount(c.amount) || 0, condition: chargeCondition(c), description: text(c.description) }))
     .filter((c) => c.name && c.amount);
 
 const readExtras = (raw) =>
@@ -234,6 +243,6 @@ export const guestTable = (option, upTo = 500) => {
   }
   return counts.map((guests) => ({
     guests,
-    price: option.basePrice + (guests - option.guestsIncluded) * option.extraGuestPrice,
+    price: Math.round(option.basePrice + (guests - option.guestsIncluded) * option.extraGuestPrice),
   }));
 };

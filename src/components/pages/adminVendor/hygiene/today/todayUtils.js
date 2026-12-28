@@ -144,7 +144,7 @@ export function isPlanOff(err) {
   return r?.status === 402 || r?.data?.error?.code === "subscription_required";
 }
 
-export const PLAN_OFF_TEXT = "Your Hygiene plan is not active";
+export const PLAN_OFF_TEXT = "Your Cleanliness Track plan is not active";
 
 /** Run each loader; one failure does not stop the others. Returns { key: { data } | { error } }. */
 export async function loadAll(loaders) {

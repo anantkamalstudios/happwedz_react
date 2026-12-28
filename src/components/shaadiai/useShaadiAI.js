@@ -17,8 +17,9 @@ export const CHAT_STORAGE_KEY = "shaadi_ai_chats";
 // suggests exactly what the full page suggests — the first two go to the model,
 // the last four open a guided feature.
 export const STARTER_PROMPTS = [
-    { icon: "💍", title: "Plan Wedding", subtitle: "Plan a full wedding in Mumbai for 15 lakhs", send: "Plan a full wedding in Mumbai for 15 lakhs" },
-    { icon: "🏰", title: "Bohemian Venue", subtitle: "Find me a bohemian venue in Delhi", send: "Find me a bohemian venue in Delhi" },
+    { icon: "📅", title: "Choose a date", subtitle: "Help me choose a wedding date", send: "Help me choose a wedding date" },
+    { icon: "💰", title: "Check pricing", subtitle: "Help me understand this venue's package price", send: "Help me understand this venue's package price" },
+    { icon: "📍", title: "Plan a visit", subtitle: "Help me plan a visit to a venue", send: "Help me plan a visit to a venue" },
     { icon: "💕", title: "Personality Quiz", subtitle: "Discover your unique wedding style", send: "/personality-quiz" },
     { icon: "✨", title: "Culture Blender", subtitle: "Blend two cultures beautifully", send: "/culture-blender" },
     { icon: "⚖️", title: "Conflict Resolver", subtitle: "Resolve wedding decisions together", send: "/conflict-resolver" },

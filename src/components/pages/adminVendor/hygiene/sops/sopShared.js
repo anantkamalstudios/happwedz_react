@@ -17,9 +17,9 @@ export function errText(err, fallback = "Something went wrong. Please try again.
   const status = err?.response?.status;
   const data = err?.response?.data || {};
   const code = data?.error?.code || data?.code;
-  if (status === 402 || code === "subscription_required") return "Your Hygiene plan is not active.";
+  if (status === 402 || code === "subscription_required") return "Your Cleanliness Track plan is not active.";
   if (code === "organisation_suspended")
-    return "Hygiene is paused because your plan no longer includes it. Renew or upgrade your plan to continue.";
+    return "Cleanliness Track is paused because your plan no longer includes it. Renew or upgrade your plan to continue.";
   if (code === "READ_ONLY_MEMBER") return "You can view this but not change it. Ask the account owner.";
   if (code === "HYGIENE_PATH_BLOCKED") return "That HygieneTrack feature is not available here.";
   if (status === 403 && code === "forbidden") return "You do not have permission to do this.";

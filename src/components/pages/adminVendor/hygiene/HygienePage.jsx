@@ -43,7 +43,7 @@ export default function HygienePage() {
     try {
       setStatus(await hygieneApi.status());
     } catch (err) {
-      setError(hygieneError(err, "Could not load Hygiene."));
+      setError(hygieneError(err, "Could not load Cleanliness Track."));
     }
   }, []);
 
@@ -58,7 +58,7 @@ export default function HygienePage() {
       await hygieneApi.activate();
       await load();
     } catch (err) {
-      setError(hygieneError(err, "Could not switch on Hygiene."));
+      setError(hygieneError(err, "Could not switch on Cleanliness Track."));
     } finally {
       setActivating(false);
     }
@@ -78,13 +78,13 @@ export default function HygienePage() {
   } else if (!status) {
     body = <div className="hy-card hy-center hy-muted">Loading…</div>;
   } else if (!status.configured) {
-    body = <div className="hy-card hy-center">Hygiene is being set up by HappyWedz. Please check back soon.</div>;
+    body = <div className="hy-card hy-center">Cleanliness Track is being set up by HappyWedz. Please check back soon.</div>;
   } else if (!status.eligible) {
-    body = <div className="hy-card hy-center">Hygiene checklists are available for venues only.</div>;
+    body = <div className="hy-card hy-center">Cleanliness Track checklists are available for venues only.</div>;
   } else if (!status.account) {
     body = (
       <div className="hy-card hy-hero">
-        <h2>Hygiene & daily checklists for your venue</h2>
+        <h2>Cleanliness Track for your venue</h2>
         <p className="hy-muted">
           Your staff get their checklists on WhatsApp — kitchen, banquet hall, washrooms, safety —
           with photos and temperatures. You see who did what, and every problem, right here.
@@ -96,14 +96,14 @@ export default function HygienePage() {
         ) : null}
         {error ? <div className="hy-alert">{error}</div> : null}
         <button type="button" className="hy-btn hy-btn-primary" onClick={activate} disabled={activating}>
-          {activating ? "Switching on…" : "Switch on Hygiene"}
+          {activating ? "Switching on…" : "Switch on Cleanliness Track"}
         </button>
       </div>
     );
   } else if (status.account.status === "suspended") {
     body = (
       <div className="hy-card hy-center">
-        Hygiene is paused because your plan no longer includes it. Renew or upgrade your plan to continue.
+        Cleanliness Track is paused because your plan no longer includes it. Renew or upgrade your plan to continue.
       </div>
     );
   } else if (status.hygieneTrack && !status.hygieneTrack.onboardingCompleted) {
@@ -112,7 +112,7 @@ export default function HygienePage() {
     const { Component } = section;
     body = (
       <>
-        <nav className="hy-subnav" aria-label="Hygiene sections">
+        <nav className="hy-subnav" aria-label="Cleanliness Track sections">
           {SECTIONS.map((s) => (
             <button
               key={s.id}

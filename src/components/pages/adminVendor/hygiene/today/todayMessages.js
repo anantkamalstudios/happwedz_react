@@ -572,8 +572,8 @@ const MESSAGES = {
   "calibration": "Calibration"
  },
  "shell": {
-  "hygieneManagement": "{type} Hygiene Management",
-  "hygieneManagementPlain": "Hygiene Management"
+  "hygieneManagement": "{type} Cleanliness Track",
+  "hygieneManagementPlain": "Cleanliness Track"
  },
  "businessType": "Banquet / Event Venue",
  "states": {

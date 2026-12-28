@@ -277,7 +277,7 @@ function AccountStep({ c, setC, notify }) {
               {open === "disconnect" ? (
                 <div className="hy-set-panel hy-set-danger" role="group" aria-label="Disconnect" style={{ marginTop: 12 }}>
                   <p className="hy-small" style={{ marginTop: 0 }}>
-                    Disconnect WhatsApp? Hygiene stops sending and receiving WhatsApp messages; the messages already here stay.
+                    Disconnect WhatsApp? Cleanliness Track stops sending and receiving WhatsApp messages; the messages already here stay.
                     Nothing changes in your Wapzio account.
                   </p>
                   <div className="hy-set-inline">
@@ -331,13 +331,13 @@ function RepliesStep({ c, setC, notify }) {
   );
 
   return (
-    <StepCard n={2} title="Receive staff replies" intro="So that answers, photos and delivery updates from WhatsApp reach Hygiene." state={state}>
+    <StepCard n={2} title="Receive staff replies" intro="So that answers, photos and delivery updates from WhatsApp reach Cleanliness Track." state={state}>
       {!c.connected ? (
         <p className="hy-muted hy-small" style={{ margin: 0 }}>Connect your Wapzio account first.</p>
       ) : hook.managed ? (
         <>
           <p className="hy-small" style={{ marginTop: 0 }}>
-            Meta sends staff replies, photos and delivery updates to Hygiene automatically. There is nothing to set up.
+            Meta sends staff replies, photos and delivery updates to Cleanliness Track automatically. There is nothing to set up.
           </p>
           {received}
           {hook.last_error ? <Alert>Last problem: {hook.last_error}</Alert> : null}
@@ -346,9 +346,9 @@ function RepliesStep({ c, setC, notify }) {
         <p className="hy-muted hy-small" style={{ margin: 0 }}>The owner sees the webhook address.</p>
       ) : (
         <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          <SubStep n={1} done={hook.secret_set} title="Copy the Hygiene webhook address">
+          <SubStep n={1} done={hook.secret_set} title="Copy the Cleanliness Track webhook address">
             <div className="hy-set-copy">
-              <code className="hy-set-code" aria-label="Hygiene webhook address">{hook.url}</code>
+              <code className="hy-set-code" aria-label="Cleanliness Track webhook address">{hook.url}</code>
               <button
                 type="button"
                 className="hy-btn hy-btn-primary"
@@ -369,7 +369,7 @@ function RepliesStep({ c, setC, notify }) {
           <SubStep n={2} done={hook.secret_set} title="Add it in Wapzio">
             <p className="hy-muted hy-small" style={{ marginTop: 0 }}>
               In Wapzio, open Setup &amp; Integration → Integrations → Connect a website. Add it as a new website (keep the
-              HappyWedz one you already have), name it Hygiene and switch on these two:
+              HappyWedz one you already have), name it Cleanliness Track and switch on these two:
             </p>
             <ul className="hy-list hy-set-panel" style={{ padding: "0 12px" }}>
               {[
@@ -561,7 +561,7 @@ function TemplatesStep({ c, list, notify, reloadConnection }) {
     <StepCard
       n={3}
       title="Get your message templates approved"
-      intro="WhatsApp needs each message that starts a conversation to be an approved template. Hygiene's 8 templates are sent to Meta through your Wapzio, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
+      intro="WhatsApp needs each message that starts a conversation to be an approved template. Cleanliness Track's 8 templates are sent to Meta through your Wapzio, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
       state={state}
     >
       {body}
@@ -626,7 +626,7 @@ export default function WhatsappSettings({ go, back }) {
     <>
       <PageHead
         title="WhatsApp"
-        subtitle="Hygiene sends your staff their checklists on WhatsApp from your own Wapzio account and WhatsApp number."
+        subtitle="Cleanliness Track sends your staff their checklists on WhatsApp from your own Wapzio account and WhatsApp number."
         onBack={back}
         backLabel="Settings"
       />

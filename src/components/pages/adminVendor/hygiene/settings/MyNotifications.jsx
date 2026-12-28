@@ -16,7 +16,7 @@ const TYPES = {
 const WHATSAPP_REASONS = {
   whatsapp_not_active:
     "WhatsApp cannot reach you yet: your login is not linked to an active WhatsApp contact under Staff. Until it is, you get the summaries in the app (and by email if you turn it on).",
-  whatsapp_not_connected: "WhatsApp is not connected for Hygiene yet: you get the summaries in the app (and by email if you turn it on).",
+  whatsapp_not_connected: "WhatsApp is not connected for Cleanliness Track yet: you get the summaries in the app (and by email if you turn it on).",
   template_not_approved: "The WhatsApp template is not approved yet: you get the summaries in the app (and by email if you turn it on).",
 };
 

@@ -109,6 +109,8 @@ import {
   FaImage,
   FaTag,
   FaEye,
+  FaPhoneAlt,
+  FaWhatsapp,
 } from "react-icons/fa";
 import { GrFormNextLink } from "react-icons/gr";
 import ReviewSection from "../pages/ReviewSection";
@@ -133,6 +135,7 @@ import FormattedText from "../common/FormattedText";
 import PureVegBadge from "../common/PureVegBadge";
 import { isPureVeg, servesNonVeg, servesVeg } from "../../utils/foodServed";
 import { priceOptions } from "../../utils/priceOptions";
+import { formatAdvance } from "../../utils/venuePricingText";
 
 const capitalizeWords = (str) => {
   if (!str) return "";
@@ -205,6 +208,14 @@ const Detailed = () => {
     setSelectedVendorId(vendorId);
     setShowPricingModal(true);
   };
+
+  const publicContactPhone = vendorPhone(venueData);
+  const publicContactDigits = String(publicContactPhone || "").replace(/\D/g, "");
+  const publicWhatsappHref = publicContactDigits
+    ? `https://wa.me/${publicContactDigits}?text=${encodeURIComponent(
+        `Hi, I found ${venueData?.attributes?.name || venueData?.attributes?.Name || "your listing"} on HappyWedz and would like more details.`,
+      )}`
+    : null;
 
   const getVendorFeatures = (data) => {
     if (!data || !data.attributes) return [];
@@ -879,9 +890,9 @@ const Detailed = () => {
         amenities,
         <FaStar />,
         "Advance Payment Range",
-        vPricing.advance_payment_range === "Other"
+        formatAdvance(vPricing.advance_payment_range === "Other"
           ? vPricing.advance_payment_range_other
-          : vPricing.advance_payment_range,
+          : vPricing.advance_payment_range),
       );
       pushFeature(
         amenities,
@@ -6968,6 +6979,9 @@ const Detailed = () => {
     : `https://maps.google.com/maps?q=${encodeURIComponent(
         displayLocation,
       )}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+  const directionsHref = hasCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayLocation)}`;
 
   const activeVendor = {
     id: id,
@@ -7425,6 +7439,35 @@ const Detailed = () => {
                     </div>
                   </div>
                 )}
+
+            {/* Keep the most important conversion details close to the photo on phones. */}
+            <div className="mobile-vendor-summary d-lg-none mb-3">
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <strong className="mobile-vendor-summary__name">
+                  {venueData?.attributes?.name || venueData?.attributes?.Name || activeVendor?.name}
+                </strong>
+                {isPureVeg(venueData?.attributes) && <PureVegBadge />}
+              </div>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                <button
+                  type="button"
+                  className="mobile-vendor-summary__rating"
+                  onClick={() => scrollToSection("reviews")}
+                >
+                  <FaStar size={12} /> {venueData.attributes?.rating || 0}
+                  <span>({venueData.attributes?.review_count || 0} reviews)</span>
+                </button>
+                <span className="mobile-vendor-summary__price">
+                  {(() => {
+                    const raw = venueData.attributes?.veg_price;
+                    const val = parseInt(String(raw || "").replace(/[^0-9]/g, ""), 10);
+                    return Number.isFinite(val) && val > 0
+                      ? `₹${val.toLocaleString("en-IN")}${val >= 50000 ? " venue package" : ""}`
+                      : "Contact for pricing";
+                  })()}
+                </span>
+              </div>
+            </div>
 
             {/* In-page navigation */}
             <SectionTabs
@@ -8313,6 +8356,15 @@ const Detailed = () => {
                 </span>
               </div>
 
+              <a
+                href={directionsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline-primary btn-sm mb-3"
+              >
+                <FaMapMarkerAlt className="me-1" /> Get directions
+              </a>
+
               {/* Show map by coordinates when available; fallback to text location */}
               <iframe
                 src={mapSrc}
@@ -8818,6 +8870,7 @@ const Detailed = () => {
         }
         attributes={venueData?.attributes}
         onClearSelection={() => setPriceChoice(null)}
+        contactPhone={publicContactPhone}
         availableSlots={
           venueData?.available_slots ||
           venueData?.attributes?.available_slots ||
@@ -8825,6 +8878,26 @@ const Detailed = () => {
           venueData?.attributes?.availableSlots
         }
       />
+
+      {publicContactDigits && (
+        <div className="mobile-public-contact-bar d-lg-none" role="navigation" aria-label="Contact this vendor">
+          <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={`tel:${publicContactPhone}`}>
+            <FaPhoneAlt size={14} /> Call
+          </a>
+          {publicWhatsappHref && (
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer">
+              <FaWhatsapp size={16} /> WhatsApp
+            </a>
+          )}
+          <button
+            type="button"
+            className="mobile-public-contact-bar__button mobile-public-contact-bar__button--quote"
+            onClick={() => handleShowPricingModal(venueData?.vendor_id || venueData?.vendor?.id)}
+          >
+            Get price
+          </button>
+        </div>
+      )}
 
       <Modal
         show={showClaimForm}

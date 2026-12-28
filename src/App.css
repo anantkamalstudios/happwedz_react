@@ -321,6 +321,93 @@ textarea {
   }
 }
 
+/* Public vendor conversion actions: keep them reachable on long mobile listings. */
+.mobile-public-contact-bar {
+  position: fixed;
+  z-index: 1040;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: rgba(255, 255, 255, 0.98);
+  border-top: 1px solid #f1d6e2;
+  box-shadow: 0 -4px 18px rgba(36, 20, 28, 0.12);
+}
+
+.mobile-public-contact-bar__button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #ed1975;
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  background: #fff;
+  color: #d81167;
+}
+
+.mobile-public-contact-bar__button--whatsapp {
+  border-color: #159447;
+  color: #12833e;
+}
+
+.mobile-public-contact-bar__button--quote {
+  background: #ed1975;
+  color: #fff;
+}
+
+/* The corner chat must stay above the public contact actions on phones. */
+@media (max-width: 768px) {
+  body:has(.mobile-public-contact-bar) .hw-gennie-launcher {
+    bottom: 76px !important;
+  }
+
+  body:has(.mobile-public-contact-bar) .hw-gennie-panel {
+    bottom: 72px !important;
+    max-height: calc(100vh - 88px);
+  }
+}
+
+.mobile-vendor-summary {
+  padding: 14px 16px;
+  border: 1px solid #f0dce5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(52, 20, 36, 0.06);
+}
+
+.mobile-vendor-summary__name {
+  color: #151515;
+  font-size: 17px;
+}
+
+.mobile-vendor-summary__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #222;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mobile-vendor-summary__rating svg { color: #f0b400; }
+.mobile-vendor-summary__rating span { color: #777; font-size: 11px; font-weight: 400; }
+.mobile-vendor-summary__price { color: #d81167; font-size: 15px; font-weight: 700; }
+
+@media (min-width: 769px) {
+  .mobile-public-contact-bar { display: none !important; }
+}
+
 .primary-bg {
   background-color: var(--primary-color) !important;
 }

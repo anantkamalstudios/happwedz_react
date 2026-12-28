@@ -222,7 +222,7 @@ const HomeGennie = () => {
       )}
 
       {isChatOpen && (
-        <div className={styles.panel}>
+        <div className={`${styles.panel} hw-gennie-panel`}>
           <div className={styles.header}>
             <div className={styles.headerMain}>
               <div className={styles.headerLogo}>

@@ -137,11 +137,11 @@ export const NAV_ITEMS = [
     id: "hygiene",
     slug: "vendor-hygiene",
     group: "tools",
-    label: "Hygiene",
+    label: "Cleanliness Track",
     Icon: PiBroomLight,
     module: "hygiene",
     only: "venue",
-    description: "Daily hygiene and safety checklists for your venue staff, with photos and reports.",
+    description: "Daily cleanliness and safety checklists for your venue staff, with photos and reports.",
   },
   {
     id: "settings",
