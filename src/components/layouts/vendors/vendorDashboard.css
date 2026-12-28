@@ -1162,6 +1162,10 @@ body:has(.vd-savebar) .vd-assistant-hide {
 .vd-assistant:has(.hw-gennie-launcher) .vd-assistant-hide {
   display: inline-flex;
 }
+/* Moved to the screen edge because it would cover a button (useTuckAway). */
+.vd-assistant:has(.hw-gennie-launcher.is-tucked) .vd-assistant-hide {
+  display: none;
+}
 .vd-assistant-hide:hover {
   color: var(--vd-ink);
 }

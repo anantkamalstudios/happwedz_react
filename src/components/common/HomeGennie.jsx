@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { History, Minimize2, Plus, SendHorizonal, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { FaMagic } from "react-icons/fa";
+import useTuckAway from "./useTuckAway";
 import useShaadiAI, { STARTER_PROMPTS } from "../shaadiai/useShaadiAI";
 import styles from "./HomeGennie.module.css";
 
@@ -29,6 +30,9 @@ const HomeGennie = () => {
   const navigate = useNavigate();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [showRecent, setShowRecent] = useState(false);
+  // The button moves aside while it would cover something clickable.
+  const [launcherRef, tuckedBy] = useTuckAway(!isChatOpen);
+  const [hovered, setHovered] = useState(false);
 
   const {
     messages,
@@ -141,8 +145,13 @@ const HomeGennie = () => {
     >
       {!isChatOpen && (
         <button
-          onClick={handleOpenClick}
-          className="hw-gennie-launcher"
+          ref={launcherRef}
+          onClick={() => {
+            setHovered(false);
+            handleOpenClick();
+          }}
+          className={`hw-gennie-launcher${tuckedBy ? " is-tucked" : ""}`}
+          aria-label="Open ShaadiAI chat"
           style={{
             position: "fixed",
             bottom: "32px",
@@ -160,10 +169,15 @@ const HomeGennie = () => {
             cursor: "pointer",
             zIndex: 999,
             transition: "transform 0.3s ease",
+            transform: tuckedBy
+              ? `translateX(${tuckedBy}px)`
+              : hovered
+                ? "scale(1.1)"
+                : "none",
             overflow: "hidden",
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.1)")}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
         >
           {/* /shadi.mp4 is 401KB — the single heaviest request on the home page,
               for a 74px button. `autoPlay` overrides preload="none", so the only

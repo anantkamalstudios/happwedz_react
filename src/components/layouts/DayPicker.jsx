@@ -4,20 +4,14 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { PickersDay } from "@mui/x-date-pickers/PickersDay";
 import dayjs from "dayjs";
+import { upcomingDays } from "../../utils/eventDay";
 
 function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
-  // Normalize slots into an array of "YYYY-MM-DD" strings
-  const normalizedSlots = useMemo(() => {
-    if (!Array.isArray(availableSlots)) return [];
-    return availableSlots
-      .map((s) => {
-        if (!s) return null;
-        if (typeof s === "string") return s.split("T")[0].trim();
-        if (s.date) return String(s.date).split("T")[0].trim();
-        return null;
-      })
-      .filter(Boolean);
-  }, [availableSlots]);
+  // "YYYY-MM-DD" strings, from today on: old dates are never circled.
+  const normalizedSlots = useMemo(
+    () => upcomingDays(availableSlots),
+    [availableSlots]
+  );
 
   const selectedDateStr = formData.eventDate
     ? dayjs(formData.eventDate).format("YYYY-MM-DD")
@@ -26,14 +20,10 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
   const isSelectedAvailable =
     selectedDateStr && normalizedSlots.includes(selectedDateStr);
 
-  // Auto-focus calendar on the month containing available slots
+  // Open on the next available date, or on today when there is none
   const firstAvailableDayjs = useMemo(() => {
     if (formData.eventDate) return dayjs(formData.eventDate);
-    if (normalizedSlots.length > 0) {
-      const sorted = [...normalizedSlots].sort();
-      return dayjs(sorted[0]);
-    }
-    return dayjs();
+    return normalizedSlots.length > 0 ? dayjs(normalizedSlots[0]) : dayjs();
   }, [formData.eventDate, normalizedSlots]);
 
   // Clean, elegant Day Component matching HappyWedz Theme
@@ -143,7 +133,15 @@ function EventDatePicker({ formData, setFormData, availableSlots = [] }) {
               // clicks on a date.
               disablePortal: true,
               placement: "bottom-start",
-              modifiers: [{ name: "flip", enabled: false }],
+              modifiers: [
+                { name: "flip", enabled: false },
+                // Slide up over the field rather than hang below the screen,
+                // where the last weeks of the month could not be reached.
+                {
+                  name: "preventOverflow",
+                  options: { altAxis: true, padding: 8 },
+                },
+              ],
               sx: {
                 zIndex: 1060,
                 "& .MuiPaper-root": {
