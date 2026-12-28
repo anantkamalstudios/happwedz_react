@@ -144,6 +144,9 @@ const WriteReviewPage = () => {
 
   const [vendor, setVendor] = useState(null);
   const [loadingVendor, setLoadingVendor] = useState(true);
+  const [checkingReview, setCheckingReview] = useState(true);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [reviewStatusError, setReviewStatusError] = useState("");
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     would_recommend: null,
@@ -184,6 +187,34 @@ const WriteReviewPage = () => {
     };
     fetchVendorData();
   }, [vendorId]);
+
+  useEffect(() => {
+    const checkReviewStatus = async () => {
+      if (!vendorId || !user || !token) return;
+
+      try {
+        setCheckingReview(true);
+        const response = await fetch(`${API_BASE_URL}/reviews/${vendorId}/status`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Could not check review status.");
+        }
+
+        setAlreadyReviewed(Boolean(result.hasReviewed));
+        setReviewStatusError("");
+      } catch (err) {
+        console.error("Failed to check review status:", err);
+        setReviewStatusError("Could not verify your review status. Please refresh and try again.");
+      } finally {
+        setCheckingReview(false);
+      }
+    };
+
+    checkReviewStatus();
+  }, [vendorId, user, token]);
 
   const handleRecommendation = (value) => {
     setFormData({ ...formData, would_recommend: value });
@@ -285,7 +316,7 @@ const WriteReviewPage = () => {
       if (!response.ok) throw new Error(result.message || "Failed to submit.");
 
       toast.success("Review submitted successfully!");
-      navigate(-1);
+      setAlreadyReviewed(true);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -325,14 +356,14 @@ const WriteReviewPage = () => {
     </Grid>
   );
 
-  if (loadingVendor) {
+  if (loadingVendor || checkingReview) {
     return (
       <ThemeProvider theme={customTheme}>
         <Container maxWidth="md" sx={{ mt: 8 }}>
           <Box textAlign="center">
             <LinearProgress sx={{ borderRadius: 2 }} />
             <Typography variant="h6" sx={{ mt: 2 }} color="text.secondary">
-              Loading vendor details...
+              Checking review status...
             </Typography>
           </Box>
         </Container>
@@ -350,7 +381,26 @@ const WriteReviewPage = () => {
           <Fade in timeout={800}>
             <StyledCard>
               <CardContent sx={{ p: { xs: 3, md: 5 } }}>
-                {step === 0 ? (
+                {reviewStatusError ? (
+                  <Box textAlign="center" sx={{ py: 6 }}>
+                    <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+                      {reviewStatusError}
+                    </Alert>
+                    <Typography color="text.secondary">
+                      The review form is unavailable until your existing review status is verified.
+                    </Typography>
+                  </Box>
+                ) : alreadyReviewed ? (
+                  <Box textAlign="center" sx={{ py: 6 }}>
+                    <Typography variant="h4" fontWeight={700} gutterBottom>
+                      Review already submitted
+                    </Typography>
+                    <Typography color="text.secondary">
+                      You have already submitted a review for {vendor?.businessName}.
+                      Thank you for sharing your experience.
+                    </Typography>
+                  </Box>
+                ) : step === 0 ? (
                   <Box textAlign="center">
                     <Grow in timeout={600}>
                       <Box>
