@@ -1,0 +1,9 @@
+/* Keep Storefront navigation on the page scroll instead of creating a second
+   vertical scroll area under the mouse pointer. */
+@media (min-width: 768px) {
+  .storefront-sidebar-card,
+  .vd-secnav {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+}

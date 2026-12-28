@@ -18,6 +18,7 @@ import { VendorCountsProvider, useVendorCounts } from "../../../context/VendorCo
 import { SITE_LINKS, dashboardPath, followSiteLink } from "../../pages/adminVendor/vendorNav";
 import { ChromeContext, publicListingPath, useVendorChrome } from "./vendorChrome";
 import "./vendorDashboard.css";
+import "./storefrontScrollFix.css";
 
 /**
  * Everything under /vendor-dashboard: a slim vendor header and a minimal
