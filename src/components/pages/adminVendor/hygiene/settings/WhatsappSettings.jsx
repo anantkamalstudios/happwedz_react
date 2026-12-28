@@ -508,7 +508,8 @@ function TemplatesStep({ c, list, notify, reloadConnection }) {
 
   let body;
   if (!c.connected) body = <p className="hy-muted hy-small" style={{ margin: 0 }}>Connect WhatsApp first, then set up the templates.</p>;
-  else if (list.loading && !list.data) body = <p className="hy-muted hy-small">Loading…</p>;
+  // Right after connecting, the list is not loading yet and has no data: that is "Loading…" too.
+  else if (!list.data && !list.error) body = <p className="hy-muted hy-small">Loading…</p>;
   else if (list.error && !list.data) {
     body = (
       <div>
