@@ -1018,6 +1018,8 @@
 .vd-app .btn-outline-secondary:hover,
 .vd-app .btn-secondary:hover,
 .vd-app .btn-light:hover {
+  /* Said here too: App.css turns these pink on hover, which hid the pink text. */
+  background-color: var(--vd-pink-soft) !important;
   border-color: var(--vd-pink) !important;
   color: var(--vd-pink) !important;
 }

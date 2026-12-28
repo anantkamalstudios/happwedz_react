@@ -206,7 +206,7 @@ export const PackagesEditor = ({ formData, setFormData, galleryPhotos = [] }) =>
                 <input type="number" min="0" value={item.extraGuestPrice || ""} onChange={(e) => set({ extraGuestPrice: e.target.value })} placeholder="e.g. 550" />
               </Field>
               {needsGuests && (
-                <p className="col-12 fs-13 mb-0" style={{ color: "#8a5a00" }}>
+                <p className="col-12 mb-0" style={{ color: "#8a5a00", fontSize: 13 }}>
                   Fill in “Guests included” so couples can pick this package and see its total.
                 </p>
               )}

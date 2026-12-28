@@ -402,7 +402,7 @@ const VendorPricing = ({
                     guest list.
                   </p>
                   {packagesPriced && (
-                    <p className="fs-13 mb-0 mt-1" style={{ color: "#8a5a00" }}>
+                    <p className="mb-0 mt-1" style={{ color: "#8a5a00", fontSize: 13 }}>
                       Your packages below have their own guest prices, so
                       couples see those instead of this table.
                     </p>
@@ -646,7 +646,7 @@ const VendorPricing = ({
               </div>
 
               {/* ─── Live preview ─── */}
-              {previewQuote && (
+              {previewQuote && !packagesPriced && (
                 <div
                   className="mt-4 p-3 rounded"
                   style={{ background: "#fff8fb", border: "1px solid #fce7f3" }}
