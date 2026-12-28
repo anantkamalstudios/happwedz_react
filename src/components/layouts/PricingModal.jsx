@@ -234,8 +234,8 @@ const PricingModal = ({
               </div>
             )}
 
-            {/* One name field */}
-            <Row>
+            {/* Keep the enquiry short: one name and one WhatsApp number. */}
+            <Row className="g-3">
               <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Name *</Form.Label>
@@ -244,22 +244,6 @@ const PricingModal = ({
                     placeholder="Your full name"
                     value={[formData.firstName, formData.lastName].filter(Boolean).join(" ")}
                     onChange={handleFullNameChange}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Email / WhatsApp number */}
-            <Row>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Email (Optional)</Form.Label>
-                  <Form.Control
-                    type="email"
-                    name="email"
-                    placeholder="john@example.com"
-                    value={formData.email}
-                    onChange={handleChange}
                   />
                 </Form.Group>
               </Col>
@@ -283,19 +267,6 @@ const PricingModal = ({
               setFormData={setFormData}
               availableSlots={resolvedAvailableSlots}
             />
-
-            {/* Message */}
-            <Form.Group className="mb-3">
-              <Form.Label>Message (Optional)</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                name="message"
-                placeholder="Tell us about your event requirements..."
-                value={formData.message}
-                onChange={handleChange}
-              />
-            </Form.Group>
 
             {/* Submit Button */}
             <Button
