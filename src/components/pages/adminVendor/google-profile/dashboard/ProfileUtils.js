@@ -128,6 +128,15 @@ export const serviceName = (label) => {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : raw;
 };
 
+/** Replace Google's internal service/category ids when they appear inside a sentence. */
+export const readableInternalNames = (value) =>
+  String(value ?? "")
+    .replace(/\bjob_type_id:[a-z0-9_-]+/gi, (token) => serviceName(token))
+    .replace(/\bcategories\/gcid:[a-z0-9_-]+/gi, (token) => {
+      const words = token.replace(/^categories\/gcid:/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+      return words ? words.charAt(0).toUpperCase() + words.slice(1) : token;
+    });
+
 /** Local "YYYY-MM-DD" and "HH:MM" of an ISO time (for date and time boxes). */
 export const localParts = (iso) => {
   const date = iso ? new Date(iso) : null;

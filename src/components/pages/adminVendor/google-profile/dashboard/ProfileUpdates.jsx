@@ -7,6 +7,7 @@ import { Spinner } from "react-bootstrap";
 import { gpManageApi } from "../../../../../services/api/googleProfileApi";
 import { Callout, RefreshButton } from "../GpParts";
 import { ErrorNote } from "./ProfileShared";
+import { readableInternalNames } from "./ProfileUtils";
 
 // Google field paths → plain names (GrowthOS's labels).
 const FIELD_LABELS = {
@@ -63,6 +64,11 @@ const readable = (value) => {
   if (typeof value.status === "string") return OPEN_STATUS[value.status] || value.status;
   const parts = Object.values(value).map(readable).filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
+};
+
+const readableField = (value, field) => {
+  const text = readable(value);
+  return field === "serviceItems" && text ? readableInternalNames(text) : text;
 };
 
 /** `onChanged` reloads the profile after an answer. */
@@ -140,11 +146,11 @@ export default function ProfileUpdates({ onChanged }) {
             <dl className="gp-e-compare">
               <div>
                 <dt>Your version</dt>
-                <dd>{readable(f.yours) ?? <span className="gp-muted">Not set</span>}</dd>
+                <dd>{readableField(f.yours, f.field) ?? <span className="gp-muted">Not set</span>}</dd>
               </div>
               <div>
                 <dt>Google's version</dt>
-                <dd>{readable(f.google) ?? <span className="gp-muted">{f.pending ? "Not shown yet" : "Not set"}</span>}</dd>
+                <dd>{readableField(f.google, f.field) ?? <span className="gp-muted">{f.pending ? "Not shown yet" : "Not set"}</span>}</dd>
               </div>
             </dl>
           </li>

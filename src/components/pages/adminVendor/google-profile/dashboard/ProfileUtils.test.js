@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, serviceName } from "./ProfileUtils";
+import { formatDay, readableInternalNames, serviceName } from "./ProfileUtils";
 
 describe("formatDay", () => {
   it("reads a date Google sent without a day or month", () => {
@@ -17,5 +17,12 @@ describe("serviceName", () => {
     expect(serviceName("job_type_id:catering")).toBe("Catering");
     expect(serviceName("job_type_id:wedding_venue_hire")).toBe("Wedding venue hire");
     expect(serviceName("Pre-wedding shoot")).toBe("Pre-wedding shoot");
+  });
+});
+
+describe("readableInternalNames", () => {
+  it("formats ids embedded in Google service text", () => {
+    expect(readableInternalNames("job_type_id:catering, categories/gcid:wedding_venue"))
+      .toBe("Catering, Wedding venue");
   });
 });
