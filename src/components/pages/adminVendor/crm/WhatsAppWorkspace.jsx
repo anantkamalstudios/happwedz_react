@@ -832,6 +832,8 @@ const Templates = () => {
   const [filter, setFilter] = useState("all");
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState("");
   // Team members cannot create templates (the server answers 403), so the
   // button is not offered to them. Same source CrmHome uses: summary.viewer.
   const [isMember, setIsMember] = useState(Boolean(lastSeen.isMember));
@@ -849,20 +851,34 @@ const Templates = () => {
       alive = false;
     };
   }, []);
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRefresh = false) => {
     // Only the first time. A refresh behind content already on screen is
     // better than replacing it with a spinner.
     setLoading(!lastSeen.templates);
     setError("");
+    if (isRefresh) {
+      setRefreshing(true);
+      setRefreshMessage("Refreshing templates from Wapzio...");
+    }
     try {
       const list = await crmApi.whatsappTemplates();
       setTemplates(list.templates || []);
       lastSeen.templates = list.templates || [];
       setWordingMissing(Boolean(list.wordingMissing));
+      if (isRefresh) {
+        setRefreshMessage(
+          `Templates refreshed from Wapzio at ${new Date().toLocaleTimeString("en-IN", {
+            hour: "numeric",
+            minute: "2-digit",
+          })}.`
+        );
+      }
     } catch (err) {
       setError(errorMessage(err, "Could not read your templates."));
+      if (isRefresh) setRefreshMessage("Wapzio refresh failed. Please try again.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -903,8 +919,8 @@ const Templates = () => {
             : "Create here or in Wapzio. WhatsApp approves new templates within a few hours."}
         </span>
         <span className="wa-tpl-toolbar-actions">
-          <button type="button" className="crm-btn crm-btn-sm" onClick={load}>
-            Refresh from Wapzio
+          <button type="button" className="crm-btn crm-btn-sm" onClick={() => load(true)} disabled={refreshing}>
+            {refreshing ? "Refreshing..." : "Refresh from Wapzio"}
           </button>
           {!isMember ? (
             <button type="button" className="crm-btn crm-btn-sm crm-btn-primary" onClick={() => setCreating(true)}>
@@ -913,6 +929,7 @@ const Templates = () => {
           ) : null}
         </span>
       </div>
+      {refreshMessage ? <div className="crm-notice crm-notice-info">{refreshMessage}</div> : null}
 
       {created ? (
         <div className="crm-notice crm-notice-info">

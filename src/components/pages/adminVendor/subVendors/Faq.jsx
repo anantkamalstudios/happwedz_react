@@ -4,11 +4,13 @@ import { FaqQuestions } from "./FaqData.js";
 import axiosInstance from "../../../../services/api/axiosInstance";
 import { API_BASE_URL } from "../../../../config/constants";
 import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
+import { useStorefrontStatus } from "../../../../context/StorefrontStatusContext";
 
 function Faq({ formData, setFormData, onSave }) {
   // Saved from the shared save bar (Storefront); answers reach formData.faqs, which
   // is how the bar knows they changed.
   useStorefrontSave({ save: () => handleSave() });
+  const { refresh: refreshStorefrontStatus } = useStorefrontStatus();
   const { vendor } = useSelector((state) => state.vendorAuth);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState(formData.faqs || {});
@@ -352,6 +354,9 @@ function Faq({ formData, setFormData, onSave }) {
       await axiosInstance.post("/faq-answers/save", payload);
       setSaveSuccess(true);
       if (onSave) await onSave();
+      // FAQ answers live in their own table. Refresh the shared checklist after
+      // the save so the sidebar and Home card immediately use persisted data.
+      await refreshStorefrontStatus();
       setTimeout(() => setSaveSuccess(false), 5000);
     } catch (err) {
       const data = err.response?.data;
