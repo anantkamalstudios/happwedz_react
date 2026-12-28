@@ -132,10 +132,16 @@ function Performance({ days }) {
 }
 
 function RatingCard({ onOpenTab }) {
-  const overview = useOverviewLoad(() => gpManageApi.overview(), "overview");
+  // The review count is the one the Reviews tab lists, so the two tabs always
+  // agree. Google's own summary figure can run ahead of or behind it.
+  const overview = useOverviewLoad(async () => {
+    const [data, status] = await Promise.all([gpManageApi.overview(), gpManageApi.reviewsStatus().catch(() => null)]);
+    return { ...data, listedReviews: status?.total_reviews };
+  }, "overview");
   const profile = overview.data?.profile;
   const rating = isNumber(profile?.rating) ? profile.rating : null;
-  const reviews = isNumber(profile?.reviews) ? profile.reviews : null;
+  const listed = overview.data?.listedReviews;
+  const reviews = isNumber(listed) && listed > 0 ? listed : isNumber(profile?.reviews) ? profile.reviews : null;
 
   let body;
   if (overview.status === "loading") {

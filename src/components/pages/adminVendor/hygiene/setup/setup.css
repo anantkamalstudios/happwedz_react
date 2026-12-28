@@ -137,15 +137,18 @@
 .hy-setup-reminders .is-green { border-color: var(--hy-green); background: var(--hy-green-soft); color: var(--hy-green); }
 
 /* Team rows. */
-.hy-setup-people { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.hy-setup-people { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; container-type: inline-size; }
 .hy-setup-person { border: 1.5px solid var(--hy-line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; grid-template-columns: 40px 1fr 36px; align-items: center; }
+.hy-setup-person > .hy-setup-x { grid-column: 3; grid-row: 1; }
 .hy-setup-person-more { grid-column: 1 / -1; display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
 .hy-setup-person-more .hy-setup-wide { grid-column: 1 / -1; }
-@media (min-width: 900px) {
+/* One line per person only when the list itself is wide enough. The window can be
+   wide while this panel, beside the dashboard menu, is not. */
+@container (min-width: 760px) {
   .hy-setup-person { grid-template-columns: 40px 1.2fr 1.25fr .95fr 1.15fr 36px; }
   .hy-setup-person-more { display: contents; }
   .hy-setup-person-more .hy-setup-wide { grid-column: auto; }
-  .hy-setup-person > .hy-setup-x { order: 9; }
+  .hy-setup-person > .hy-setup-x { grid-column: 6; }
 }
 .hy-setup-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hy-brand); color: #fff; font-weight: 800; }
 .hy-setup-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--hy-muted); font-size: 20px; cursor: pointer; justify-self: end; }

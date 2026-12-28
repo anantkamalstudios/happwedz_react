@@ -21,17 +21,28 @@ const StorefrontStatusContext = createContext(null);
 export const StorefrontStatusProvider = ({ children }) => {
   const { vendor, token } = useSelector((state) => state.vendorAuth || {});
   const [service, setService] = useState(null);
+  const [faqAnswers, setFaqAnswers] = useState([]);
   const [loading, setLoading] = useState(true);
   const savedPercentRef = useRef(null);
 
   const refresh = useCallback(async () => {
     if (!vendor?.id || !token) {
       setService(null);
+      setFaqAnswers([]);
       setLoading(false);
       return null;
     }
     try {
-      const data = await vendorServicesApi.getVendorServiceByVendorId(vendor.id, token);
+      const [data, answers] = await Promise.all([
+        vendorServicesApi.getVendorServiceByVendorId(vendor.id, token),
+        // FAQ answers have their own table. null: could not be read just now,
+        // so what was read before stands.
+        axiosInstance
+          .get(`/faq-answers/${vendor.id}`)
+          .then((res) => (Array.isArray(res.data) ? res.data : []))
+          .catch(() => null),
+      ]);
+      if (answers) setFaqAnswers(answers);
       const actual = Array.isArray(data) ? data[0] || null : data || null;
       setService(actual);
       if (actual && savedPercentRef.current === null) {
@@ -50,7 +61,7 @@ export const StorefrontStatusProvider = ({ children }) => {
     refresh();
   }, [refresh]);
 
-  const status = useMemo(() => evaluateStorefront({ vendor, service }), [vendor, service]);
+  const status = useMemo(() => evaluateStorefront({ vendor, service, faqAnswers }), [vendor, service, faqAnswers]);
 
   // Keep the stored figure in step with the one shown.
   useEffect(() => {

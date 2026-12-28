@@ -72,11 +72,17 @@ function mergeDeep(base, patch) {
   return out;
 }
 
+// "(0-100)" and "(0–100)" are the same option: some listings were saved with a
+// long dash, and a plain comparison counted both and ticked neither.
+const optionKey = (s) => String(s ?? "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
+
 function CheckboxGroup({ label, options, value, onChange, otherValue, onOtherChange }) {
   const selected = Array.isArray(value) ? value : [];
+  const chosen = new Set(selected.map(optionKey));
+  const selectedCount = options.filter((opt) => chosen.has(optionKey(opt))).length;
   const toggle = (opt) => {
-    if (selected.includes(opt)) onChange(selected.filter((x) => x !== opt));
-    else onChange([...selected, opt]);
+    const others = selected.filter((x) => optionKey(x) !== optionKey(opt));
+    onChange(chosen.has(optionKey(opt)) ? others : [...others, opt]);
   };
   return (
     <div className="vm-checkbox-group">
@@ -88,16 +94,16 @@ function CheckboxGroup({ label, options, value, onChange, otherValue, onOtherCha
           </span>
           <span
             className={`vm-selected-count ${
-              selected.length > 0 ? "has-selected" : ""
+              selectedCount > 0 ? "has-selected" : ""
             }`}
           >
-            {selected.length} of {options.length} selected
+            {selectedCount} of {options.length} selected
           </span>
         </div>
       )}
       <div className="vm-checkbox-grid">
         {options.map((opt) => {
-          const isSelected = selected.includes(opt);
+          const isSelected = chosen.has(optionKey(opt));
           return (
             <div
               key={opt}

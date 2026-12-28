@@ -10,6 +10,7 @@ import {
   readAmount,
   slabLabel,
 } from "../../utils/guestPricing";
+import FormattedText from "../common/FormattedText";
 
 /**
  * Shows what a vendor charges: the price for each guest-count slab, a small
@@ -156,12 +157,7 @@ const GuestPackagePricing = ({ attributes }) => {
           </div>
 
           {pricing.note && (
-            <p
-              className="text-secondary fs-13 mt-3 mb-0"
-              style={{ whiteSpace: "pre-line" }}
-            >
-              {pricing.note}
-            </p>
+            <FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" />
           )}
 
           {offers.length > 0 && (
@@ -315,12 +311,7 @@ const GuestPackagePricing = ({ attributes }) => {
                         )}
                       </div>
                       {item.description && (
-                        <p
-                          className="text-secondary fs-13 mb-0"
-                          style={{ whiteSpace: "pre-line" }}
-                        >
-                          {item.description}
-                        </p>
+                        <FormattedText text={item.description} className="text-secondary fs-13 mb-0" />
                       )}
                     </div>
                   </div>
@@ -337,12 +328,7 @@ const GuestPackagePricing = ({ attributes }) => {
               <h5 className="fw-semibold text-dark fs-16 mb-2">
                 Not included
               </h5>
-              <p
-                className="text-secondary fs-14 mb-0"
-                style={{ whiteSpace: "pre-line" }}
-              >
-                {exclusions}
-              </p>
+              <FormattedText text={exclusions} className="text-secondary fs-14 mb-0" />
             </div>
           )}
         </div>

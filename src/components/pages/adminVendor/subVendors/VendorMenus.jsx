@@ -190,7 +190,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
   return (
     <div className="my-5">
       <div className="p-3 border rounded bg-white">
-        <h4 className="mb-4 fw-bold">Menus (for Caterers)</h4>
+        <h4 className="mb-4 fw-bold">Menus</h4>
 
         {/* Veg Menu Card */}
         <div className="border rounded p-3 mb-4 bg-light">
@@ -203,7 +203,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
             {/* Veg Price */}
             <div className="col-md-6 mb-3">
               <label className="form-label fs-14 fw-semibold">
-                Veg Price Per Plate (for Venues)
+                Veg Price Per Plate
               </label>
               <input
                 type="text"
@@ -274,7 +274,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
             {/* Non-Veg Price */}
             <div className="col-md-6 mb-3">
               <label className="form-label fs-14 fw-semibold">
-                Non-Veg Price Per Plate (for Venues)
+                Non-Veg Price Per Plate
               </label>
               <input
                 type="text"

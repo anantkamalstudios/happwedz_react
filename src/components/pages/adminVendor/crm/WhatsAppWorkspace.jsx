@@ -828,7 +828,7 @@ const Templates = () => {
   // Which template is being looked at, by name and language.
   const [viewing, setViewing] = useState(null);
   // Only set when the wording did not come back, and then it says what did.
-  const [wordingReport, setWordingReport] = useState("");
+  const [wordingMissing, setWordingMissing] = useState(false);
   const [filter, setFilter] = useState("all");
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState("");
@@ -858,7 +858,7 @@ const Templates = () => {
       const list = await crmApi.whatsappTemplates();
       setTemplates(list.templates || []);
       lastSeen.templates = list.templates || [];
-      setWordingReport(list.wordingReport || "");
+      setWordingMissing(Boolean(list.wordingMissing));
     } catch (err) {
       setError(errorMessage(err, "Could not read your templates."));
     } finally {
@@ -942,14 +942,11 @@ const Templates = () => {
         />
       ) : null}
 
-      {/* Shown only when the wording is missing. "We could not get it" is
-          not a useful thing to read twice; what the provider actually
-          answered is. */}
-      {wordingReport ? (
+      {/* Only when there are templates whose text is missing. The provider's
+          own answer goes to the server log: it means nothing to a vendor. */}
+      {wordingMissing ? (
         <div className="crm-notice crm-notice-warn">
-          The message text could not be read from Wapzio, so previews are empty. Sending is
-          unaffected.
-          <div className="crm-small crm-muted">{wordingReport}</div>
+          We can't show the text of some templates right now. You can still send them as usual.
         </div>
       ) : null}
 
@@ -2341,7 +2338,7 @@ const History = () => {
       <div className="crm-hint">
         Messages you sent to one client at a time. Broadcasts are not listed
         here — they are campaigns, and they live on the Broadcasts tab. Replies from clients
-        are not shown either: WhatsApp messages sent to you do not reach us.
+        are on the Chats tab.
       </div>
 
       <div className="crm-tabs">

@@ -1,5 +1,6 @@
 /* Hygiene → Venues & areas. Builds on ../../hygiene.css and ../../settings/settings.css. */
-.hy-rep-list { padding: 0 16px; }
+/* Two classes: ".hy-list { padding: 0 }" would win otherwise. */
+.hy-list.hy-rep-list { padding: 0 16px; }
 .hy-rep-row { padding: 12px 0; border-bottom: 1px solid var(--hy-line); }
 .hy-rep-row:last-child { border-bottom: 0; }
 

@@ -249,3 +249,46 @@ export const serialiseOffers = (raw) =>
 
 export const formatRupees = (amount) =>
   `₹${Math.round(Number(amount) || 0).toLocaleString("en-IN")}`;
+
+/** The first figure in a price a vendor typed ("45,000 - 60,000" → 45000). */
+const firstAmount = (value) => {
+  const match = String(value ?? "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  const amount = match ? Number(match[0]) : 0;
+  return amount > 0 ? amount : null;
+};
+
+/**
+ * The "starting from" figures on the public page.
+ *
+ * A venue's starting price is often its price per plate. Shown on its own it
+ * read as the price of a whole package ("Base Package Starting At ₹550"), so a
+ * starting price equal to a plate price says so, and the package figure comes
+ * from the packages the vendor priced.
+ *
+ * @returns {{ starting: number|null, perPlate: boolean, box: { label: string, amount: number, perPlate: boolean }|null }}
+ */
+export const publicPrices = (attributes, startingPrice) => {
+  const attrs = attributes || {};
+  const guest = normaliseGuestPricing(attrs.guest_pricing);
+  const tierPrices = filledTiers(guest).map((t) => readAmount(t.price));
+  const starting = firstAmount(startingPrice);
+
+  const platePrices = [attrs.veg_price, attrs.non_veg_price].map(firstAmount);
+  if (guest.mode === "per_plate") platePrices.push(...tierPrices);
+  const perPlate = starting !== null && platePrices.includes(starting);
+
+  if (starting === null) return { starting: null, perPlate: false, box: null };
+  if (!perPlate) return { starting, perPlate, box: { label: "Base Package Starting At", amount: starting, perPlate } };
+
+  const packages = [
+    ...(Array.isArray(attrs.packages) ? attrs.packages : []).map((p) => firstAmount(p?.price)),
+    ...(guest.mode === "package" ? tierPrices : []),
+  ].filter((n) => n > 0);
+  return {
+    starting,
+    perPlate,
+    box: packages.length
+      ? { label: "Base Package Starting At", amount: Math.min(...packages), perPlate: false }
+      : { label: "Starting At", amount: starting, perPlate: true },
+  };
+};

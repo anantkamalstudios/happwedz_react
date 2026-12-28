@@ -13,8 +13,10 @@ import "swiper/css/autoplay";
 import PricingModal from "./PricingModal";
 import GuestPackagePricing from "./GuestPackagePricing";
 import {
+  formatRupees,
   hasGuestPricing,
   normaliseGuestPricing,
+  publicPrices,
 } from "../../utils/guestPricing";
 import BusinessClaimForm from "../pages/BusinessClaimForm";
 import DOMPurify from "dompurify";
@@ -127,6 +129,7 @@ import Breadcrumbs from "../common/Breadcrumbs";
 import StructuredData from "../common/StructuredData";
 import { formatDate, toDate } from "../../utils/dateFormat";
 import { vendorPhone } from "../../utils/vendorPhone";
+import FormattedText from "../common/FormattedText";
 
 const capitalizeWords = (str) => {
   if (!str) return "";
@@ -5589,7 +5592,7 @@ const Detailed = () => {
               const sessionKey = `vendor_viewed_${data.vendor_id}`;
               if (!sessionStorage.getItem(sessionKey)) {
                 const incRes = await axios.post(
-                  `${cleanApiBase}/api/vendor/increment-view/${data.vendor_id}`,
+                  `${cleanApiBase}/vendor/increment-view/${data.vendor_id}`,
                 );
                 try {
                   sessionStorage.setItem(sessionKey, Date.now().toString());
@@ -6868,6 +6871,8 @@ const Detailed = () => {
       venueData?.starting_price ??
       null;
 
+    const prices = publicPrices(venueData?.attributes, startingPrice);
+
     const isImage = !!(
       (brochureBase64 && brochureBase64.startsWith("data:image")) ||
       (brochureUrl && /\.(jpg|jpeg|png|webp|gif)$/i.test(brochureUrl)) ||
@@ -6911,6 +6916,7 @@ const Detailed = () => {
       isImage,
       isPdf,
       startingPrice,
+      prices,
     };
   })();
 
@@ -7743,16 +7749,10 @@ const Detailed = () => {
                     </div>
                   </div>
 
-                  {pricingDetails.startingPrice && (
+                  {pricingDetails.prices.starting && (
                     <span className="badge bg-light text-dark border px-3 py-2 fs-13 fw-semibold">
-                      Starting from ₹{" "}
-                      {parseInt(
-                        String(pricingDetails.startingPrice).replace(
-                          /[^0-9]/g,
-                          "",
-                        ) || 0,
-                        10,
-                      ).toLocaleString("en-IN")}
+                      Starting from {formatRupees(pricingDetails.prices.starting)}
+                      {pricingDetails.prices.perPlate ? " per plate" : ""}
                     </span>
                   )}
                 </div>
@@ -7784,15 +7784,11 @@ const Detailed = () => {
                             <h5 className="fw-semibold text-dark mb-2 fs-16">
                               Package Overview & Pricing Details
                             </h5>
-                            <p
+                            <FormattedText
+                              text={pricingDetails.description}
                               className="text-secondary fs-14 mb-3"
-                              style={{
-                                lineHeight: "1.7",
-                                whiteSpace: "pre-line",
-                              }}
-                            >
-                              {pricingDetails.description}
-                            </p>
+                              style={{ lineHeight: "1.7" }}
+                            />
                           </div>
                         ) : (
                           <div>
@@ -7810,7 +7806,7 @@ const Detailed = () => {
                         )}
 
                         {/* Starting price highlight box if available */}
-                        {pricingDetails.startingPrice && (
+                        {pricingDetails.prices.box && (
                           <div
                             className="p-3 rounded-3 d-inline-flex align-items-center gap-3 mt-2 flex-wrap"
                             style={{
@@ -7821,20 +7817,16 @@ const Detailed = () => {
                           >
                             <div>
                               <span className="d-block text-muted fs-12 fw-medium">
-                                Base Package Starting At
+                                {pricingDetails.prices.box.label}
                               </span>
                               <span
                                 className="fs-20 fw-bold"
                                 style={{ color: "#ed1173" }}
                               >
-                                ₹{" "}
-                                {parseInt(
-                                  String(pricingDetails.startingPrice).replace(
-                                    /[^0-9]/g,
-                                    "",
-                                  ) || 0,
-                                  10,
-                                ).toLocaleString("en-IN")}
+                                {formatRupees(pricingDetails.prices.box.amount)}
+                                {pricingDetails.prices.box.perPlate && (
+                                  <span className="fs-13 fw-medium"> per plate</span>
+                                )}
                               </span>
                             </div>
                             <Button
@@ -8517,6 +8509,7 @@ const Detailed = () => {
                                   ).replace(/[^0-9]/g, ""),
                                   10,
                                 ).toLocaleString()}
+                                {pricingDetails.prices.perPlate ? " per plate" : ""}
                               </span>
                             )}
                             {showStartingPrice ? (

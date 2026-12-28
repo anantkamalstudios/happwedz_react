@@ -14,6 +14,7 @@ import "./instagram/InstagramDashboard.css";
 
 // Connecting happens in Settings → Integrations, which owns the OAuth popup flow.
 const INTEGRATIONS_PATH = "/vendor-dashboard/vendor-setting?tab=integrations";
+const BILLING_PATH = "/vendor-dashboard/vendor-setting?tab=billing";
 
 // The phone's bottom bar, in Instagram's own order.
 const BOTTOM_TABS = [
@@ -42,6 +43,8 @@ export default function InstagramPage() {
 
   const [status, setStatus] = useState("loading"); // loading | failed | disconnected | connected
   const [connection, setConnection] = useState(null);
+  // Why it could not load, in the server's words, and whether it is the plan.
+  const [failure, setFailure] = useState({ code: "", message: "" });
   const media = useInstagramMedia();
   const stories = useInstagramStories();
   // Kept on the page rather than inside the tab so the badge survives
@@ -58,7 +61,11 @@ export default function InstagramPage() {
       setStatus(data?.connected ? "connected" : "disconnected");
     } catch (err) {
       console.error("Failed to load Instagram connection:", err);
-      if (!silent) setStatus("failed");
+      if (!silent) {
+        const { code = "", message = "" } = err?.response?.data || {};
+        setFailure({ code, message });
+        setStatus("failed");
+      }
     }
   }, []);
 
@@ -87,11 +94,26 @@ export default function InstagramPage() {
   const renderTab = () => {
     if (status === "loading") return <LoadingState />;
 
+    if (status === "failed" && failure.code === "PLAN_MODULE_LOCKED") {
+      return (
+        <EmptyState
+          icon={<FaInstagram />}
+          title="Instagram is not part of your plan"
+          text={failure.message || "Upgrade your plan to manage Instagram from HappyWedz."}
+          action={
+            <button type="button" className="igd-btn igd-btn-primary" onClick={() => navigate(BILLING_PATH)}>
+              See plans
+            </button>
+          }
+        />
+      );
+    }
+
     if (status === "failed") {
       return (
         <EmptyState
           title="Couldn't load your Instagram connection"
-          text="Something went wrong. Please try again."
+          text={failure.message || "Something went wrong. Please try again."}
           action={
             <button type="button" className="igd-btn" onClick={() => loadConnection()}>
               Try again

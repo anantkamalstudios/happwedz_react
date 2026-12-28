@@ -1,4 +1,4 @@
-import { isRealStreetAddress } from "../../../../utils/vendorValidation";
+import { isRealStreetAddress, normaliseState, pinOutsideState } from "../../../../utils/vendorValidation";
 
 // Storefront completion: the one definition of what a finished listing has.
 //
@@ -26,6 +26,14 @@ export const plainTextLength = (v) => text(v).replace(/\s+/g, " ").length;
 const filled = (...values) => values.some((v) => text(v) !== "");
 
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+
+/** The saved map pin is outside the state the listing says it is in. */
+const pinIsWrong = (service) => {
+  const a = service?.attributes || {};
+  const lat = a.latitude ?? a.location?.latitude;
+  const lng = a.longitude ?? a.location?.longitude;
+  return pinOutsideState({ lat, lng }, a.location?.state);
+};
 
 /** Photo URLs on a service record, whichever shape it was saved in. */
 export function photoCount(service) {
@@ -117,8 +125,12 @@ export const STOREFRONT_SECTIONS = [
       const street = [a.address, a.venue_master?.identity?.exact_location_text].some((s) =>
         isRealStreetAddress(text(s), where),
       );
-      return street && filled(a.city) && filled(a.location?.state);
+      return street && filled(a.city) && filled(a.location?.state) && !pinIsWrong(service);
     },
+    todoFor: ({ service }) =>
+      pinIsWrong(service)
+        ? `Move your map pin: it is outside ${normaliseState(service.attributes.location.state)}`
+        : null,
   },
   {
     id: "pricing",
@@ -153,7 +165,12 @@ export const STOREFRONT_SECTIONS = [
     todo: "Answer a few common questions",
     weight: 5,
     required: false,
-    isDone: ({ service }) => hasFaqAnswer(service?.faqs) || hasFaqAnswer(service?.attributes?.faqs),
+    // Answers are saved in their own table (GET /faq-answers/:vendorId), not on
+    // the service record; older listings have them there.
+    isDone: ({ service, faqAnswers }) =>
+      list(faqAnswers).some((row) => hasFaqAnswer({ a: row.answer })) ||
+      hasFaqAnswer(service?.faqs) ||
+      hasFaqAnswer(service?.attributes?.faqs),
   },
   {
     id: "videos",
@@ -167,18 +184,21 @@ export const STOREFRONT_SECTIONS = [
 ];
 
 /**
- * @param {{ vendor?: object|null, service?: object|null }} data
+ * @param {{ vendor?: object|null, service?: object|null, faqAnswers?: Array<object> }} data
  * @returns {{ percent: number, items: Array<object>, requiredLeft: number }}
  */
-export function evaluateStorefront({ vendor = null, service = null } = {}) {
-  const items = STOREFRONT_SECTIONS.map(({ isDone, ...section }) => {
+export function evaluateStorefront({ vendor = null, service = null, faqAnswers = [] } = {}) {
+  const items = STOREFRONT_SECTIONS.map(({ isDone, todoFor, ...section }) => {
+    const saved = { vendor, service, faqAnswers };
     let done = false;
+    let todo = section.todo;
     try {
-      done = !!isDone({ vendor, service });
+      done = !!isDone(saved);
+      if (!done && todoFor) todo = todoFor(saved) || todo;
     } catch {
       done = false;
     }
-    return { ...section, done };
+    return { ...section, todo, done };
   });
   const total = items.reduce((sum, s) => sum + s.weight, 0);
   const earned = items.reduce((sum, s) => sum + (s.done ? s.weight : 0), 0);

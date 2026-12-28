@@ -85,7 +85,8 @@ const handle401Error = (error) => {
 // customer token only. Someone signed into both accounts in the same browser has
 // both stored, so the request path decides which token to send — sending the
 // customer one to /vendor/... came back "Forbidden: Not a vendor token".
-const VENDOR_ONLY_PATHS = /^\/(vendor|inbox|token|events)(\/|$)/;
+const VENDOR_ONLY_PATHS =
+  /^\/(vendor|inbox|token|events|instagram|faq-answers|reviews\/(my-reviews|reply|request-clients|send-review-request))(\/|$)/;
 
 const isVendorApiCall = (config) => {
   // The AI service has its own paths (e.g. /events/selfie) and its own auth.

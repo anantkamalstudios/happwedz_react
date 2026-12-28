@@ -13,10 +13,12 @@ import ProfileSearch from "./ProfileSearch";
 import { ErrorNote } from "./ProfileShared";
 import {
   PROFILE_LIMITS,
+  formatDay,
   formatMoney,
   fromWeek,
   isHttpUrl,
   isTime,
+  serviceName,
   toWeek,
   weekErrors,
 } from "./ProfileUtils";
@@ -593,6 +595,7 @@ export function OpenStatusForm({ data, title, onSaved, onCancel }) {
           <input id={`${id}-date`} type="date" className="gp-input" value={date} onChange={(e) => setDate(e.target.value)} aria-describedby={`${id}-date-hint`} />
           <span className="gp-note" id={`${id}-date-hint`}>
             When the business opened or will open.
+            {/-00$/.test(date) ? ` Google has ${formatDay(date)}, without the exact day.` : ""}
           </span>
         </label>
         {date && (
@@ -655,7 +658,7 @@ export function ServicesForm({ data, title, onSaved, onCancel }) {
           <ul className="gp-list">
             {onGoogle.map((x, i) => (
               <li key={`${x.label}-${i}`}>
-                {x.label}
+                {serviceName(x.label)}
                 {typeof x.price === "number" ? ` · ${formatMoney(x.price, x.currency || data.currency)}` : ""}
               </li>
             ))}

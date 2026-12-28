@@ -117,7 +117,6 @@ export function TeamStep({ kitchen, setKitchen, onBack, onNext }) {
               className="hy-setup-x"
               aria-label={`Remove ${m.full_name}`}
               onClick={() => remove(m.id)}
-              style={{ gridColumn: 3, gridRow: 1 }}
             >
               ×
             </button>
@@ -153,7 +152,6 @@ export function TeamStep({ kitchen, setKitchen, onBack, onNext }) {
                 className="hy-setup-x"
                 aria-label={`Remove ${d.full_name || "Name"}`}
                 onClick={() => setDrafts((list) => list.filter((x) => x.key !== d.key))}
-                style={{ gridColumn: 3, gridRow: 1 }}
               >
                 ×
               </button>

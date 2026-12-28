@@ -40,7 +40,7 @@ import {
 } from "./ProfileSections";
 import { TabError, TabLoading } from "./ProfileShared";
 import ProfileUpdates from "./ProfileUpdates";
-import { formatDay } from "./ProfileUtils";
+import { formatDay, serviceName } from "./ProfileUtils";
 
 // GrowthOS's section names (PROFILE_SECTIONS), with plain titles. `wide` cards take the full row.
 const SECTIONS = [
@@ -202,7 +202,7 @@ function Summary({ section, data }) {
       );
     case "services":
       return (
-        <Tags empty="No services on Google yet" items={p.services_on_google.map((s, i) => ({ key: `${s.label}-${i}`, label: s.label }))} />
+        <Tags empty="No services on Google yet" items={p.services_on_google.map((s, i) => ({ key: `${s.label}-${i}`, label: serviceName(s.label) }))} />
       );
     case "attributes":
       if (!data.attributes.meta.length) return text("Google offers no attributes for your category.");

@@ -13,6 +13,7 @@ describe("messagePreview", () => {
   it("never shows Wapzio's placeholder", () => {
     expect(messagePreview({ kind: "sticker", body: "Unsupported message type" })).toBe("🙂 Sticker");
     expect(messagePreview({ kind: "unsupported", body: "Unsupported message type" })).toBe(UNKNOWN);
+    expect(messagePreview({ kind: "text", body: "Unsupported message type received" })).toBe(UNKNOWN);
   });
 
   it("reads template names as words", () => {

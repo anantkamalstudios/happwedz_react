@@ -32,7 +32,7 @@ export const KIND_LABELS = {
 export const UNKNOWN = "A message WhatsApp can't show here";
 
 /** Wapzio's stand-in text for a message it could not describe. */
-export const isPlaceholder = (text) => /^\s*unsupported(\s+message)?(\s+type)?\.?\s*$/i.test(String(text || ""));
+export const isPlaceholder = (text) => /^\s*unsupported(\s+message)?(\s+type)?(\s+received)?[.!]?\s*$/i.test(String(text || ""));
 
 /** "invoice_sent" → "Invoice sent"; "cart_recovery_1" → "Cart recovery". */
 export const templateLabel = (name) => {

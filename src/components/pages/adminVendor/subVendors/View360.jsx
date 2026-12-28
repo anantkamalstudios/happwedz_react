@@ -67,7 +67,7 @@ const View360 = ({
         <div className="text-muted small py-3">
           {type === "image"
             ? "Add pano images to show in 360° view."
-            : "Add videos to store under view360_video."}
+            : "Add videos to show in 360° view."}
         </div>
       );
     }

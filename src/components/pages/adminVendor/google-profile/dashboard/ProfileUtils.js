@@ -102,12 +102,30 @@ export const formatMoney = (value, currency) => {
   }
 };
 
-/** "21 Oct 2026" for a "2026-10-21" date. */
+/**
+ * "21 Oct 2026" for a "2026-10-21" date. Google sends "2018-05-00" when only the
+ * month is known and "2018-00-00" when only the year is: "May 2018", "2018".
+ */
 export const formatDay = (isoDate) => {
   if (!isoDate) return "";
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate) || [];
+  if (year && month === "00") return year;
+  if (year && day === "00") {
+    const first = new Date(`${year}-${month}-01T12:00:00Z`);
+    if (Number.isNaN(first.getTime())) return year;
+    return first.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+  }
   const date = new Date(`${isoDate}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return isoDate;
   return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+};
+
+/** Google's own services arrive as ids ("job_type_id:wedding_venue"): "Wedding venue". */
+export const serviceName = (label) => {
+  const raw = String(label ?? "").trim();
+  if (!/^job_type_id:/i.test(raw)) return raw;
+  const words = raw.replace(/^job_type_id:/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : raw;
 };
 
 /** Local "YYYY-MM-DD" and "HH:MM" of an ISO time (for date and time boxes). */

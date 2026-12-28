@@ -50,6 +50,29 @@ describe("evaluateStorefront", () => {
     expect(r.requiredLeft).toBe(0);
   });
 
+  it("counts FAQ answers saved in their own table", () => {
+    const faq = (faqAnswers) =>
+      evaluateStorefront({ vendor: businessOnly, service: { ...fullService, faqs: null }, faqAnswers }).items.find((i) => i.id === "faq").done;
+    expect(faq([])).toBe(false);
+    expect(faq([{ faq_question_id: 101, answer: "" }])).toBe(false);
+    expect(faq([{ faq_question_id: 101, answer: "Yes" }])).toBe(true);
+  });
+
+  it("asks for the map pin to be moved when it is outside the listing's state", () => {
+    const location = (pin) =>
+      evaluateStorefront({
+        vendor: businessOnly,
+        service: { ...fullService, attributes: { ...fullService.attributes, ...pin } },
+      }).items.find((i) => i.id === "location");
+    // The reported case: a Pune venue pinned near the Andhra-Odisha border.
+    const wrong = location({ latitude: 17.8414, longitude: 84.3828 });
+    expect(wrong.done).toBe(false);
+    expect(wrong.todo).toMatch(/outside Maharashtra/);
+    expect(location({ latitude: 18.49, longitude: 73.82 }).done).toBe(true);
+    expect(location({ latitude: "", longitude: "" }).done).toBe(true);
+    expect(location({}).done).toBe(true);
+  });
+
   it("goes up as soon as the saved data changes", () => {
     const before = evaluateStorefront({ vendor: businessOnly, service: { attributes: {} } }).percent;
     const after = evaluateStorefront({

@@ -1119,6 +1119,17 @@
   width: 60px !important;
   height: 60px !important;
 }
+/* The footer's links sit in the same corner: they stop short of the button, and
+   on a phone, where they are centred, get a clear strip under them instead. */
+body:has(.vd-assistant .hw-gennie-launcher) .vd-footer {
+  padding-right: 108px;
+}
+@media (max-width: 575.98px) {
+  body:has(.vd-assistant .hw-gennie-launcher) .vd-footer {
+    padding-right: 24px;
+    padding-bottom: 100px;
+  }
+}
 /* Lifted above the Storefront save bar, whose Save button sits in the same
    corner. */
 body:has(.vd-savebar) .vd-assistant .hw-gennie-launcher {

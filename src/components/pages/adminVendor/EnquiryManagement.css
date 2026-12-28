@@ -470,3 +470,53 @@
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(237, 17, 115, 0.3);
 }
+
+/* Medium screens: beside the dashboard menu there is no room for three
+   columns, and the enquiry itself was left with a thin strip. The folders move
+   to a row on top; the list and the enquiry share the width below. */
+@media (min-width: 992.02px) and (max-width: 1399.98px) {
+  .enquiry-inbox-container {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 720px;
+  }
+  .enquiry-sidebar {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 10px 12px;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .enquiry-sidebar > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+  }
+  .enquiry-nav-heading,
+  .enquiry-nav-heading.mt-4 {
+    margin: 0 !important;
+  }
+  .enquiry-nav-item {
+    margin-bottom: 0;
+    padding: 6px 10px;
+  }
+  .enquiry-nav-badge {
+    margin-left: 0;
+  }
+  .enquiry-list-pane {
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .enquiry-detail-pane {
+    min-height: 0;
+    padding: 20px;
+  }
+  /* The date and status tiles wrap instead of squeezing three to a row. */
+  .enquiry-detail-pane .row > [class*="col-"]:has(> .enquiry-info-tile) {
+    flex: 1 1 135px;
+    width: auto;
+  }
+}

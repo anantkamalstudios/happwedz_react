@@ -2061,7 +2061,7 @@ const Storefront = () => {
     <div className="container py-3 store-front-navbar">
       <div className="row g-4">
         <div
-          className="col-lg-3 col-md-4"
+          className="storefront-menu-col"
           style={{ alignSelf: "flex-start", position: "sticky", top: "70px", zIndex: 10 }}
         >
           <div className="storefront-sidebar-card" style={{ position: "relative", top: "unset", maxHeight: "calc(100vh - 90px)" }}>
@@ -2115,7 +2115,7 @@ const Storefront = () => {
         </div>
 
         <div
-          className="col-lg-9 col-md-8 storefront-content-area"
+          className="storefront-content-area"
           ref={contentRef}
           onInputCapture={markEdited}
           onChangeCapture={markEdited}

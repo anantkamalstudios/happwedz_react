@@ -18,6 +18,7 @@ import { API_BASE_URL } from "../../../../config/constants";
 export default function ReviewRequestForm() {
   const { vendor, token } = useSelector((state) => state.vendorAuth) || {};
   const [bookedLeads, setBookedLeads] = useState([]);
+  const [leadsLoaded, setLeadsLoaded] = useState(false);
   const [selectedInboxId, setSelectedInboxId] = useState("");
   const [selectedLead, setSelectedLead] = useState(null);
   const [message, setMessage] = useState("");
@@ -42,12 +43,55 @@ export default function ReviewRequestForm() {
             headers: { Authorization: `Bearer ${token}` },
           }
         );
-        setBookedLeads(res.data.inbox || []);
+        return (res.data.inbox || []).map((item) => ({
+          key: `enquiry-${item.id}`,
+          enquiryId: item.request?.id,
+          name:
+            `${item.request?.firstName || ""} ${item.request?.lastName || ""}`.trim() ||
+            item.request?.user?.name ||
+            "No Name",
+          email: item.request?.user?.email || "",
+          eventDate: item.request?.eventDate || "",
+          sendPath: `/reviews/send-review-request/${item.request?.id}`,
+        }));
       } catch (err) {
         console.error("Fetch Booked Leads Error:", err);
+        return [];
       }
     };
-    fetchBooked();
+    // Booked clients from the CRM too: a vendor whose clients did not come
+    // through a HappyWedz enquiry had nobody to choose here.
+    const fetchCrmClients = async () => {
+      try {
+        const res = await axios.get(`${API_BASE_URL}/reviews/request-clients`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        return (res.data.clients || []).map((c) => ({
+          key: `client-${c.id}`,
+          enquiryId: c.enquiryId,
+          name: c.name || "No Name",
+          email: c.email || "",
+          eventDate: c.eventDate || "",
+          sendPath: `/reviews/send-review-request/client/${c.id}`,
+        }));
+      } catch (err) {
+        console.error("Fetch CRM Clients Error:", err);
+        return [];
+      }
+    };
+    let live = true;
+    Promise.all([fetchBooked(), fetchCrmClients()]).then(([enquiries, clients]) => {
+      if (!live) return;
+      // An enquiry already added to the CRM is one person, not two.
+      const usable = new Set(enquiries.filter((e) => e.email).map((e) => e.enquiryId));
+      const kept = clients.filter((c) => !c.enquiryId || !usable.has(c.enquiryId));
+      const inCrm = new Set(kept.map((c) => c.enquiryId).filter(Boolean));
+      setBookedLeads([...enquiries.filter((e) => !inCrm.has(e.enquiryId)), ...kept]);
+      setLeadsLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
   }, [token]);
 
   useEffect(() => {
@@ -83,16 +127,15 @@ export default function ReviewRequestForm() {
   const handleSelectChange = (e) => {
     const inboxId = e.target.value;
     setSelectedInboxId(inboxId);
-    const lead = bookedLeads.find((item) => item.id == inboxId);
-    setSelectedLead(lead);
+    const lead = bookedLeads.find((item) => item.key === inboxId);
+    setSelectedLead(lead || null);
 
     if (lead) {
-      const user = lead?.request?.user;
-      const eventDate = lead.request?.eventDate;
-
       setMessage(
-        `Hi ${user?.name || ""},\n\n` +
-          `Thank you for choosing ${vendor?.businessName} for your event on ${eventDate}.\n` +
+        `Hi ${lead.name},\n\n` +
+          `Thank you for choosing ${vendor?.businessName} for your event${
+            lead.eventDate ? ` on ${lead.eventDate}` : ""
+          }.\n` +
           `We would love to hear your feedback on our services!\n\n` +
           `Please review us on HappyWedz.\n\n` +
           `Thanks & Regards,\n${vendor?.businessName}`
@@ -108,20 +151,10 @@ export default function ReviewRequestForm() {
       });
     }
 
-    const userId = selectedLead.request?.user?.id;
-    const requestId = selectedLead.request?.id;
-
-    if (!userId) {
+    if (!selectedLead.email) {
       return Swal.fire({
         icon: "error",
-        text: "User not found for this booking",
-      });
-    }
-
-    if (!selectedLead.request?.user?.email) {
-      return Swal.fire({
-        icon: "error",
-        text: "No email found for this customer",
+        text: "This customer has no email address. Add one in your CRM first.",
       });
     }
 
@@ -132,7 +165,7 @@ export default function ReviewRequestForm() {
     setLoading(true);
     try {
       await axios.post(
-        `${API_BASE_URL}/reviews/send-review-request/${requestId}`,
+        `${API_BASE_URL}${selectedLead.sendPath}`,
         {
           message,
           reviewLink: reviewUrl,
@@ -244,14 +277,21 @@ export default function ReviewRequestForm() {
             >
               <option value="">Choose a booked customer...</option>
               {bookedLeads.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {`${item.request?.firstName || ""} ${
-                    item.request?.lastName || ""
-                  }`.trim() || "No Name"}{" "}
-                  - {item.request?.eventDate}
+                <option key={item.key} value={item.key} disabled={!item.email}>
+                  {[item.name, item.eventDate, item.email ? "" : "no email address"].filter(Boolean).join(" - ")}
                 </option>
               ))}
             </select>
+            {leadsLoaded && bookedLeads.length === 0 && (
+              <small className="text-muted mt-1 d-block">
+                No booked customers yet. Mark an enquiry or a CRM client as Booked to ask them for a review.
+              </small>
+            )}
+            {bookedLeads.some((item) => !item.email) && (
+              <small className="text-muted mt-1 d-block">
+                Customers without an email can't be chosen. Add their email in your CRM.
+              </small>
+            )}
           </div>
 
           {/* Customer Details - Animated Reveal */}
@@ -274,7 +314,7 @@ export default function ReviewRequestForm() {
                     }}
                   >
                     <span style={{ color: "#475569", fontWeight: "500" }}>
-                      {selectedLead.request.user.name}
+                      {selectedLead.name}
                     </span>
                   </div>
                 </div>
@@ -295,7 +335,7 @@ export default function ReviewRequestForm() {
                     }}
                   >
                     <span style={{ color: "#475569", fontWeight: "500" }}>
-                      {selectedLead.request.user.email}
+                      {selectedLead.email}
                     </span>
                   </div>
                 </div>

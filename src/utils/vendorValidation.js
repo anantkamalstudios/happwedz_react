@@ -160,3 +160,36 @@ export function distanceKm(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
+
+// Rough box around each state: [south, north, west, east] in degrees.
+const STATE_BOXES = {
+  "Andaman and Nicobar Islands": [6.7, 13.7, 92.2, 94.3], "Andhra Pradesh": [12.6, 19.2, 76.7, 84.8],
+  "Arunachal Pradesh": [26.6, 29.5, 91.5, 97.5], "Assam": [24.1, 28.0, 89.7, 96.1], "Bihar": [24.3, 27.6, 83.3, 88.3],
+  "Chandigarh": [30.6, 30.8, 76.6, 76.9], "Chhattisgarh": [17.7, 24.2, 80.2, 84.4],
+  "Dadra and Nagar Haveli and Daman and Diu": [20.0, 20.8, 70.8, 73.3], "Delhi": [28.4, 28.9, 76.8, 77.4],
+  "Goa": [14.8, 15.9, 73.6, 74.4], "Gujarat": [20.1, 24.8, 68.1, 74.5], "Haryana": [27.6, 31.0, 74.4, 77.7],
+  "Himachal Pradesh": [30.3, 33.3, 75.5, 79.1], "Jammu and Kashmir": [32.2, 35.2, 73.3, 76.9],
+  "Jharkhand": [21.9, 25.4, 83.3, 87.9], "Karnataka": [11.5, 18.5, 74.0, 78.6], "Kerala": [8.2, 12.9, 74.8, 77.5],
+  "Lakshadweep": [8.0, 12.5, 71.6, 74.1], "Madhya Pradesh": [21.0, 26.9, 74.0, 82.9],
+  "Maharashtra": [15.6, 22.1, 72.6, 80.9], "Manipur": [23.8, 25.7, 92.9, 94.8], "Meghalaya": [25.0, 26.2, 89.8, 92.9],
+  "Mizoram": [21.9, 24.6, 92.2, 93.5], "Nagaland": [25.1, 27.1, 93.3, 95.3], "Odisha": [17.7, 22.6, 81.3, 87.6],
+  "Puducherry": [10.8, 16.8, 75.4, 82.4], "Punjab": [29.5, 32.6, 73.8, 77.0], "Rajasthan": [23.0, 30.2, 69.4, 78.3],
+  "Sikkim": [27.0, 28.2, 88.0, 89.0], "Tamil Nadu": [8.0, 13.6, 76.2, 80.4], "Telangana": [15.8, 20.0, 77.2, 81.4],
+  "Tripura": [22.9, 24.6, 91.1, 92.4], "Uttar Pradesh": [23.8, 30.5, 77.0, 84.7], "Uttarakhand": [28.7, 31.5, 77.5, 81.1],
+  "West Bengal": [21.4, 27.3, 85.8, 89.9],
+};
+// Generous on purpose (about 50 km): only a pin that is plainly wrong counts.
+const BOX_SLACK = 0.5;
+
+/**
+ * Is this map pin plainly outside the state it is meant to be in? False when
+ * there is no pin or the state is not one we have a box for.
+ */
+export function pinOutsideState({ lat, lng } = {}, state) {
+  if (lat == null || lng == null || lat === "" || lng === "") return false;
+  const [y, x] = [Number(lat), Number(lng)];
+  const box = STATE_BOXES[normaliseState(state)];
+  if (!box || !Number.isFinite(y) || !Number.isFinite(x)) return false;
+  const [south, north, west, east] = box;
+  return y < south - BOX_SLACK || y > north + BOX_SLACK || x < west - BOX_SLACK || x > east + BOX_SLACK;
+}
