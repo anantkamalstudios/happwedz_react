@@ -37,6 +37,22 @@ const QuotationModal = ({ show, onClose, lead, vendorToken }) => {
     }
   }, [show, lead, vendorToken]);
 
+  // A new enquiry starts a new quotation, from what the couple picked on the
+  // page when they picked something; the vendor can change it.
+  const requestId = lead?.request?.id;
+  useEffect(() => {
+    const picked = lead?.request?.selection;
+    setFormData({
+      price: picked?.total ? String(picked.total) : "",
+      servicesIncluded: picked?.total ? picked.name || "" : "",
+      date: "",
+      message: "",
+      guests: picked?.total ? String(picked.guests || "") : "",
+      days: picked?.total ? String(picked.shifts || 1) : "1",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
+
   const fetchHistory = async () => {
     setLoadingHistory(true);
     try {

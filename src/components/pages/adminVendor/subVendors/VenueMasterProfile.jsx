@@ -50,6 +50,7 @@ import {
   emptyVenueMaster,
   SHOW_VENUE_IMAGE_INTELLIGENCE,
 } from "./venueMasterConstants";
+import { withMasterFoodAnswer } from "../../../../utils/foodServed";
 
 function mergeDeep(base, patch) {
   const out = { ...base };
@@ -924,7 +925,10 @@ const VenueMasterProfile = ({
                     label="Veg / Non-Veg"
                     options={VEG_NON_VEG}
                     value={vm.food.veg_non_veg}
-                    onChange={(v) => patchVm({ food: { ...vm.food, veg_non_veg: v } })}
+                    onChange={(v) => {
+                      patchVm({ food: { ...vm.food, veg_non_veg: v } });
+                      setFormData((prev) => withMasterFoodAnswer(prev, v));
+                    }}
                     otherValue={vm.food.veg_non_veg_other}
                     onOtherChange={(v) =>
                       patchVm({ food: { ...vm.food, veg_non_veg_other: v } })

@@ -130,6 +130,9 @@ import StructuredData from "../common/StructuredData";
 import { formatDate, toDate } from "../../utils/dateFormat";
 import { vendorPhone } from "../../utils/vendorPhone";
 import FormattedText from "../common/FormattedText";
+import PureVegBadge from "../common/PureVegBadge";
+import { isPureVeg, servesNonVeg, servesVeg } from "../../utils/foodServed";
+import { priceOptions } from "../../utils/priceOptions";
 
 const capitalizeWords = (str) => {
   if (!str) return "";
@@ -189,6 +192,8 @@ const Detailed = () => {
   const [mediaTab, setMediaTab] = useState("gallery"); // 'gallery' | 'video'
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [selectedVendorId, setSelectedVendorId] = useState(null);
+  // The package or venue rental picked in the pricing section, for the enquiry.
+  const [priceChoice, setPriceChoice] = useState(null);
   const [showClaimForm, setShowClaimForm] = useState(false);
   const [showAllFaqs, setShowAllFaqs] = useState(false);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
@@ -6828,8 +6833,13 @@ const Detailed = () => {
     const vegItems = parseItems(rawVegMenu?.items);
     const nonVegItems = parseItems(rawNonVegMenu?.items);
 
-    const hasVeg = !!(vegPrice || vegDesc || vegItems.length > 0);
-    const hasNonVeg = !!(nonVegPrice || nonVegDesc || nonVegItems.length > 0);
+    // The vendor's "Food served" setting hides the other menu, even if one is saved.
+    const hasVeg =
+      servesVeg(venueData?.attributes) &&
+      !!(vegPrice || vegDesc || vegItems.length > 0);
+    const hasNonVeg =
+      servesNonVeg(venueData?.attributes) &&
+      !!(nonVegPrice || nonVegDesc || nonVegItems.length > 0);
 
     return {
       hasAny: hasVeg || hasNonVeg,
@@ -6893,6 +6903,7 @@ const Detailed = () => {
     const hasPackageDetail = !!(
       hasGuestPricing(normaliseGuestPricing(attrs.guest_pricing)) ||
       (Array.isArray(attrs.packages) && attrs.packages.length) ||
+      priceOptions(attrs).length ||
       (Array.isArray(attrs.essential_extras) && attrs.essential_extras.length) ||
       (Array.isArray(attrs.optional_extras) && attrs.optional_extras.length) ||
       (typeof attrs.exclusions === "string" && attrs.exclusions.trim())
@@ -8105,7 +8116,11 @@ const Detailed = () => {
                 </div>
 
                 {/* Guest-count prices, packages, extras and exclusions */}
-                <GuestPackagePricing attributes={venueData?.attributes} />
+                <GuestPackagePricing
+                  attributes={venueData?.attributes}
+                  onSelectionChange={setPriceChoice}
+                  onEnquire={() => handleShowPricingModal(venueData?.vendor_id)}
+                />
               </div>
             )}
 
@@ -8358,6 +8373,7 @@ const Detailed = () => {
                         venueData?.attributes?.Name ||
                         "Vendor Name"}
                     </h1>
+                    {isPureVeg(venueData?.attributes) && <PureVegBadge />}
                   </div>
 
                   <div
@@ -8471,6 +8487,7 @@ const Detailed = () => {
                         })()}
                       </div>
 
+                      {servesNonVeg(venueData?.attributes) && (<>
                       <div className="fw-semibold text-black mb-1 fs-14 mt-3">
                         Non-Veg Starting Price
                       </div>
@@ -8489,6 +8506,7 @@ const Detailed = () => {
                             : `₹ ${val.toLocaleString("en-IN")} onwards`;
                         })()}
                       </div>
+                      </>)}
 
                       {venueData.attributes?.starting_price && (
                         <div
@@ -8793,6 +8811,13 @@ const Detailed = () => {
         show={showPricingModal}
         handleClose={() => setShowPricingModal(false)}
         vendorId={selectedVendorId || venueData?.vendor_id || venueData?.id}
+        selection={
+          !selectedVendorId || selectedVendorId === venueData?.vendor_id
+            ? priceChoice
+            : null
+        }
+        attributes={venueData?.attributes}
+        onClearSelection={() => setPriceChoice(null)}
         availableSlots={
           venueData?.available_slots ||
           venueData?.attributes?.available_slots ||

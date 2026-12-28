@@ -1,6 +1,7 @@
 import React from "react";
 import { Accordion } from "react-bootstrap";
 import { Helmet } from "react-helmet-async";
+import { FOOD_SERVED_OPTIONS, foodServed } from "../../utils/foodServed";
 
 export default function VenueFAQ({ venueData, activeVendor }) {
   if (!venueData) return null;
@@ -57,7 +58,10 @@ export default function VenueFAQ({ venueData, activeVendor }) {
   }
 
   // 3. Non-veg food policy
-  const vegNonVeg = vFood.veg_non_veg || attrs.veg_non_veg;
+  const vegNonVeg =
+    FOOD_SERVED_OPTIONS.find((o) => o.value === foodServed(attrs))?.label ||
+    vFood.veg_non_veg ||
+    attrs.veg_non_veg;
   if (vegNonVeg) {
     const isPureVeg =
       vegNonVeg.toLowerCase().includes("pure veg") ||

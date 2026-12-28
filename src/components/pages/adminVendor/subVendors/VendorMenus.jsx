@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
+import { foodServed, servesNonVeg, servesVeg } from "../../../../utils/foodServed";
 
 const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
   // Saved from the shared save bar (Storefront).
@@ -191,8 +192,16 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
     <div className="my-5">
       <div className="p-3 border rounded bg-white">
         <h4 className="mb-4 fw-bold">Menus</h4>
+        {["pure_veg", "non_veg"].includes(foodServed(formData.attributes)) && (
+          <p className="text-muted fs-14">
+            Your listing is set to{" "}
+            {foodServed(formData.attributes) === "pure_veg" ? "Pure veg" : "Non-veg only"}.
+            Change “Food served” in Basic Information to add the other menu.
+          </p>
+        )}
 
         {/* Veg Menu Card */}
+        {servesVeg(formData.attributes) && (
         <div className="border rounded p-3 mb-4 bg-light">
           <div className="d-flex align-items-center gap-2 mb-3">
             <span className="badge bg-success fs-13 px-2 py-1">Veg</span>
@@ -262,8 +271,10 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
             + Add Veg Item
           </button>
         </div>
+        )}
 
         {/* Non-Veg Menu Card */}
+        {servesNonVeg(formData.attributes) && (
         <div className="border rounded p-3 mb-4 bg-light">
           <div className="d-flex align-items-center gap-2 mb-3">
             <span className="badge bg-danger fs-13 px-2 py-1">Non-Veg</span>
@@ -333,6 +344,7 @@ const VendorMenus = ({ formData, setFormData, onSave, onShowSuccess }) => {
             + Add Non-Veg Item
           </button>
         </div>
+        )}
 
       </div>
     </div>

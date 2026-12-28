@@ -31,6 +31,7 @@ import { formatDate } from "../../../utils/dateFormat";
 import "./EnquiryManagement.css";
 import { API_BASE_URL } from "../../../config/constants";
 import { statusTone } from "./shared/statusTone";
+import PriceBreakdown from "../../layouts/PriceBreakdown";
 
 const EnquiryManagement = () => {
   const [activeFolder, setActiveFolder] = useState("all");
@@ -739,6 +740,28 @@ const EnquiryManagement = () => {
                     </p>
                   </div>
                 </div>
+
+                {/* The package or venue rental the couple picked */}
+                {selectedLead.request?.selection && (
+                  <div className="mb-4">
+                    <h6 className="fw-bold text-dark mb-2 fs-14">What they picked</h6>
+                    <div className="enquiry-message-card">
+                      {Array.isArray(selectedLead.request.selection.lines) ? (
+                        <>
+                          <p className="fw-semibold fs-14 text-dark mb-2">
+                            {selectedLead.request.selection.summary}
+                          </p>
+                          <PriceBreakdown quote={selectedLead.request.selection} />
+                        </>
+                      ) : (
+                        <p className="mb-0 fs-14 text-dark">
+                          {selectedLead.request.selection.name}, {selectedLead.request.selection.guests} guests.{" "}
+                          {selectedLead.request.selection.problem}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Update Status Buttons */}
                 <div className="mb-4">

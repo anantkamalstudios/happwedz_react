@@ -67,6 +67,7 @@ import View360 from "./subVendors/View360";
 import { FiCheck, FiLock } from "react-icons/fi";
 import { useVendorAccess } from "../../../context/VendorAccessContext";
 import LockedTabOverlay from "./LockedTabOverlay";
+import { serialisePackages, serialiseRentals } from "../../../utils/priceOptionsForm";
 // Reusable New Tag component
 const NewTag = () => (
   <span
@@ -435,6 +436,8 @@ const Storefront = () => {
                 essentialExtras: Array.isArray(attrs.essential_extras) ? attrs.essential_extras : [],
                 optionalExtras: Array.isArray(attrs.optional_extras) ? attrs.optional_extras : [],
                 exclusions: attrs.exclusions || "",
+                rentalOptions: Array.isArray(attrs.rental_options) ? attrs.rental_options : [],
+                gstPercent: attrs.gst_percent ?? "",
                 guestPricing: attrs.guest_pricing || null,
                 discountOffers: Array.isArray(attrs.discount_offers)
                   ? attrs.discount_offers
@@ -1050,7 +1053,10 @@ const Storefront = () => {
         : undefined,
       pricing_description: data.pricingDescription || undefined,
       pricing_model: data.pricingModel || undefined,
-      packages: Array.isArray(data.packages) ? data.packages : [],
+      food_served: data.attributes?.food_served || undefined,
+      packages: serialisePackages(data.packages),
+      rental_options: serialiseRentals(data.rentalOptions),
+      gst_percent: data.gstPercent === "" || data.gstPercent == null ? undefined : Number(data.gstPercent),
       essential_extras: Array.isArray(data.essentialExtras) ? data.essentialExtras : [],
       optional_extras: Array.isArray(data.optionalExtras) ? data.optionalExtras : [],
       exclusions: data.exclusions || undefined,
@@ -1850,6 +1856,15 @@ const Storefront = () => {
     return () => clearInterval(timer);
   }, [active]);
 
+  // Photos already saved on the listing, to pick from for a package's decoration.
+  const savedGalleryPhotos = useMemo(
+    () =>
+      [...new Set((photoDrafts || []).map((p) => p?.preview || p?.url || ""))].filter((url) =>
+        /^https?:/.test(url)
+      ),
+    [photoDrafts]
+  );
+
   const renderContent = () => {
     switch (active) {
       case "business":
@@ -1878,6 +1893,7 @@ const Storefront = () => {
             onSave={handleSave}
             onSaveSuccess={fetchServiceData}
             onShowSuccess={showSuccessModal}
+            servesFood={isVenueType || isCatererType}
           />
         );
       case "vendor-contact":
@@ -1969,6 +1985,9 @@ const Storefront = () => {
             onShowSuccess={showSuccessModal}
             onSubmit={handleSubmit}
             vendorTypeName={vendorTypeName}
+            isVenue={isVenueType}
+            isCaterer={isCatererType}
+            galleryPhotos={savedGalleryPhotos}
           />
         );
       case "vendor-facilities": {

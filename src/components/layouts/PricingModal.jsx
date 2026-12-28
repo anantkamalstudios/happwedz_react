@@ -9,8 +9,22 @@ import { API_BASE_URL } from "../../config/constants";
 import { trackEnquiryConversion } from "../../utils/adConversions";
 import { currentAdSource } from "../../utils/adAttribution";
 import { eventDay } from "../../utils/eventDay";
+import { priceSelection } from "../../utils/priceOptions";
+import PriceBreakdown from "./PriceBreakdown";
 
-const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailableSlots }) => {
+/**
+ * `selection` is the package or venue rental the couple picked on the page, priced
+ * from `attributes`; it goes with the enquiry. The server prices it again.
+ */
+const PricingModal = ({
+  show,
+  handleClose,
+  vendorId,
+  availableSlots: propAvailableSlots,
+  selection,
+  attributes,
+  onClearSelection,
+}) => {
   const { user, token } = useSelector((state) => state.auth);
   const [vendorDetails, setVendorDetails] = useState(null);
 
@@ -23,6 +37,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
     message: "",
   });
 
+  const picked = selection ? priceSelection(attributes, selection) : null;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -112,6 +127,7 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
       vendorId: vendorId,
       eventDate: eventDay(formData.eventDate),
       adSource: currentAdSource(),
+      ...(picked?.ok ? { selection } : {}),
     };
 
     try {
@@ -186,6 +202,18 @@ const PricingModal = ({ show, handleClose, vendorId, availableSlots: propAvailab
             {error && (
               <div className="alert alert-danger" role="alert">
                 {error}
+              </div>
+            )}
+
+            {picked?.ok && (
+              <div className="border rounded-3 p-3 mb-3" style={{ background: "#fff8fb" }}>
+                <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <span className="fw-semibold fs-14">{picked.summary}</span>
+                  <button type="button" className="btn btn-link btn-sm p-0 text-nowrap" style={{ width: "auto", flex: "0 0 auto" }} onClick={onClearSelection}>
+                    Remove
+                  </button>
+                </div>
+                <PriceBreakdown quote={picked} />
               </div>
             )}
 

@@ -8,6 +8,7 @@ import { BASIC_TOOLBAR } from "../../../ui/summernoteToolbars";
 import { plainTextLength } from "../storefront/storefrontChecklist";
 import { API_BASE_URL } from "../../../../config/constants";
 import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
+import { FOOD_SERVED_OPTIONS, foodServed, withFoodServed } from "../../../../utils/foodServed";
 
 const normalizeUiStatus = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
@@ -21,7 +22,7 @@ const normalizeUiStatus = (value) => {
   return "hide";
 };
 
-const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
+const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess, servesFood = false }) => {
   // Saved from the shared save bar (Storefront).
   useStorefrontSave({
     save: async () => {
@@ -329,6 +330,37 @@ const VendorBasicInfo = ({ formData, setFormData, onSave, onSaveSuccess }) => {
               )}
             </div>
           </div>
+
+          {servesFood && (
+            <div className="col-md-6 mb-3">
+              <label className="form-label fw-semibold fs-16" htmlFor="food-served">
+                Food served
+              </label>
+              <select
+                id="food-served"
+                className="form-select"
+                aria-describedby="food-served-help"
+                value={foodServed(formData.attributes)}
+                onChange={(e) => {
+                  const { value } = e.target;
+                  setFormData((prev) => withFoodServed(prev, value));
+                }}
+              >
+                <option value="" disabled>
+                  Choose one
+                </option>
+                {FOOD_SERVED_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <div id="food-served-help" className="form-text">
+                Pure veg shows a badge beside your name and hides every non-veg
+                menu and price.
+              </div>
+            </div>
+          )}
 
           {/* Listing visibility (stored as status: publish / hide) */}
           <div className="col-md-6 mb-3">

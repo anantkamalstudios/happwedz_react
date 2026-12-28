@@ -10,14 +10,16 @@ import {
   readAmount,
   slabLabel,
 } from "../../utils/guestPricing";
+import { priceOptions } from "../../utils/priceOptions";
 import FormattedText from "../common/FormattedText";
+import PriceOptionPicker from "./PriceOptionPicker";
 
 /**
  * Shows what a vendor charges: the price for each guest-count slab, a small
  * estimate calculator, any offers, and the vendor's own packages, extras and
  * exclusions. Renders nothing when the vendor has filled none of it in.
  */
-const GuestPackagePricing = ({ attributes }) => {
+const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
   const attrs = attributes || {};
 
   const pricing = useMemo(
@@ -28,15 +30,26 @@ const GuestPackagePricing = ({ attributes }) => {
     () => normaliseOffers(attrs.discount_offers),
     [attrs.discount_offers]
   );
-  const tiers = useMemo(() => filledTiers(pricing), [pricing]);
+  // Packages with their own guest pricing, and the venue on rent. Once a package
+  // is priced that way it carries its own charges and extras, so the venue-wide
+  // table and lists would only show a second, different total.
+  const options = useMemo(() => priceOptions(attributes), [attributes]);
+  const pricedPackages = options.filter((o) => o.type === "package");
+  const ownPrices = pricedPackages.length > 0;
+  const tiers = useMemo(() => (ownPrices ? [] : filledTiers(pricing)), [ownPrices, pricing]);
 
   const packages = Array.isArray(attrs.packages)
-    ? attrs.packages.filter((p) => p && (p.name || p.price || p.description))
+    ? attrs.packages.filter(
+        (p, i) =>
+          p &&
+          (p.name || p.price || p.description) &&
+          !pricedPackages.some((o) => o.index === i)
+      )
     : [];
-  const essentialExtras = Array.isArray(attrs.essential_extras)
+  const essentialExtras = !ownPrices && Array.isArray(attrs.essential_extras)
     ? attrs.essential_extras.filter((e) => e && (e.name || e.amount))
     : [];
-  const optionalExtras = Array.isArray(attrs.optional_extras)
+  const optionalExtras = !ownPrices && Array.isArray(attrs.optional_extras)
     ? attrs.optional_extras.filter((e) => e && (e.name || e.amount))
     : [];
   const exclusions = typeof attrs.exclusions === "string" ? attrs.exclusions : "";
@@ -62,6 +75,7 @@ const GuestPackagePricing = ({ attributes }) => {
   );
 
   const nothingToShow =
+    !options.length &&
     !tiers.length &&
     !packages.length &&
     !essentialExtras.length &&
@@ -108,6 +122,14 @@ const GuestPackagePricing = ({ attributes }) => {
 
   return (
     <div className="mt-4">
+      {options.length > 0 && (
+        <div className="mb-3">
+          <PriceOptionPicker attributes={attrs} onChange={onSelectionChange} onEnquire={onEnquire} />
+          {ownPrices && pricing.note && (
+            <FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" />
+          )}
+        </div>
+      )}
       {tiers.length > 0 && (
         <div className="p-3 p-md-4" style={cardStyle}>
           <h5 className="fw-bold fs-18 mb-1">Price by guest count</h5>
@@ -289,7 +311,7 @@ const GuestPackagePricing = ({ attributes }) => {
         <div className="p-3 p-md-4 mt-3" style={cardStyle}>
           {packages.length > 0 && (
             <>
-              <h5 className="fw-bold fs-18 mb-3">Packages</h5>
+              <h5 className="fw-bold fs-18 mb-3">{ownPrices ? "Other packages" : "Packages"}</h5>
               <div className="row g-3">
                 {packages.map((item, index) => (
                   <div className="col-md-6" key={`package-${index}`}>

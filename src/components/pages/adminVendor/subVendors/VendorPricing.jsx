@@ -11,6 +11,9 @@ import {
   slabLabel,
 } from "../../../../utils/guestPricing";
 import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
+import { GstField, PackagesEditor, RentalsEditor } from "./PriceOptionsEditor";
+import { isPureVeg } from "../../../../utils/foodServed";
+import { priceOptions } from "../../../../utils/priceOptions";
 
 const VendorPricing = ({
   formData,
@@ -18,6 +21,9 @@ const VendorPricing = ({
   onSave,
   onShowSuccess,
   vendorTypeName,
+  isVenue = false,
+  isCaterer = false,
+  galleryPhotos = [],
 }) => {
   // Saved from the shared save bar (Storefront).
   useStorefrontSave({ save: () => handleSave() });
@@ -43,6 +49,7 @@ const VendorPricing = ({
     : formData.packageDetails && Object.keys(formData.packageDetails).length
       ? [formData.packageDetails]
       : [];
+  const packagesPriced = (isVenue || isCaterer) && priceOptions({ packages }).length > 0;
   const essentialExtras = Array.isArray(formData.essentialExtras) ? formData.essentialExtras : [];
   const optionalExtras = Array.isArray(formData.optionalExtras) ? formData.optionalExtras : [];
   const addButtonStyle = {
@@ -394,6 +401,12 @@ const VendorPricing = ({
                     blank. Couples see the price for the slab that fits their
                     guest list.
                   </p>
+                  {packagesPriced && (
+                    <p className="fs-13 mb-0 mt-1" style={{ color: "#8a5a00" }}>
+                      Your packages below have their own guest prices, so
+                      couples see those instead of this table.
+                    </p>
+                  )}
                 </div>
                 {hasGuestPricing(guestPricing) && (
                   <button
@@ -729,6 +742,14 @@ const VendorPricing = ({
 
           {/* ─── Pricing Description ─── */}
           <div className="col-12 mb-3">
+            {(isVenue || isCaterer) && (
+              <PackagesEditor formData={formData} setFormData={setFormData} galleryPhotos={galleryPhotos} />
+            )}
+            {isVenue && (
+              <RentalsEditor formData={formData} setFormData={setFormData} pureVeg={isPureVeg(formData.attributes)} />
+            )}
+            {(isVenue || isCaterer) && <GstField formData={formData} setFormData={setFormData} />}
+            {!(isVenue || isCaterer) && (
             <div className="mb-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h5 className="fw-bold mb-0">Packages</h5>
@@ -757,6 +778,7 @@ const VendorPricing = ({
                 </div>
               ))}
             </div>
+            )}
             {renderExtras("essentialExtras", "Essential Extras", essentialExtras, "Add essential extra")}
             {renderExtras("optionalExtras", "Optional Extras", optionalExtras, "Add optional extra")}
             <label className="form-label fs-16 fw-semibold">

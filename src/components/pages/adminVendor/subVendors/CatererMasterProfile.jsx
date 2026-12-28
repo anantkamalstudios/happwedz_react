@@ -33,6 +33,7 @@ import {
   REFUND_TIMELINE,
   emptyCatererMaster,
 } from "./catererMasterConstants";
+import { withMasterFoodAnswer } from "../../../../utils/foodServed";
 
 const yesNo = ["Yes", "No"];
 
@@ -147,7 +148,7 @@ const CatererMasterProfile = ({
             <Accordion.Body>
               <MultiCheck label="Catering style" options={CATERING_STYLE} value={cm.service_type.catering_style} onChange={(v) => patchCm({ service_type: { ...cm.service_type, catering_style: v } })} />
               <MultiCheck label="Event types covered" options={EVENT_TYPES} value={cm.service_type.event_types_covered} onChange={(v) => patchCm({ service_type: { ...cm.service_type, event_types_covered: v } })} />
-              <SelectField label="Veg / Non-Veg" options={VEG_NON_VEG} value={cm.service_type.veg_non_veg} onChange={(v) => patchCm({ service_type: { ...cm.service_type, veg_non_veg: v } })} />
+              <SelectField label="Veg / Non-Veg" options={VEG_NON_VEG} value={cm.service_type.veg_non_veg} onChange={(v) => { patchCm({ service_type: { ...cm.service_type, veg_non_veg: v } }); setFormData((prev) => withMasterFoodAnswer(prev, v)); }} />
               <YesNoField groupName="jainFood" label="Jain food available" value={cm.service_type.jain_food} onChange={(v) => patchCm({ service_type: { ...cm.service_type, jain_food: v } })} />
               <MultiCheck label="Special dietary options" options={SPECIAL_DIETARY} value={cm.service_type.special_dietary_options} onChange={(v) => patchCm({ service_type: { ...cm.service_type, special_dietary_options: v } })} />
             </Accordion.Body>

@@ -100,7 +100,7 @@ export const normaliseOffers = (raw) =>
       minDays: o.minDays === 0 || o.minDays ? String(o.minDays) : "",
     }));
 
-const offerApplies = (offer, guests, days) => {
+export const offerApplies = (offer, guests, days) => {
   if (readAmount(offer.value) === null) return false;
   const minGuests = readAmount(offer.minGuests);
   const minDays = readAmount(offer.minDays);
@@ -109,7 +109,7 @@ const offerApplies = (offer, guests, days) => {
   return true;
 };
 
-const offerAmount = (offer, subtotal) => {
+export const offerAmount = (offer, subtotal) => {
   const value = readAmount(offer.value) || 0;
   if (offer.type === "flat") return Math.min(subtotal, value);
   return Math.round((subtotal * Math.min(value, 100)) / 100);

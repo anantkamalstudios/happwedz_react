@@ -189,3 +189,10 @@
 .storefront-sidebar-card .sidebar-nav-item > span:not(.sf-tab-mark) {
   min-width: 0;
 }
+
+/* Stacked on a phone: the menu scrolls away instead of covering the form. */
+@media (max-width: 767.98px) {
+  .storefront-menu-col {
+    position: static !important;
+  }
+}

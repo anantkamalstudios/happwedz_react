@@ -8,6 +8,7 @@ import {
   IMAGE_BASE_URL as IMAGE_BASE_URL_RAW,
   AI_API_BASE_URL,
 } from "../../config/constants";
+import { shownNonVegPrice } from "../../utils/foodServed";
 
 const IMAGE_BASE_URL = IMAGE_BASE_URL_RAW.replace(/\/+$/, "");
 
@@ -82,7 +83,7 @@ const RecommandedPage = () => {
     const vegPrice =
       attrs.Veg_Price || attrs.veg_price || item.veg_price || null;
     const nonVegPrice =
-      attrs.Non_Veg_Price || attrs.non_veg_price || item.non_veg_price || null;
+      shownNonVegPrice(attrs, attrs.Non_Veg_Price || attrs.non_veg_price || item.non_veg_price);
 
     // Determine the best price to show as "starting_price" (fallback chain)
     let displayPrice =

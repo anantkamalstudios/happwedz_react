@@ -14,6 +14,7 @@ import {
   toCdnUrl,
   API_BASE_URL,
 } from "../config/constants";
+import { shownNonVegPrice } from "../utils/foodServed";
 
 const IMAGE_BASE_URL = UPLOADS_BASE_URL.replace(/\/+$/, "");
 
@@ -159,7 +160,7 @@ const useInfiniteScroll = (
             ? attributes.veg_price || attributes.VegPrice || null
             : null,
           nonVegPrice: isVenue
-            ? attributes.non_veg_price || attributes.NonVegPrice || null
+            ? shownNonVegPrice(attributes, attributes.non_veg_price || attributes.NonVegPrice)
             : null,
           starting_price: !isVenue
             ? photoPackage ||
