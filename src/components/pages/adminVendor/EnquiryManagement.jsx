@@ -32,6 +32,7 @@ import "./EnquiryManagement.css";
 import { API_BASE_URL } from "../../../config/constants";
 import { statusTone } from "./shared/statusTone";
 import PriceBreakdown from "../../layouts/PriceBreakdown";
+import { visitText } from "../../../utils/venueVisit";
 
 const EnquiryManagement = () => {
   const [activeFolder, setActiveFolder] = useState("all");
@@ -731,11 +732,22 @@ const EnquiryManagement = () => {
                   </div>
                 </div>
 
+                {selectedLead.request?.visit && (
+                  <div className="mb-4">
+                    <h6 className="fw-bold text-dark mb-2 fs-14">Free venue visit</h6>
+                    <div className="enquiry-message-card">
+                      <p className="mb-0 fs-14 text-dark">
+                        Wants to visit on <strong>{visitText(selectedLead.request.visit)}</strong>. Call or message them to confirm the time.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Message Box */}
                 <div className="mb-4">
                   <h6 className="fw-bold text-dark mb-2 fs-14">Inquiry Message</h6>
                   <div className="enquiry-message-card">
-                    <p className="mb-0 fs-14 text-dark" style={{ lineHeight: "1.6" }}>
+                    <p className="mb-0 fs-14 text-dark" style={{ lineHeight: "1.6", whiteSpace: "pre-line" }}>
                       {selectedLead.request?.message || "No message provided."}
                     </p>
                   </div>

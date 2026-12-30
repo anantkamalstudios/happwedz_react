@@ -12,6 +12,7 @@ import {
 } from "../../utils/guestPricing";
 import { priceOptions } from "../../utils/priceOptions";
 import FormattedText from "../common/FormattedText";
+import ReadMore from "../common/ReadMore";
 import PriceOptionPicker from "./PriceOptionPicker";
 
 /**
@@ -134,12 +135,12 @@ const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
     );
 
   return (
-    <div className="mt-4">
+    <div className="mb-4">
       {options.length > 0 && (
         <div className="mb-3">
           <PriceOptionPicker attributes={attrs} onChange={onSelectionChange} onEnquire={onEnquire} />
           {ownPrices && pricing.note && (
-            <FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" />
+            <ReadMore height={110}><FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" /></ReadMore>
           )}
         </div>
       )}
@@ -192,7 +193,7 @@ const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
           </div>
 
           {pricing.note && (
-            <FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" />
+            <ReadMore height={110}><FormattedText text={pricing.note} className="text-secondary fs-13 mt-3 mb-0" /></ReadMore>
           )}
 
           {offers.length > 0 && (
@@ -346,7 +347,7 @@ const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
                         )}
                       </div>
                       {item.description && (
-                        <FormattedText text={item.description} className="text-secondary fs-13 mb-0" />
+                        <ReadMore height={120}><FormattedText text={item.description} className="text-secondary fs-13 mb-0" /></ReadMore>
                       )}
                     </div>
                   </div>
@@ -363,7 +364,7 @@ const GuestPackagePricing = ({ attributes, onSelectionChange, onEnquire }) => {
               <h5 className="fw-semibold text-dark fs-16 mb-2">
                 Not included
               </h5>
-              <FormattedText text={exclusions} className="text-secondary fs-14 mb-0" />
+              <ReadMore height={150}><FormattedText text={exclusions} className="text-secondary fs-14 mb-0" /></ReadMore>
             </div>
           )}
         </div>

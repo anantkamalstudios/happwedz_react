@@ -1,5 +1,6 @@
 import React from "react";
 import { useStorefrontSave } from "../storefront/StorefrontSaveContext";
+import { googleRatingProblem } from "../../../../utils/googleRating";
 
 const defaultContact = {
   contactName: "",
@@ -16,6 +17,11 @@ const VendorContact = ({ formData, setFormData, onSave }) => {
   useStorefrontSave({ save: () => onSave?.() });
 
   const contact = formData.contact || defaultContact;
+
+  const google = formData.googleRating || {};
+  const googleProblem = googleRatingProblem(google);
+  const changeGoogle = (field, value) =>
+    setFormData((prev) => ({ ...prev, googleRating: { ...(prev.googleRating || {}), [field]: value } }));
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({
@@ -115,6 +121,32 @@ const VendorContact = ({ formData, setFormData, onSave }) => {
             />
           </div> */}
         </div>
+      </div>
+
+      <div className="p-3 border rounded bg-white" style={{ marginTop: 24 }}>
+        <h4 className="mb-1 fw-bold">Google rating (optional)</h4>
+        <p className="text-muted fs-14 mb-3">
+          Shows your Google rating on your public page, with a link so couples can check it. Open your business in
+          Google Maps, copy the rating and the number of reviews, then press Share and copy the link.
+        </p>
+        <div className="row">
+          <div className="col-6 col-md-3 mb-3">
+            <label className="form-label fw-semibold fs-16" htmlFor="google-rating">Rating</label>
+            <input id="google-rating" type="number" min="1" max="5" step="0.1" inputMode="decimal" className="form-control fs-14"
+              value={google.rating || ""} onChange={(e) => changeGoogle("rating", e.target.value)} placeholder="4.8" />
+          </div>
+          <div className="col-6 col-md-3 mb-3">
+            <label className="form-label fw-semibold fs-16" htmlFor="google-reviews">Number of reviews</label>
+            <input id="google-reviews" type="text" inputMode="numeric" className="form-control fs-14"
+              value={google.reviews || ""} onChange={(e) => changeGoogle("reviews", e.target.value)} placeholder="1303" />
+          </div>
+          <div className="col-md-6 mb-3">
+            <label className="form-label fw-semibold fs-16" htmlFor="google-link">Google Maps link</label>
+            <input id="google-link" type="url" className="form-control fs-14"
+              value={google.url || ""} onChange={(e) => changeGoogle("url", e.target.value)} placeholder="https://maps.app.goo.gl/..." />
+          </div>
+        </div>
+        {googleProblem && <p className="fs-14 mb-0" role="status" style={{ color: "#b42318" }}>{googleProblem}</p>}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { visitText } from "../../../utils/venueVisit";
 import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useToast } from "../../layouts/toasts/Toast";
@@ -771,6 +772,7 @@ export default function VendorLeadsPage() {
                       <td>{row.phone}</td>
                       <td>
                         {formatDate(row.eventDate)}
+                        {row.visit && <div className="user-email">Visit: {visitText(row.visit)}</div>}
                       </td>
                       <td>
                         <StatusChip status={row.status || "pending"} />
@@ -782,6 +784,7 @@ export default function VendorLeadsPage() {
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                           }}
+                          title={row.message || undefined}
                         >
                           {row.message}
                         </div>

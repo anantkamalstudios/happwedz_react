@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { API_BASE_URL, IMAGE_BASE_URL } from "../../config/constants";
 import { Container, Row, Col, Button, Modal } from "react-bootstrap";
-import { FaInstagram, FaLocationDot } from "react-icons/fa6";
+import { FaGoogle, FaInstagram, FaLocationDot } from "react-icons/fa6";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import { useNavigate, useParams } from "react-router-dom";
@@ -126,6 +126,11 @@ import { hasView360 } from "../../utils/view360Helper";
 import GridView from "./Main/GridView";
 import SimilarServices from "./SimilarServices";
 import { cameFromAdTo } from "../../utils/adAttribution";
+import { trackContactTap } from "../../utils/adConversions";
+import { googleRating } from "../../utils/googleRating";
+import { isVenueListing } from "../../utils/venueListing";
+import ReadMore from "../common/ReadMore";
+import EnquiryNudge from "./EnquiryNudge";
 import SEO from "../common/SEO";
 import VenueFAQ from "./VenueFAQ";
 import Breadcrumbs from "../common/Breadcrumbs";
@@ -205,8 +210,11 @@ const Detailed = () => {
   const [showBrochureModal, setShowBrochureModal] = useState(false);
   const [availMonthIndex, setAvailMonthIndex] = useState(0);
   const navigate = useNavigate();
-  const handleShowPricingModal = (vendorId) => {
+  // Every enquiry button opens the same short form: "price" or "visit".
+  const [enquiryKind, setEnquiryKind] = useState("price");
+  const handleShowPricingModal = (vendorId, kind = "price") => {
     setSelectedVendorId(vendorId);
+    setEnquiryKind(kind);
     setShowPricingModal(true);
   };
 
@@ -6027,6 +6035,26 @@ const Detailed = () => {
     ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayLocation)}`;
 
+  const enquiryVendorId = venueData?.vendor_id || venueData?.vendor?.id;
+  const askPrice = () => handleShowPricingModal(enquiryVendorId);
+  const askVisit = () => handleShowPricingModal(enquiryVendorId, "visit");
+  const canVisit = isVenueListing(venueData);
+  const onGoogle = googleRating(venueData?.attributes);
+  const googleRatingLink = onGoogle && (
+    <a className="google-rating" href={onGoogle.url} target="_blank" rel="noopener noreferrer">
+      <FaGoogle size={12} aria-hidden="true" /> <strong>{onGoogle.rating}</strong>
+      <span>({onGoogle.reviews.toLocaleString("en-IN")} Google reviews)</span>
+    </a>
+  );
+  /** A quiet enquiry button after a section. */
+  const sectionButton = (label, onClick = askPrice) => (
+    <div className="mt-3">
+      <button type="button" className="btn btn-outline-primary section-enquiry-btn" onClick={onClick}>
+        {label}
+      </button>
+    </div>
+  );
+
   const activeVendor = {
     id: id,
     name:
@@ -6404,6 +6432,18 @@ const Detailed = () => {
                   )}
                 </span>
               </div>
+              {googleRatingLink && <div className="mt-2">{googleRatingLink}</div>}
+            </div>
+
+            <div className="photo-enquiry mb-3">
+              <button type="button" className="photo-enquiry__main" onClick={askPrice}>
+                Check my date and price
+              </button>
+              {canVisit && (
+                <button type="button" className="photo-enquiry__visit" onClick={askVisit}>
+                  <FaCalendarAlt size={14} /> Book a free venue visit
+                </button>
+              )}
             </div>
 
             {mediaTab === "gallery"
@@ -6528,14 +6568,16 @@ const Detailed = () => {
                 About {venueData.attributes?.name || venueData.attributes?.Name}
               </h2>
               {venueData.attributes?.about_us ? (
-                <div
-                  className="description-text text-black fs-14 vendor-about-html"
-                  dangerouslySetInnerHTML={{
-                    __html: DOMPurify.sanitize(
-                      venueData?.attributes?.about_us || "",
-                    ),
-                  }}
-                />
+                <ReadMore height={220}>
+                  <div
+                    className="description-text text-black fs-14 vendor-about-html"
+                    dangerouslySetInnerHTML={{
+                      __html: DOMPurify.sanitize(
+                        venueData?.attributes?.about_us || "",
+                      ),
+                    }}
+                  />
+                </ReadMore>
               ) : (
                 <p className="text-black text-justify">
                   No description available for this vendor.
@@ -6647,12 +6689,14 @@ const Detailed = () => {
 
                           {/* Description */}
                           {menusData.veg.description && (
-                            <p
-                              className="text-secondary fs-14 mb-3"
-                              style={{ lineHeight: "1.6" }}
-                            >
-                              {menusData.veg.description}
-                            </p>
+                            <ReadMore height={130}>
+                              <p
+                                className="text-secondary fs-14 mb-3"
+                                style={{ lineHeight: "1.6" }}
+                              >
+                                {menusData.veg.description}
+                              </p>
+                            </ReadMore>
                           )}
 
                           {/* Dish Items */}
@@ -6773,12 +6817,14 @@ const Detailed = () => {
 
                           {/* Description */}
                           {menusData.nonVeg.description && (
-                            <p
-                              className="text-secondary fs-14 mb-3"
-                              style={{ lineHeight: "1.6" }}
-                            >
-                              {menusData.nonVeg.description}
-                            </p>
+                            <ReadMore height={130}>
+                              <p
+                                className="text-secondary fs-14 mb-3"
+                                style={{ lineHeight: "1.6" }}
+                              >
+                                {menusData.nonVeg.description}
+                              </p>
+                            </ReadMore>
                           )}
 
                           {/* Dish Items */}
@@ -6814,6 +6860,7 @@ const Detailed = () => {
                     </Col>
                   )}
                 </Row>
+                {sectionButton("Ask about the menu")}
               </div>
             )}
 
@@ -6857,6 +6904,13 @@ const Detailed = () => {
                   )}
                 </div>
 
+                {/* Guest-count prices, packages, extras and exclusions. First: the
+                    overview below often ends in payment and refund terms. */}
+                <GuestPackagePricing
+                  attributes={venueData?.attributes}
+                  onSelectionChange={setPriceChoice}
+                  onEnquire={askPrice}
+                />
                 <div
                   className="card border-0 shadow-sm"
                   style={{
@@ -6884,11 +6938,13 @@ const Detailed = () => {
                             <h5 className="fw-semibold text-dark mb-2 fs-16">
                               Package Overview & Pricing Details
                             </h5>
-                            <FormattedText
-                              text={pricingDetails.description}
-                              className="text-secondary fs-14 mb-3"
-                              style={{ lineHeight: "1.7" }}
-                            />
+                            <ReadMore height={200}>
+                              <FormattedText
+                                text={pricingDetails.description}
+                                className="text-secondary fs-14 mb-3"
+                                style={{ lineHeight: "1.7" }}
+                              />
+                            </ReadMore>
                           </div>
                         ) : (
                           <div>
@@ -7203,13 +7259,6 @@ const Detailed = () => {
                     </Row>
                   </div>
                 </div>
-
-                {/* Guest-count prices, packages, extras and exclusions */}
-                <GuestPackagePricing
-                  attributes={venueData?.attributes}
-                  onSelectionChange={setPriceChoice}
-                  onEnquire={() => handleShowPricingModal(venueData?.vendor_id)}
-                />
               </div>
             )}
 
@@ -7278,9 +7327,12 @@ const Detailed = () => {
             )}
 
             <VenueFAQ venueData={venueData} activeVendor={activeVendor} />
+            {sectionButton("Still have a question? Ask us")}
 
             <div id="reviews" className="py-2">
               <ReviewSection vendor={venueData || activeVendor} />
+              {googleRatingLink && <div className="mt-3">{googleRatingLink}</div>}
+              {sectionButton("Check if my date is free")}
             </div>
 
             {/* What this vendor sells on the HappyWedz Store. Renders nothing
@@ -7406,14 +7458,20 @@ const Detailed = () => {
                 href={directionsHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-outline-primary btn-sm mb-3"
+                className="btn btn-outline-primary btn-sm mb-3 me-2"
               >
                 <FaMapMarkerAlt className="me-1" /> Get directions
               </a>
+              {canVisit && (
+                <button type="button" className="btn btn-outline-primary btn-sm mb-3" style={{ width: "auto" }} onClick={askVisit}>
+                  <FaCalendarAlt className="me-1" /> Book a free venue visit
+                </button>
+              )}
 
               {/* Show map by coordinates when available; fallback to text location */}
               <iframe
                 src={mapSrc}
+                className="venue-map"
                 width="100%"
                 height="450"
                 style={{
@@ -7542,6 +7600,7 @@ const Detailed = () => {
                       </a>
                     )}
                   </div>
+                  {googleRatingLink && <div className="mt-2">{googleRatingLink}</div>}
                 </div>
 
                 <div className="tags mb-4 d-flex flex-wrap gap-2">
@@ -7738,11 +7797,26 @@ const Detailed = () => {
 
                 <div className="details-action-group mb-3">
                   <button
-                    className="btn btn-outline-primary details-action-btn rounded-2"
-                    onClick={() => handleShowPricingModal(venueData.vendor_id)}
+                    type="button"
+                    className="btn btn-primary details-action-btn rounded-2"
+                    onClick={askPrice}
                   >
-                    Request Customize Pricing & Live Availability
+                    Get price
                   </button>
+                  {(publicCallHref || publicWhatsappHref) && (
+                    <div className="d-none d-lg-flex gap-2 mt-2">
+                      {publicCallHref && (
+                        <a className="btn btn-outline-primary flex-fill" href={publicCallHref} title={vendorPhone(venueData)} onClick={() => trackContactTap("call")}>
+                          <FaPhoneAlt size={13} className="me-1" /> Call
+                        </a>
+                      )}
+                      {publicWhatsappHref && (
+                        <a className="btn btn-outline-success flex-fill" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp")}>
+                          <FaWhatsapp size={15} className="me-1" /> WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {availabilityActive && upcomingAvailableDates.length > 0 && (
@@ -7918,7 +7992,7 @@ const Detailed = () => {
             : null
         }
         attributes={venueData?.attributes}
-        onClearSelection={() => setPriceChoice(null)}
+        startWith={enquiryKind}
         listing={!selectedVendorId || selectedVendorId === venueData?.vendor_id ? venueData : undefined}
         availableSlots={
           venueData?.available_slots ||
@@ -7928,22 +8002,28 @@ const Detailed = () => {
         }
       />
 
+      <EnquiryNudge
+        vendorId={enquiryVendorId}
+        blocked={showPricingModal}
+        onGetPrice={askPrice}
+      />
+
       {(publicCallHref || publicWhatsappHref) && (
         <div className="mobile-public-contact-bar d-lg-none" role="navigation" aria-label="Contact this vendor">
           {publicCallHref && (
-            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={publicCallHref}>
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={publicCallHref} onClick={() => trackContactTap("call")}>
               <FaPhoneAlt size={14} /> Call
             </a>
           )}
           {publicWhatsappHref && (
-            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer">
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp")}>
               <FaWhatsapp size={16} /> WhatsApp
             </a>
           )}
           <button
             type="button"
             className="mobile-public-contact-bar__button mobile-public-contact-bar__button--quote"
-            onClick={() => handleShowPricingModal(venueData?.vendor_id || venueData?.vendor?.id)}
+            onClick={askPrice}
           >
             Get price
           </button>

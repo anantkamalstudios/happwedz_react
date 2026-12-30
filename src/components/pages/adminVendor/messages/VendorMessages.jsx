@@ -470,7 +470,7 @@ const VendorMessages = () => {
                   compact
                   icon={<FiMessageSquare />}
                   title="No conversations yet"
-                  text="Couples start a conversation with the Message button on your public listing. Their messages appear here, and you reply from this page."
+                  text="When a signed-in couple sends you an enquiry, a chat with them opens here. You reply from this page."
                   action={{ label: "Complete your storefront", to: "/vendor-dashboard/vendor-store-front" }}
                 />
               ) : (

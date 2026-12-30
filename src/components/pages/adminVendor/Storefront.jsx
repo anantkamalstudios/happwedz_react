@@ -439,6 +439,7 @@ const Storefront = () => {
                 rentalOptions: Array.isArray(attrs.rental_options) ? attrs.rental_options : [],
                 gstPercent: attrs.gst_percent ?? "",
                 guestPricing: attrs.guest_pricing || null,
+                googleRating: attrs.google_rating || {},
                 discountOffers: Array.isArray(attrs.discount_offers)
                   ? attrs.discount_offers
                   : [],
@@ -1061,6 +1062,11 @@ const Storefront = () => {
       optional_extras: Array.isArray(data.optionalExtras) ? data.optionalExtras : [],
       exclusions: data.exclusions || undefined,
       guest_pricing: serialiseGuestPricing(data.guestPricing),
+      google_rating: {
+        rating: String(data.googleRating?.rating ?? "").trim(),
+        reviews: String(data.googleRating?.reviews ?? "").trim(),
+        url: String(data.googleRating?.url ?? "").trim(),
+      },
       discount_offers: serialiseOffers(data.discountOffers),
       pricing_brochure_base64: data.pricingBrochureBase64 || undefined,
       pricing_brochure_name: data.pricingFileName || undefined,

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { trackEnquiryConversion } from "./adConversions";
+import { trackContactTap, trackEnquiryConversion } from "./adConversions";
 
 describe("trackEnquiryConversion", () => {
   let gtag;
@@ -24,5 +24,16 @@ describe("trackEnquiryConversion", () => {
   it("does nothing when the Google tag is blocked or missing", () => {
     globalThis.window = {};
     expect(trackEnquiryConversion()).toBe(false);
+  });
+
+  it("counts a call and a WhatsApp tap apart, each with its own conversion once it is set up", () => {
+    expect(trackContactTap("call", {})).toBe(true);
+    expect(gtag.mock.calls).toEqual([["event", "vendor_call_tap"]]);
+    trackContactTap("whatsapp", { whatsapp: "AW-1/abc" });
+    expect(gtag.mock.calls.slice(1)).toEqual([
+      ["event", "vendor_whatsapp_tap"],
+      ["event", "conversion", { send_to: "AW-1/abc" }],
+    ]);
+    expect(trackContactTap("other")).toBe(false);
   });
 });

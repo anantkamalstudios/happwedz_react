@@ -4,6 +4,7 @@ import { guestTable, priceOptions, priceSelection } from "../../utils/priceOptio
 import { clock, packageIncludes } from "../../utils/priceOptionsForm";
 import { isPureVeg } from "../../utils/foodServed";
 import FormattedText from "../common/FormattedText";
+import ReadMore from "../common/ReadMore";
 import PriceBreakdown from "./PriceBreakdown";
 
 const PINK = "#ed1173";
@@ -20,7 +21,7 @@ const Tick = ({ id, checked, onChange, label, note }) => (
   </div>
 );
 
-const OptionCard = ({ option, on, onPick, pureVeg }) => {
+const OptionCard = ({ option, on, onPick, onEnquire, pureVeg }) => {
   const d = option.details;
   const rent = option.type === "venue_rent";
   const facts = rent
@@ -57,16 +58,20 @@ const OptionCard = ({ option, on, onPick, pureVeg }) => {
             </span>
           </span>
         </span>
-        {facts.length > 0 && (
-          <span className="d-block mt-2">
-            {facts.map(([label, value]) => (
-              <span className="d-block fs-13" key={label}>
-                <span className="text-secondary">{label}:</span> {value}
+        {(facts.length > 0 || option.description) && (
+          <ReadMore as="span" height={120} background={on ? "#fff8fb" : "#fff"}>
+            {facts.length > 0 && (
+              <span className="d-block mt-2">
+                {facts.map(([label, value]) => (
+                  <span className="d-block fs-13" key={label}>
+                    <span className="text-secondary">{label}:</span> {value}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
+            )}
+            {option.description && <FormattedText text={option.description} className="text-secondary fs-13 mt-2 mb-0" />}
+          </ReadMore>
         )}
-        {option.description && <FormattedText text={option.description} className="text-secondary fs-13 mt-2 mb-0" />}
         {rent && pureVeg && option.outsideCaterer.allowed && (
           <span className="d-block fs-13 mt-2" style={{ color: "#1b7a43" }}>
             This is a pure veg venue. Outside caterers must serve only pure veg food.
@@ -78,6 +83,14 @@ const OptionCard = ({ option, on, onPick, pureVeg }) => {
               <img key={url} src={url} alt={`${option.name} decoration`} loading="lazy" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 8 }} />
             ))}
           </span>
+        )}
+        {onEnquire && (
+          <button
+            type="button" className="btn btn-outline-primary btn-sm w-100 mt-3 fw-semibold"
+            onClick={(e) => { e.preventDefault(); onEnquire(); }}
+          >
+            {rent ? "Get rental price" : `Get ${option.name} price`}
+          </button>
         )}
       </label>
     </div>
@@ -114,8 +127,11 @@ const PriceOptionPicker = ({ attributes, onChange, onEnquire }) => {
     setChoice(next);
     onChange?.(next);
   };
-  const pick = (o) =>
-    change({ type: o.type, id: o.id, name: o.name, charges: [], addOns: [], outsideCaterer: false, outsideDecorator: false });
+  const pick = (o) => {
+    // Keep the extras already ticked when it is the same card again.
+    if (o.type === choice.type && o.id === choice.id) return change({});
+    return change({ type: o.type, id: o.id, name: o.name, charges: [], addOns: [], outsideCaterer: false, outsideDecorator: false });
+  };
   const toggle = (field, name, on) =>
     change({ [field]: on ? [...choice[field], name] : choice[field].filter((n) => n !== name) });
 
@@ -133,7 +149,7 @@ const PriceOptionPicker = ({ attributes, onChange, onEnquire }) => {
           <h5 className="fw-bold fs-18 mb-3">{title}</h5>
           <div className="row g-3">
             {items.map((o) => (
-              <OptionCard key={keyOf(o)} option={o} on={keyOf(o) === keyOf(option)} onPick={() => pick(o)} pureVeg={pureVeg} />
+              <OptionCard key={keyOf(o)} option={o} on={keyOf(o) === keyOf(option)} onPick={() => pick(o)} onEnquire={onEnquire && (() => { pick(o); onEnquire(); })} pureVeg={pureVeg} />
             ))}
           </div>
         </div>
@@ -219,9 +235,9 @@ const PriceOptionPicker = ({ attributes, onChange, onEnquire }) => {
           <button
             type="button" className="btn w-100 mt-3 text-white fw-semibold" style={{ background: PINK }}
             disabled={!quote.ok}
-            onClick={() => { onChange?.(choice); onEnquire(choice); }}
+            onClick={() => { onChange?.(choice); onEnquire(); }}
           >
-            Enquire about {option.name}
+            Send me this price
           </button>
         )}
         <p className="fs-12 text-muted mb-0 mt-2">An estimate, not a final quote. The vendor confirms the price.</p>

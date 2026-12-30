@@ -9,6 +9,8 @@ import { currentAdSource } from "../../utils/adAttribution";
 import { eventDay } from "../../utils/eventDay";
 import { showEnquiryConfirmation } from "../../utils/enquiryConfirmation";
 import { fetchVendorListing } from "../../utils/vendorListing";
+import { checkEnquiryPhone } from "../../utils/enquiryPhone";
+import { rememberEnquiry } from "../../utils/enquiryNudge";
 
 const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableSlots }) => {
   const [formData, setFormData] = useState({
@@ -31,14 +33,14 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
     // Validate required fields
     // The event date is optional: couples may not have fixed one yet.
     const { name, phone, eventDate } = formData;
-    if (!name.trim() || !phone) {
-      setError("Please fill in your name and WhatsApp number.");
+    if (!name.trim()) {
+      setError("Please enter your name.");
       return;
     }
 
-    // Validate phone number (basic validation)
-    if (phone.length < 10) {
-      setError("Please enter a valid phone number.");
+    const checkedPhone = checkEnquiryPhone(phone);
+    if (!checkedPhone.ok) {
+      setError(checkedPhone.error);
       return;
     }
 
@@ -62,8 +64,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
       vendorId: vendorId,
       firstName: firstName,
       lastName: lastName,
-      email: `guest_${Date.now()}@happywedz.com`, // Temporary email for guest
-      phone: phone,
+      phone: checkedPhone.phone,
       eventDate: eventDay(eventDate),
       message: "Quick inquiry from listing page",
       isGuestInquiry: true, // Flag to identify guest inquiries
@@ -87,8 +88,9 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
       if (!response.ok) {
         throw new Error(result.message || "Something went wrong.");
       }
-      // The enquiry is saved: count it for Google Ads.
-      trackEnquiryConversion();
+      // The enquiry is saved: count it for Google Ads, once per couple.
+      if (!result.repeat) trackEnquiryConversion();
+      rememberEnquiry(vendorId);
 
       // Try to create conversation (optional, may fail for guest users)
       try {
@@ -373,13 +375,13 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
               <Form.Control
                 type="tel"
                 name="phone"
-                placeholder="+91 98765 43210"
+                placeholder="10-digit mobile number"
                 value={formData.phone}
                 onChange={handleChange}
                 required
               />
               <Form.Text className="text-muted">
-                📱 We'll share this with the vendor to contact you
+                📱 Shared only with this vendor, to reply to your enquiry
               </Form.Text>
             </Form.Group>
 
