@@ -32,6 +32,17 @@ import { useVendorAccess } from "../../../context/VendorAccessContext";
 const FeatureGuard = ({ module, title, description, features, children }) => {
   const access = useVendorAccess();
   if (access.loading) return null;
+  // Not "not in your plan": the plan could not be read.
+  if (access.failed) {
+    return (
+      <div className="container py-5 text-center" role="alert">
+        <p className="mb-3">We could not load your plan just now. Please check your internet and try again.</p>
+        <button type="button" className="vd-btn vd-btn-primary" onClick={access.retry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
   return access.hasModule(module) ? (
     children
   ) : (

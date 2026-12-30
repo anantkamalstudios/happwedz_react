@@ -5,9 +5,7 @@ const SectionTabs = ({ scrollToSection, hasMenus = false, hasPricing = false, ha
   const [active, setActive] = useState("");
   const isProgrammaticScroll = useRef(false);
   const scrollTimer = useRef(null);
-  const [stuck, setStuck] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const sentinelRef = useRef(null);
+  const [headerHeight, setHeaderHeight] = useState(58);
 
   const tabs = [
     { id: "about", label: "About" },
@@ -83,37 +81,41 @@ const SectionTabs = ({ scrollToSection, hasMenus = false, hasPricing = false, ha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectionIds.join("|")]);
 
+  // The site header is sticky too, and taller on a desktop: stay right below it.
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 576px)");
-    const apply = () => setIsMobile(!!mq.matches);
-    apply();
-    if (mq.addEventListener) {
-      mq.addEventListener("change", apply);
-      return () => mq.removeEventListener("change", apply);
-    } else if (mq.addListener) {
-      mq.addListener(apply);
-      return () => mq.removeListener(apply);
+    const header = document.querySelector(".hw-site-header");
+    if (!header) {
+      setHeaderHeight(0);
+      return undefined;
     }
+    const measure = () => setHeaderHeight(Math.round(header.getBoundingClientRect().height));
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
   }, []);
 
+  // Where a section stops when its tab is clicked: below the header and the tabs.
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(([entry]) => {
-      setStuck(!entry.isIntersecting);
-    });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+    const root = document.documentElement;
+    root.style.setProperty("--section-offset", `${headerHeight + 66}px`);
+    return () => root.style.removeProperty("--section-offset");
+  }, [headerHeight]);
+
+  // On a phone the row scrolls sideways: keep the current tab in view.
+  const rowRef = useRef(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    const tab = row?.querySelector(".section-tab.active");
+    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+  }, [active]);
 
   return (
     <>
-      <div ref={sentinelRef} style={{ height: 1 }} />
-      <div
-        className="section-tabs-sticky"
-        style={isMobile ? { zIndex: stuck ? 1020 : "auto" } : undefined}
-      >
-        <div className="d-flex flex-wrap gap-2 mb-0">
+      <div className="section-tabs-sticky" style={{ top: headerHeight }}>
+        <div className="d-flex flex-wrap gap-2 mb-0" ref={rowRef}>
           {tabs.map((tab) => (
             <button
               key={tab.id}

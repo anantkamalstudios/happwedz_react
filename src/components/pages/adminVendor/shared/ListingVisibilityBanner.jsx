@@ -13,7 +13,7 @@ import { listingVisibility } from "../storefront/listingVisibility";
 export default function ListingVisibilityBanner() {
   const storefront = useStorefrontStatus();
   const access = useVendorAccess();
-  if (storefront.loading || access.loading) return null;
+  if (storefront.loading || access.loading || storefront.failed || access.failed) return null;
 
   const state = listingVisibility({
     listing: access.listing,

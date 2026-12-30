@@ -69,3 +69,21 @@ export function currentAdSource(win = window, now = Date.now()) {
     return undefined;
   }
 }
+
+const cleanPath = (path) => {
+  try {
+    return decodeURIComponent(String(path || "")).toLowerCase().replace(/\/+$/, "");
+  } catch {
+    return String(path || "").toLowerCase().replace(/\/+$/, "");
+  }
+};
+
+/** Did a paid ad bring this visitor to this very page (a vendor's own ad)? */
+export function cameFromAdTo(pathname, win = window, now = Date.now()) {
+  const click = currentAdSource(win, now);
+  if (!click) return false;
+  const paid =
+    click.gclid || click.gbraid || click.wbraid || click.fbclid ||
+    /^(cpc|ppc|paid|paid_?search|paid_?social|display|ads?)$/i.test(click.utmMedium || "");
+  return Boolean(paid) && cleanPath(click.landingPage) === cleanPath(pathname);
+}

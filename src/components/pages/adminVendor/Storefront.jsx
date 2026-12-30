@@ -137,7 +137,7 @@ const safeStringifyFormData = (value) => {
 
 const Storefront = () => {
   const [active, setActive] = useState("business");
-  const { refresh: refreshStorefrontStatus, items: storefrontItems } = useStorefrontStatus();
+  const { refresh: refreshStorefrontStatus, items: storefrontItems, failed: storefrontUnknown } = useStorefrontStatus();
   const { addToast } = useToast() || {};
   const navigate = useNavigate();
   // A save started from the save bar is announced by the bar. handleSave records how
@@ -1789,7 +1789,7 @@ const Storefront = () => {
   // completion config (✓ done, amber dot = needs attention). Everything under
   // "Optional" can be left empty, which the heading says outright, so a section
   // with no mark there reads as "optional", not "forgotten".
-  const tabStatus = tabStatuses(storefrontItems || []);
+  const tabStatus = tabStatuses(storefrontUnknown ? [] : storefrontItems || []);
   const requiredTabIds = [...new Set(STOREFRONT_SECTIONS.filter((s) => s.required).map((s) => s.tab))];
   const requiredTabs = requiredTabIds.map((id) => menuItems.find((m) => m.id === id)).filter(Boolean);
   const optionalTabs = menuItems.filter((m) => !requiredTabIds.includes(m.id));

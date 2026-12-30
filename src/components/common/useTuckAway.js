@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 const CONTROLS = "a, button, input, select, textarea, label, summary, [role='button'], [role='tab']";
 const PEEK = 18; // px that stay visible at the screen edge
+const PEEK_LISTING = 24; // the same on a phone listing, a little easier to tap
 const BIG = 96; // taller than this (a card, a map) can still be used around the button
 
 /** Is something the visitor can click or type in lying under this box? */
@@ -38,9 +39,14 @@ const homeBox = (el) => {
   };
 };
 
+/** A vendor's page on a phone: its Call / WhatsApp / Get price bar is showing. */
+const onPhoneListing = () =>
+  Boolean(document.querySelector(".mobile-public-contact-bar")?.getClientRects().length);
+
 /**
  * Moves a floating corner button to the screen edge while it would cover a
- * button, link or field, and brings it back when the spot is free again.
+ * button, link or field, and brings it back when the spot is free again. On a
+ * phone listing it stays there: the text runs the full width of the screen.
  * Returns [ref, shift]: `shift` is how many px to move it right (0 = at home).
  */
 export default function useTuckAway(enabled) {
@@ -57,6 +63,11 @@ export default function useTuckAway(enabled) {
       const el = ref.current;
       const box = el && !document.hidden ? homeBox(el) : null;
       if (!box) return;
+      if (onPhoneListing()) {
+        clearSince = 0;
+        setShift(Math.max(0, box.right + box.width - PEEK_LISTING));
+        return;
+      }
       if (coversControl(box, el)) {
         clearSince = 0;
         setShift(Math.max(0, box.right + box.width - PEEK));

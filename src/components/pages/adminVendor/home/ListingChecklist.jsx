@@ -41,7 +41,7 @@ const ListingChecklist = ({ noActivity }) => {
     };
   }, [hasGoogle, hasInstagram]);
 
-  if (storefront.loading || access.loading) return null;
+  if (storefront.loading || access.loading || storefront.failed || access.failed) return null;
 
   const items = listingChecklist({
     storefrontItems: storefront.items,

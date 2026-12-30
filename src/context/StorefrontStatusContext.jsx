@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useSelector } from "react-redux";
 import axiosInstance from "../services/api/axiosInstance";
 import vendorServicesApi from "../services/api/vendorServicesApi";
+import { retryLoad, useReloadOnReturn } from "../utils/retryLoad";
+import { safeGetItem } from "../utils/safeStorage";
 import { evaluateStorefront } from "../components/pages/adminVendor/storefront/storefrontChecklist";
 
 /**
@@ -19,13 +21,19 @@ import { evaluateStorefront } from "../components/pages/adminVendor/storefront/s
 const StorefrontStatusContext = createContext(null);
 
 export const StorefrontStatusProvider = ({ children }) => {
-  const { vendor, token } = useSelector((state) => state.vendorAuth || {});
+  const { vendor, token: storeToken } = useSelector((state) => state.vendorAuth || {});
+  const token = storeToken || safeGetItem("vendorToken");
   const [service, setService] = useState(null);
   const [faqAnswers, setFaqAnswers] = useState([]);
   const [loading, setLoading] = useState(true);
+  // The vendor whose listing has been read. Until then the percentage is not known.
+  const [loadedFor, setLoadedFor] = useState(null);
+  const latest = useRef(0);
   const savedPercentRef = useRef(null);
 
   const refresh = useCallback(async () => {
+    latest.current += 1;
+    const run = latest.current;
     if (!vendor?.id || !token) {
       setService(null);
       setFaqAnswers([]);
@@ -34,17 +42,20 @@ export const StorefrontStatusProvider = ({ children }) => {
     }
     try {
       const [data, answers] = await Promise.all([
-        vendorServicesApi.getVendorServiceByVendorId(vendor.id, token),
+        retryLoad(() => vendorServicesApi.getVendorServiceByVendorId(vendor.id, token)),
         // FAQ answers have their own table. null: could not be read just now,
         // so what was read before stands.
-        axiosInstance
-          .get(`/faq-answers/${vendor.id}`)
+        retryLoad(() => axiosInstance.get(`/faq-answers/${vendor.id}`))
           .then((res) => (Array.isArray(res.data) ? res.data : []))
           .catch(() => null),
       ]);
-      if (answers) setFaqAnswers(answers);
       const actual = Array.isArray(data) ? data[0] || null : data || null;
+      if (run !== latest.current) return actual;
+      if (answers) setFaqAnswers(answers);
       setService(actual);
+      // Without the FAQ answers the percentage would be too low: count it as not
+      // loaded, unless they were read before.
+      if (answers) setLoadedFor(vendor.id);
       if (actual && savedPercentRef.current === null) {
         savedPercentRef.current = Number(actual.storefront_completion);
       }
@@ -53,19 +64,28 @@ export const StorefrontStatusProvider = ({ children }) => {
       console.error("Storefront status: could not load the listing", err);
       return null;
     } finally {
-      setLoading(false);
+      if (run === latest.current) setLoading(false);
     }
   }, [vendor?.id, token]);
 
   useEffect(() => {
+    setLoading(true);
     refresh();
   }, [refresh]);
+
+  const loaded = Boolean(vendor?.id) && loadedFor === vendor.id;
+  const failed = Boolean(vendor?.id) && !loading && !loaded;
+  const retry = useCallback(() => {
+    setLoading(true);
+    return refresh();
+  }, [refresh]);
+  useReloadOnReturn(failed, refresh);
 
   const status = useMemo(() => evaluateStorefront({ vendor, service, faqAnswers }), [vendor, service, faqAnswers]);
 
   // Keep the stored figure in step with the one shown.
   useEffect(() => {
-    if (loading || !service?.id || !token) return;
+    if (!loaded || loading || !service?.id || !token) return;
     if (savedPercentRef.current === status.percent) return;
     savedPercentRef.current = status.percent;
     axiosInstance
@@ -75,17 +95,17 @@ export const StorefrontStatusProvider = ({ children }) => {
         { headers: { Authorization: `Bearer ${token}` } },
       )
       .catch((err) => console.error("Storefront status: could not save completion", err));
-  }, [loading, service?.id, status.percent, token]);
+  }, [loaded, loading, service?.id, status.percent, token]);
 
   const value = useMemo(
-    () => ({ ...status, loading, service, refresh }),
-    [status, loading, service, refresh],
+    () => ({ ...status, loading, failed, service, refresh, retry }),
+    [status, loading, failed, service, refresh, retry],
   );
 
   return <StorefrontStatusContext.Provider value={value}>{children}</StorefrontStatusContext.Provider>;
 };
 
-const FALLBACK = { percent: 0, items: [], requiredLeft: 0, loading: false, service: null, refresh: async () => null };
+const FALLBACK = { percent: 0, items: [], requiredLeft: 0, loading: false, failed: false, service: null, refresh: async () => null, retry: async () => null };
 
 /** Outside the provider (e.g. a page rendered on its own) it reads as empty rather than throwing. */
 export const useStorefrontStatus = () => useContext(StorefrontStatusContext) || FALLBACK;

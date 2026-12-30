@@ -32,8 +32,8 @@
 /* Sticky container below main header */
 .section-tabs-sticky {
   position: sticky;
-  top: 0px; /* change if top header exists */
-  z-index: 100;
+  top: 58px; /* the site header; SectionTabs sets the measured height */
+  z-index: 1020;
   background: #fff;
   padding: 10px 0;
   margin-bottom: 20px; /* space below tabs */
@@ -44,6 +44,7 @@
    layout pushed the first row over the content and made the lower sections
    difficult to reach. */
 .section-tabs-sticky > .d-flex {
+  position: relative;
   flex-wrap: nowrap !important;
   overflow-x: auto;
   overflow-y: hidden;
@@ -75,12 +76,13 @@
 /* Ensure scroll positions look good */
 #about,
 #pricing-packages,
+#shop,
 #menus,
 #facilities,
 #venue-faq,
 #FAQ,
 #reviews, 
 #map {
-  scroll-margin-top: 100px; /* adjust for sticky header */
+  scroll-margin-top: var(--section-offset, 124px); /* header + tabs, set by SectionTabs */
 }
 

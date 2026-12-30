@@ -285,7 +285,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
   }
   if (!data) return <Spinner />;
 
-  const { client, events, quotations, invoices, payments, vendorPayments = [], files, money, profile, due, lastReminder, activity, owner } = data;
+  const { client, events, quotations, invoices, payments, vendorPayments = [], files, money, profile, due, lastReminder, activity, owner, enquirySelection } = data;
   const seller = profile?.legalName || "us";
 
   // Open WhatsApp with a message ready to send. The tab is opened before any
@@ -1008,6 +1008,7 @@ const ClientDetail = ({ clientId, onBack, onOpenBusiness }) => {
           events={events}
           profile={profile}
           quotation={modal.quotation}
+          enquirySelection={enquirySelection}
           onClose={close}
           onSaved={(message) => {
             setTab("quotations");

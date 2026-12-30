@@ -26,7 +26,8 @@ const PLANS_PATH = "/vendor-dashboard/upgrade/vendor-plan";
 export default function VendorSidebar() {
   const { vendor } = useSelector((state) => state.vendorAuth || {});
   const access = useVendorAccess();
-  const { percent, items: checklist } = useStorefrontStatus();
+  const storefront = useStorefrontStatus();
+  const { percent, items: checklist } = storefront;
   const { counts } = useVendorCounts();
   const { navOpen, setNavOpen } = useVendorChrome();
 
@@ -80,7 +81,13 @@ export default function VendorSidebar() {
     [isPhotographer, isVenue],
   );
 
-  const plan = planCardState({ subscription: access.subscription, stage: access.stage, plans });
+  const planUnknown = access.failed || (access.loading && !access.stage);
+  const plan = planCardState({ subscription: access.subscription, stage: access.stage, plans, loading: planUnknown && !access.failed, failed: access.failed });
+  const setupUnknown = storefront.failed || (storefront.loading && !storefront.service);
+  const tryAgain = () => {
+    if (access.failed) access.retry();
+    if (storefront.failed) storefront.retry();
+  };
   const nextStep = checklist.find((s) => s.required && !s.done) || checklist.find((s) => !s.done);
 
   return (
@@ -112,7 +119,7 @@ export default function VendorSidebar() {
                 <ul>
                   {items.map((item) => (
                     <li key={item.id}>
-                      <NavItem item={item} locked={item.module ? !access.hasModule?.(item.module) : false} count={item.badge ? counts[item.badge] : 0} />
+                      <NavItem item={item} locked={item.module && !planUnknown ? !access.hasModule?.(item.module) : false} count={item.badge ? counts[item.badge] : 0} />
                     </li>
                   ))}
                 </ul>
@@ -146,12 +153,14 @@ export default function VendorSidebar() {
         </nav>
 
         <div className="vd-plan">
-          <Link to={nextStep ? storefrontLink(nextStep) : dashboardPath("vendor-store-front")} className="vd-plan-meter">
-            <ProgressRing percent={percent} />
+          <Link to={nextStep && !setupUnknown ? storefrontLink(nextStep) : dashboardPath("vendor-store-front")} className="vd-plan-meter">
+            <ProgressRing percent={setupUnknown ? null : percent} />
             <span className="vd-plan-meter-text">
               <span className="vd-plan-meter-title">Storefront setup</span>
               <span className="vd-plan-next">
-                {nextStep && percent < 100 ? `Next: ${nextStep.todo}` : "All sections filled in"}
+                {setupUnknown
+                  ? storefront.failed ? "Could not load" : "Loading…"
+                  : nextStep && percent < 100 ? `Next: ${nextStep.todo}` : "All sections filled in"}
               </span>
             </span>
           </Link>
@@ -163,6 +172,11 @@ export default function VendorSidebar() {
                 {plan.action.label}
               </Link>
             )}
+            {(access.failed || storefront.failed) && (
+              <button type="button" className="vd-btn vd-btn-outline vd-btn-block" onClick={tryAgain}>
+                Try again
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -173,15 +187,16 @@ export default function VendorSidebar() {
 const RING_R = 20;
 const RING_C = 2 * Math.PI * RING_R;
 
-/** Storefront completion as a ring, the percentage in the middle. */
+/** Storefront completion as a ring, the percentage in the middle. null: not known yet. */
 function ProgressRing({ percent }) {
+  const known = percent !== null;
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
   return (
     <span
       className="vd-ring"
       role="progressbar"
       aria-label="Storefront setup"
-      aria-valuenow={value}
+      aria-valuenow={known ? value : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
     >
@@ -196,7 +211,7 @@ function ProgressRing({ percent }) {
           strokeDashoffset={RING_C * (1 - value / 100)}
         />
       </svg>
-      <span className="vd-ring-label">{value}%</span>
+      <span className="vd-ring-label">{known ? `${value}%` : "–"}</span>
     </span>
   );
 }

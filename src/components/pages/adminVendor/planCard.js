@@ -17,6 +17,8 @@ export const formatPlanDate = (value) =>
  * @param {string|null} args.stage         access.stage ("expired", ...)
  * @param {Array} [args.plans]             active plans with price_inr, from /vendor/subscription/plans
  * @param {Date}  [args.now]
+ * @param {boolean} [args.loading]          the plan is still being read
+ * @param {boolean} [args.failed]           the plan could not be read
  * @returns {{ title: string, detail: string|null, action: {label: string, tone: "primary"|"quiet"}|null }}
  */
 // A plan's modules (crm, instagram...) and storefront tabs. Postgres JSON can
@@ -51,7 +53,10 @@ export function isUpgradeFrom(current, other) {
   return perDay(other) > perDay(current);
 }
 
-export function planCardState({ subscription, stage, plans = [], now = new Date() }) {
+export function planCardState({ subscription, stage, plans = [], now = new Date(), loading = false, failed = false }) {
+  // "No plan yet" is only for a vendor the server says has none.
+  if (failed) return { title: "Could not load your plan", detail: "Check your internet, then try again.", action: null };
+  if (loading) return { title: "Loading your plan…", detail: null, action: null };
   if (!subscription) {
     return stage === "expired"
       ? { title: "Your plan has ended", detail: "Renew to keep your listing live.", action: { label: "Renew plan", tone: "primary" } }

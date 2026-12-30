@@ -750,6 +750,45 @@ textarea.crm-input {
   color: #6f4600;
 }
 
+/* "Fill from a package" in the quotation form */
+.crm-package-filler {
+  border: 1px solid var(--crm-line, #e5e7eb);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.crm-package-filler .crm-field {
+  margin-bottom: 8px;
+}
+
+.crm-package-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.crm-package-ticks label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.crm-package-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  font-size: 14px;
+}
+
 /* Modals. The site's global CSS narrows .modal-dialog, so CRM dialogs set their own width. */
 .modal-dialog.crm-dialog-xl {
   max-width: min(1100px, calc(100vw - 32px)) !important;

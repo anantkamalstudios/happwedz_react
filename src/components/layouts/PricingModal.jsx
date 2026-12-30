@@ -11,7 +11,7 @@ import { eventDay } from "../../utils/eventDay";
 import { priceSelection } from "../../utils/priceOptions";
 import PriceBreakdown from "./PriceBreakdown";
 import { showEnquiryConfirmation } from "../../utils/enquiryConfirmation";
-import { vendorPhone } from "../../utils/vendorPhone";
+import { fetchVendorListing } from "../../utils/vendorListing";
 
 /**
  * `selection` is the package or venue rental the couple picked on the page, priced
@@ -25,7 +25,7 @@ const PricingModal = ({
   selection,
   attributes,
   onClearSelection,
-  contactPhone,
+  listing,
 }) => {
   const { user, token } = useSelector((state) => state.auth);
   const [vendorDetails, setVendorDetails] = useState(null);
@@ -44,25 +44,16 @@ const PricingModal = ({
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (vendorId && show) {
-      const fetchVendorDetails = async () => {
-        try {
-          const response = await fetch(
-            `${API_BASE_URL}/vendor-services/${vendorId}`
-          );
-          const result = await response.json();
-          if (result.success) {
-            setVendorDetails(result.data);
-          }
-        } catch (err) {
-          console.error("Failed to fetch vendor details:", err);
-        }
-      };
-      fetchVendorDetails();
-    } else {
-      setVendorDetails(null);
+    let live = true;
+    // The listing page already has it; the other pages know only the vendor.
+    setVendorDetails(listing || null);
+    if (vendorId && show && !listing) {
+      fetchVendorListing(vendorId).then((found) => live && setVendorDetails(found));
     }
-  }, [vendorId, show]);
+    return () => {
+      live = false;
+    };
+  }, [vendorId, show, listing]);
 
   const resolvedAvailableSlots =
     (Array.isArray(propAvailableSlots) && propAvailableSlots.length > 0
@@ -182,7 +173,7 @@ const PricingModal = ({
 
       showEnquiryConfirmation({
         vendorName: vendorDetails?.attributes?.name || vendorDetails?.attributes?.Name || "The vendor",
-        vendorPhone: contactPhone || vendorPhone(vendorDetails),
+        listing: vendorDetails,
         phone,
       });
       handleClose();
@@ -235,12 +226,13 @@ const PricingModal = ({
             )}
 
             {/* Keep the enquiry short: one name and one WhatsApp number. */}
-            <Row className="g-3">
+            <Row className="gx-3 gy-0">
               <Col md={6}>
-                <Form.Group className="mb-3">
+                <Form.Group className="mb-3" controlId="enquiry-name">
                   <Form.Label>Name *</Form.Label>
                   <Form.Control
                     type="text"
+                    autoComplete="name"
                     placeholder="Your full name"
                     value={[formData.firstName, formData.lastName].filter(Boolean).join(" ")}
                     onChange={handleFullNameChange}
@@ -248,13 +240,27 @@ const PricingModal = ({
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group className="mb-3">
+                <Form.Group className="mb-3" controlId="enquiry-phone">
                   <Form.Label>WhatsApp Number *</Form.Label>
                   <Form.Control
                     type="tel"
+                    autoComplete="tel"
                     name="phone"
                     placeholder="+91 98765 43210"
                     value={formData.phone}
+                    onChange={handleChange}
+                  />
+                </Form.Group>
+              </Col>
+              <Col xs={12}>
+                <Form.Group className="mb-3" controlId="enquiry-email">
+                  <Form.Label>Email (optional, for a confirmation)</Form.Label>
+                  <Form.Control
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={formData.email}
                     onChange={handleChange}
                   />
                 </Form.Group>

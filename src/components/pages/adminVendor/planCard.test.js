@@ -86,3 +86,14 @@ describe("isUpgradeFrom", () => {
     expect(isUpgradeFrom(monthly, { id: 3, price_inr: 3000, duration_days: 30 })).toBe(true);
   });
 });
+
+describe("a plan that could not be read", () => {
+  it("is never called 'No plan yet' and offers nothing to buy", () => {
+    for (const state of [{ loading: true }, { failed: true }]) {
+      const card = planCardState({ subscription: null, stage: null, ...state });
+      expect(card.title).not.toContain("No plan");
+      expect(card.action).toBeNull();
+    }
+    expect(planCardState({ subscription: null, stage: null }).title).toBe("No plan yet");
+  });
+});

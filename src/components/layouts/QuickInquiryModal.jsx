@@ -8,7 +8,7 @@ import { trackEnquiryConversion } from "../../utils/adConversions";
 import { currentAdSource } from "../../utils/adAttribution";
 import { eventDay } from "../../utils/eventDay";
 import { showEnquiryConfirmation } from "../../utils/enquiryConfirmation";
-import { vendorPhone } from "../../utils/vendorPhone";
+import { fetchVendorListing } from "../../utils/vendorListing";
 
 const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableSlots }) => {
   const [formData, setFormData] = useState({
@@ -104,15 +104,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
         console.warn("createConversation warning:", convErr?.message || convErr);
       }
 
-      let contact = "";
-      try {
-        const vendorResponse = await fetch(`${API_BASE_URL}/vendor-services/${vendorId}`);
-        const vendorResult = await vendorResponse.json();
-        if (vendorResult.success) contact = vendorPhone(vendorResult.data);
-      } catch (contactError) {
-        console.warn("Could not load vendor contact actions:", contactError?.message || contactError);
-      }
-      showEnquiryConfirmation({ vendorName, vendorPhone: contact, phone });
+      showEnquiryConfirmation({ vendorName, listing: await fetchVendorListing(vendorId), phone });
 
       // Reset form
       setFormData({

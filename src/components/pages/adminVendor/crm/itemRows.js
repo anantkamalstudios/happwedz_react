@@ -18,6 +18,32 @@ export const itemsFromEvents = (events, gstRate = 18, sac = "") =>
     sac: sac || "",
   }));
 
+// The lines of a priced package or venue rental (utils/priceOptions) as rows.
+export const itemsFromQuote = (quote, gstRate = 18, sac = "") =>
+  quote.lines.map((line) => ({
+    key: newKey(),
+    description: line.label,
+    quantity: String(line.quantity),
+    rate: String(line.rate),
+    gstRate: String(quote.gstPercent ?? gstRate),
+    sac: sac || "",
+  }));
+
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
+
+/** What the client should read beside those lines. */
+export const notesFromQuote = (quote) =>
+  [
+    `${quote.summary}.`,
+    quote.offer && `${quote.offer.label}: ${inr(quote.offer.amount)} off, taken before GST.`,
+    quote.deposit && `Refundable deposit: ${inr(quote.deposit)}, separate from this total.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+/** Has the vendor put anything in these rows yet? */
+export const rowsAreBlank = (items) => items.every((i) => !i.description.trim() && !i.rate);
+
 // Saved line items (paise) back into editable rows.
 export const itemsFromSaved = (items) =>
   items.map((item) => ({

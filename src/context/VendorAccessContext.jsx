@@ -4,10 +4,13 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useSelector } from "react-redux";
 import axiosInstance from "../services/api/axiosInstance";
+import { retryLoad, useReloadOnReturn } from "../utils/retryLoad";
+import { safeGetItem } from "../utils/safeStorage";
 
 /**
  * Holds the vendor's onboarding and subscription state for the whole dashboard.
@@ -38,23 +41,30 @@ const EMPTY_ACCESS = {
 };
 
 export const VendorAccessProvider = ({ children }) => {
-  const { vendor, token } = useSelector((state) => state.vendorAuth || {});
+  const { vendor, token: storeToken } = useSelector((state) => state.vendorAuth || {});
+  // Every other request reads the saved token, so this must not give up without the store's.
+  const token = storeToken || safeGetItem("vendorToken");
   const [access, setAccess] = useState(null);
   // { statusEnforced, accountApproved }: whether hiding a listing takes effect
   // on the site at all, and whether the account is approved. Null until loaded.
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const latest = useRef(0);
 
   const refresh = useCallback(async () => {
+    latest.current += 1;
+    const run = latest.current;
     if (!vendor?.id || !token) {
       setAccess(null);
+      setError(vendor?.id ? "Please log in again to load your plan." : "");
       setLoading(false);
       return null;
     }
 
     try {
-      const { data } = await axiosInstance.get("/vendor/me/access");
+      const { data } = await retryLoad(() => axiosInstance.get("/vendor/me/access"));
+      if (run !== latest.current) return data.access;
       setAccess(data.access || null);
       setListing(data.listing || null);
       setError("");
@@ -63,19 +73,29 @@ export const VendorAccessProvider = ({ children }) => {
       // Failing open would be worse than useless: the server rejects the write anyway,
       // so the vendor would fill in a whole form and then lose it. Failing closed with a
       // visible error is the honest outcome.
-      setError(
+      if (run === latest.current) setError(
         err.response?.data?.message || "Could not load your account status."
       );
       return null;
     } finally {
-      setLoading(false);
+      if (run === latest.current) setLoading(false);
     }
   }, [vendor?.id, token]);
 
   useEffect(() => {
+    // Another vendor's plan must not stay on screen while this one loads.
+    setAccess(null);
     setLoading(true);
     refresh();
   }, [refresh]);
+
+  // Nothing loaded at all: the plan is unknown, which is not the same as "no plan".
+  const failed = Boolean(error) && !access && !loading;
+  const retry = useCallback(() => {
+    setLoading(true);
+    return refresh();
+  }, [refresh]);
+  useReloadOnReturn(failed, refresh);
 
   const value = useMemo(() => {
     const resolved = access || EMPTY_ACCESS;
@@ -85,7 +105,9 @@ export const VendorAccessProvider = ({ children }) => {
       listing,
       loading,
       error,
+      failed,
       refresh,
+      retry,
       /** Is this storefront tab editable right now? */
       canEditTab: (tabId) => {
         if (!access) return false;
@@ -100,7 +122,7 @@ export const VendorAccessProvider = ({ children }) => {
       hasModule: (moduleId) => Boolean(access) && (access.modules || []).includes(moduleId),
       isLocked: Boolean(access) && access.stage !== "active" && access.stage !== "legacy_grace",
     };
-  }, [access, listing, loading, error, refresh]);
+  }, [access, listing, loading, error, failed, refresh, retry]);
 
   return (
     <VendorAccessContext.Provider value={value}>
@@ -120,7 +142,9 @@ export const useVendorAccess = () => {
       ...EMPTY_ACCESS,
       loading: false,
       error: "",
+      failed: false,
       refresh: async () => null,
+      retry: async () => null,
       canEditTab: () => true,
       // Closed, not open: outside the provider nothing knows what the plan
       // includes, and a module tab that flashes on and then locks is worse

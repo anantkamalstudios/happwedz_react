@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { crmApi, errorMessage } from "./crmApi";
 import { addDaysIso, taxModeFor, toPaise, toRupeeInput, todayIso } from "./crmFormat";
 import ItemsEditor from "./ItemsEditor";
-import { blankItem, itemsFromEvents, itemsFromSaved, itemsToPayload, validateItems } from "./itemRows";
+import PackageFiller from "./PackageFiller";
+import { useStorefrontStatus } from "../../../../context/StorefrontStatusContext";
+import { blankItem, itemsFromEvents, itemsFromQuote, itemsFromSaved, itemsToPayload, notesFromQuote, rowsAreBlank, validateItems } from "./itemRows";
 
 const TAX_NOTES = {
   none: "No GST — add your GSTIN in Invoice & billing details to charge GST.",
@@ -13,25 +15,47 @@ const TAX_NOTES = {
 
 /**
  * Create or edit a custom quotation. New quotations start with one line per
- * event at the event's price; the vendor can change or add anything.
+ * event at the event's price, or with the package the couple picked in their
+ * enquiry when no event has a price; the vendor can change or add anything.
  */
-const QuotationEditor = ({ client, events, profile, quotation, onClose, onSaved, onOpenBusiness }) => {
+const QuotationEditor = ({ client, events, profile, quotation, enquirySelection, onClose, onSaved, onOpenBusiness }) => {
   const editing = !!quotation;
   const gstRate = Number(profile?.defaultGstRate ?? 18);
   const taxMode = taxModeFor(profile, client.state);
+  const { service } = useStorefrontStatus();
+  // What the couple picked and the price they saw then.
+  const chosen =
+    !editing && enquirySelection?.lines?.length && !events.some((e) => e.pricePaise > 0) ? enquirySelection : null;
+  const filledNotes = useRef(chosen ? notesFromQuote(chosen) : "");
 
   const [items, setItems] = useState(() => {
     if (editing) return itemsFromSaved(quotation.items);
+    if (chosen) return itemsFromQuote(chosen, gstRate, profile?.defaultSac);
     const fromEvents = itemsFromEvents(events, gstRate, profile?.defaultSac);
     return fromEvents.length ? fromEvents : [blankItem(gstRate)];
   });
-  const [discount, setDiscount] = useState(editing && quotation.discountPaise ? toRupeeInput(quotation.discountPaise) : "");
+  const [discount, setDiscount] = useState(
+    editing && quotation.discountPaise ? toRupeeInput(quotation.discountPaise) : chosen?.offer ? String(chosen.offer.amount) : ""
+  );
   const [issueDate, setIssueDate] = useState(editing ? quotation.issueDate : todayIso());
   const [validUntil, setValidUntil] = useState(editing ? quotation.validUntil || "" : addDaysIso(15));
-  const [notes, setNotes] = useState(editing ? quotation.notes || "" : "");
+  const [notes, setNotes] = useState(editing ? quotation.notes || "" : filledNotes.current);
   const [terms, setTerms] = useState(editing ? quotation.terms || "" : profile?.terms || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const fillFrom = (quote) => {
+    setItems(itemsFromQuote(quote, gstRate, profile?.defaultSac));
+    setDiscount(quote.offer ? String(quote.offer.amount) : "");
+    const next = notesFromQuote(quote);
+    const last = filledNotes.current;
+    filledNotes.current = next;
+    // Swap our own note for the new one; keep anything the vendor wrote.
+    setNotes((now) => {
+      if (last && now.includes(last)) return now.replace(last, () => next);
+      return now.trim() ? `${next}\n${now}` : next;
+    });
+  };
 
   const save = async () => {
     const problem = validateItems(items);
@@ -87,6 +111,11 @@ const QuotationEditor = ({ client, events, profile, quotation, onClose, onSaved,
             </div>
           </div>
         </div>
+
+        {chosen && (
+          <div className="crm-notice crm-notice-info">Filled with what {client.name} chose in their enquiry. Check it, then save.</div>
+        )}
+        <PackageFiller attributes={service?.attributes} chosen={editing ? null : enquirySelection} replaces={!rowsAreBlank(items)} onFill={fillFrom} />
 
         <ItemsEditor items={items} setItems={setItems} taxMode={taxMode} discount={discount} setDiscount={setDiscount} defaultGstRate={gstRate} />
 

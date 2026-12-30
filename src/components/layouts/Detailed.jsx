@@ -125,12 +125,13 @@ import { TbView360Number } from "react-icons/tb";
 import { hasView360 } from "../../utils/view360Helper";
 import GridView from "./Main/GridView";
 import SimilarServices from "./SimilarServices";
+import { cameFromAdTo } from "../../utils/adAttribution";
 import SEO from "../common/SEO";
 import VenueFAQ from "./VenueFAQ";
 import Breadcrumbs from "../common/Breadcrumbs";
 import StructuredData from "../common/StructuredData";
 import { formatDate, toDate } from "../../utils/dateFormat";
-import { vendorPhone } from "../../utils/vendorPhone";
+import { telHref, vendorPhone, vendorWhatsapp, whatsappHref } from "../../utils/vendorPhone";
 import FormattedText from "../common/FormattedText";
 import PureVegBadge from "../common/PureVegBadge";
 import { isPureVeg, servesNonVeg, servesVeg } from "../../utils/foodServed";
@@ -209,13 +210,11 @@ const Detailed = () => {
     setShowPricingModal(true);
   };
 
-  const publicContactPhone = vendorPhone(venueData);
-  const publicContactDigits = String(publicContactPhone || "").replace(/\D/g, "");
-  const publicWhatsappHref = publicContactDigits
-    ? `https://wa.me/${publicContactDigits}?text=${encodeURIComponent(
-        `Hi, I found ${venueData?.attributes?.name || venueData?.attributes?.Name || "your listing"} on HappyWedz and would like more details.`,
-      )}`
-    : null;
+  const publicCallHref = telHref(vendorPhone(venueData));
+  const publicWhatsappHref = whatsappHref(
+    vendorWhatsapp(venueData),
+    `Hi, I found ${venueData?.attributes?.name || venueData?.attributes?.Name || "your listing"} on HappyWedz and would like more details.`,
+  );
 
   const getVendorFeatures = (data) => {
     if (!data || !data.attributes) return [];
@@ -7331,6 +7330,38 @@ const Detailed = () => {
               </button>
             </div>
 
+            {/* Keep the most important conversion details directly under the photo on phones. */}
+            <div className="mobile-vendor-summary d-lg-none mb-3">
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <strong className="mobile-vendor-summary__name">
+                  {venueData?.attributes?.name || venueData?.attributes?.Name || activeVendor?.name}
+                </strong>
+                {isPureVeg(venueData?.attributes) && <PureVegBadge />}
+              </div>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                <button
+                  type="button"
+                  className="mobile-vendor-summary__rating"
+                  onClick={() => scrollToSection("reviews")}
+                >
+                  <FaStar size={12} /> {venueData.attributes?.rating || 0}
+                  <span>({venueData.attributes?.review_count || 0} reviews)</span>
+                </button>
+                <span className="mobile-vendor-summary__price">
+                  {pricingDetails.prices.starting ? (
+                    <>
+                      {formatRupees(pricingDetails.prices.box?.amount || pricingDetails.prices.starting)}
+                      <span>
+                        {(pricingDetails.prices.box || pricingDetails.prices).perPlate ? " per plate" : " onwards"}
+                      </span>
+                    </>
+                  ) : (
+                    "Contact for pricing"
+                  )}
+                </span>
+              </div>
+            </div>
+
             {mediaTab === "gallery"
               ? images.length > 0 && (
                   <div className="thumbnail-gallery mb-5">
@@ -7439,35 +7470,6 @@ const Detailed = () => {
                     </div>
                   </div>
                 )}
-
-            {/* Keep the most important conversion details close to the photo on phones. */}
-            <div className="mobile-vendor-summary d-lg-none mb-3">
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <strong className="mobile-vendor-summary__name">
-                  {venueData?.attributes?.name || venueData?.attributes?.Name || activeVendor?.name}
-                </strong>
-                {isPureVeg(venueData?.attributes) && <PureVegBadge />}
-              </div>
-              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
-                <button
-                  type="button"
-                  className="mobile-vendor-summary__rating"
-                  onClick={() => scrollToSection("reviews")}
-                >
-                  <FaStar size={12} /> {venueData.attributes?.rating || 0}
-                  <span>({venueData.attributes?.review_count || 0} reviews)</span>
-                </button>
-                <span className="mobile-vendor-summary__price">
-                  {(() => {
-                    const raw = venueData.attributes?.veg_price;
-                    const val = parseInt(String(raw || "").replace(/[^0-9]/g, ""), 10);
-                    return Number.isFinite(val) && val > 0
-                      ? `₹${val.toLocaleString("en-IN")}${val >= 50000 ? " venue package" : ""}`
-                      : "Contact for pricing";
-                  })()}
-                </span>
-              </div>
-            </div>
 
             {/* In-page navigation */}
             <SectionTabs
@@ -8850,14 +8852,17 @@ const Detailed = () => {
         </Row>
       </Container>
 
-      {/* Similar Venues/Vendors section */}
-      <SimilarServices
-        venueData={venueData}
-        currentId={id || venueData?.id}
-        currentCity={
-          city || venueData?.attributes?.city || venueData?.vendor?.city
-        }
-      />
+      {/* Similar Venues/Vendors section. Not for someone who came from this
+          vendor's own ad: the vendor paid for that visit. */}
+      {!cameFromAdTo(location.pathname) && (
+        <SimilarServices
+          venueData={venueData}
+          currentId={id || venueData?.id}
+          currentCity={
+            city || venueData?.attributes?.city || venueData?.vendor?.city
+          }
+        />
+      )}
 
       <PricingModal
         show={showPricingModal}
@@ -8870,7 +8875,7 @@ const Detailed = () => {
         }
         attributes={venueData?.attributes}
         onClearSelection={() => setPriceChoice(null)}
-        contactPhone={publicContactPhone}
+        listing={!selectedVendorId || selectedVendorId === venueData?.vendor_id ? venueData : undefined}
         availableSlots={
           venueData?.available_slots ||
           venueData?.attributes?.available_slots ||
@@ -8879,11 +8884,13 @@ const Detailed = () => {
         }
       />
 
-      {publicContactDigits && (
+      {(publicCallHref || publicWhatsappHref) && (
         <div className="mobile-public-contact-bar d-lg-none" role="navigation" aria-label="Contact this vendor">
-          <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={`tel:${publicContactPhone}`}>
-            <FaPhoneAlt size={14} /> Call
-          </a>
+          {publicCallHref && (
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={publicCallHref}>
+              <FaPhoneAlt size={14} /> Call
+            </a>
+          )}
           {publicWhatsappHref && (
             <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer">
               <FaWhatsapp size={16} /> WhatsApp

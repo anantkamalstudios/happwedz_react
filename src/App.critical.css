@@ -6220,3 +6220,17 @@ label {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* A vendor's page on a phone: the photo leaves room for the name, rating and
+   price above the fixed Call / WhatsApp / Get price bar. */
+@media (max-width: 576px) {
+  #gallery.main-image-container {
+    height: min(300px, 42vh);
+  }
+
+  #gallery .main-image,
+  #gallery video,
+  #gallery iframe {
+    height: 100% !important;
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readAdClick, rememberAdClick, currentAdSource } from "./adAttribution";
+import { cameFromAdTo, readAdClick, rememberAdClick, currentAdSource } from "./adAttribution";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 
@@ -72,5 +72,28 @@ describe("remember and send", () => {
   it("sends nothing when there was no ad click or storage is broken", () => {
     expect(currentAdSource(fakeWindow(""))).toBeUndefined();
     expect(currentAdSource({ localStorage: { getItem: () => "{bad" } })).toBeUndefined();
+  });
+});
+
+describe("cameFromAdTo", () => {
+  const visit = (search) => {
+    const win = fakeWindow(search);
+    rememberAdClick(win, NOW.getTime());
+    return win;
+  };
+  const page = "/venues/pune/nahata-lawns";
+  it("is true on the page the ad opened, also after the address loses its gclid", () => {
+    const win = visit("?gclid=abc");
+    win.location.search = "";
+    expect(cameFromAdTo(page, win, NOW.getTime())).toBe(true);
+    expect(cameFromAdTo(`${page}/`, win, NOW.getTime())).toBe(true);
+  });
+  it("is false on every other page and for a visit without an ad", () => {
+    expect(cameFromAdTo("/venues/pune/other", visit("?gclid=abc"), NOW.getTime())).toBe(false);
+    expect(cameFromAdTo(page, visit(""), NOW.getTime())).toBe(false);
+  });
+  it("counts paid tags but not a newsletter", () => {
+    expect(cameFromAdTo(page, visit("?utm_source=google&utm_medium=cpc"), NOW.getTime())).toBe(true);
+    expect(cameFromAdTo(page, visit("?utm_source=newsletter&utm_medium=email"), NOW.getTime())).toBe(false);
   });
 });

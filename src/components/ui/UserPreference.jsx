@@ -105,6 +105,10 @@ const UserPreference = () => {
         max-width: none;
         border-radius: 12px;
       }
+      /* Above the Call / WhatsApp / Get price bar on a vendor's page. */
+      body:has(.mobile-public-contact-bar) .cookie-consent {
+        bottom: 68px;
+      }
       .cookie-gradient {
         padding: 16px;
       }
