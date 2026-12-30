@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { STORE_API_URL, STORE_ORIGIN } from "../../config/constants";
+import { percentOff } from "../../utils/percentOff";
 
 // "Also on the HappyWedz Store" — the products this vendor sells in the shop,
 // on their own profile page.
@@ -98,12 +99,13 @@ export default function VendorStoreProducts({ vendorId, vendorName, onLoaded }) 
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
                     ) : null}
-                    {p.discount > 0 && (
+                    {/* The store's own `discount` is in rupees. */}
+                    {percentOff(p.price, p.originalPrice) > 0 && (
                       <span
                         className="position-absolute badge bg-danger"
                         style={{ top: 8, left: 8 }}
                       >
-                        {p.discount}% off
+                        {percentOff(p.price, p.originalPrice)}% off
                       </span>
                     )}
                     {!p.inStock && (

@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { History, Minimize2, Plus, SendHorizonal, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { FaMagic } from "react-icons/fa";
 import useTuckAway from "./useTuckAway";
@@ -51,19 +52,6 @@ const HomeGennie = () => {
 
   const messageContainerRef = useRef(null);
 
-  // Gates the 401KB launcher video (see the <video> below) on real user
-  // interaction, so it never lands in the page-load waterfall.
-  const [showVideo, setShowVideo] = useState(false);
-  useEffect(() => {
-    const events = ["pointerdown", "keydown", "scroll", "touchstart"];
-    const arm = () => setShowVideo(true);
-    events.forEach((e) =>
-      window.addEventListener(e, arm, { once: true, passive: true })
-    );
-    return () =>
-      events.forEach((e) => window.removeEventListener(e, arm));
-  }, []);
-
   // The launcher animation was a 160x160 GIF (160KB) for something shown at
   // 74x74 in a corner — the heaviest first-party download on the home page. It
   // is now /shadigif.webp: the same 49 frames and 4080ms loop re-encoded as
@@ -71,7 +59,8 @@ const HomeGennie = () => {
   // It is still held until the browser is idle rather than fetched during load;
   // until then the button shows /logo-no-bg.png, which index.html's
   // #initial-loader has already put in cache, so the placeholder costs no
-  // request at all.
+  // request at all. (A 401KB video of the same loop used to replace it after the
+  // first click; some computers drew that as a black circle.)
   const [showGif, setShowGif] = useState(false);
   useEffect(() => {
     if ("requestIdleCallback" in window) {
@@ -87,13 +76,14 @@ const HomeGennie = () => {
   // Prevent body scroll when chat is open on mobile
   useEffect(() => {
     const isMobile = window.innerWidth <= 576;
-    if (isChatOpen && isMobile) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isChatOpen || !isMobile) return undefined;
+    // On <html>, not <body>: that would make the body its own scroll box, and the
+    // sticky site header would leave the screen while the chat is open.
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      root.style.overflow = before;
     };
   }, [isChatOpen]);
 
@@ -179,11 +169,6 @@ const HomeGennie = () => {
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
-          {/* /shadi.mp4 is 401KB — the single heaviest request on the home page,
-              for a 74px button. `autoPlay` overrides preload="none", so the only
-              way to keep it off the load trace is to not mount the <video> until
-              the visitor has actually interacted with the page. Until then the
-              button shows the static logo, which is already in cache. */}
           <img
             src={showGif ? "/shadigif.webp" : "/logo-no-bg.png"}
             alt="ShaadiAI"
@@ -198,30 +183,13 @@ const HomeGennie = () => {
               padding: showGif ? 0 : "10px",
               position: "absolute",
               inset: 0,
-              opacity: showVideo ? 0 : 1,
-              transition: "opacity 0.4s ease",
             }}
           />
-          {showVideo && (
-            <video
-              src="/shadi.mp4"
-              autoPlay
-              loop
-              muted
-              playsInline
-              style={{
-                height: "100%",
-                width: "100%",
-                objectFit: "cover",
-                position: "absolute",
-                inset: 0,
-              }}
-            />
-          )}
         </button>
       )}
 
-      {isChatOpen && (
+      {/* In <body>: the corner wrapper's z-index put it under the page's sticky menu. */}
+      {isChatOpen && createPortal(
         <div className={`${styles.panel} hw-gennie-panel`}>
           <div className={styles.header}>
             <div className={styles.headerMain}>
@@ -397,7 +365,8 @@ const HomeGennie = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -99,7 +99,7 @@
 
   body:has(.mobile-public-contact-bar) .hw-gennie-panel {
     bottom: 72px !important;
-    max-height: calc(100vh - 88px);
+    max-height: calc(100vh - 56px - var(--section-offset, 124px)); /* starts below the section menu */
   }
 }
 
