@@ -7,17 +7,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import hygieneApi from "../hygieneApi";
 import { Alert, Heading } from "./setupUi";
 import { errText, fieldErrors, when } from "./setupUtil";
+import { templateNames } from "../settings/templateNames";
 
-const TEMPLATE_NAMES = {
-  kitchenkamal_staff_welcome: "Staff Welcome",
-  kitchenkamal_checklist_due: "Checklist Due",
-  kitchenkamal_checklist_reminder: "Checklist Reminder",
-  kitchenkamal_escalation: "Escalation",
-  kitchenkamal_critical_alert: "Critical Alert",
-  kitchenkamal_submission_summary: "Submission Summary",
-  kitchenkamal_daily_summary: "Daily Summary",
-  kitchenkamal_action_assigned: "Corrective Action Assigned",
-};
 const TEMPLATE_STATUS = { not_submitted: "Not Submitted", pending: "Pending", approved: "Approved", rejected: "Rejected" };
 const STATUS_BADGE = { approved: "hy-badge-green", pending: "hy-badge-amber", rejected: "hy-badge-red" };
 const LANG = { en: "English", hi: "Hindi", mr: "Marathi" };
@@ -523,12 +514,11 @@ function TemplatesCard({ connection, notify, refreshConnection }) {
         </div>
         <Alert>{error}</Alert>
         <ul className="hy-setup-tpl">
-          {Object.keys(TEMPLATE_NAMES).map((key) => {
+          {templateNames(templates).map(([key, name]) => {
             const rows = templates.filter((x) => x.key === key);
-            if (!rows.length) return null;
             return (
               <li key={key}>
-                <span>{TEMPLATE_NAMES[key]}</span>
+                <span>{name}</span>
                 <span className="hy-setup-tpl-langs">
                   {rows.map((r) => (
                     <span
@@ -559,7 +549,7 @@ function TemplatesCard({ connection, notify, refreshConnection }) {
     <Card
       n={3}
       title="Get Your Message Templates Approved"
-      intro="WhatsApp needs each message that starts a conversation to be an approved template. HygieneTrack's 8 templates are sent to Meta through your WAPZIO, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
+      intro="WhatsApp needs each message that starts a conversation to be an approved template. Cleanliness Track's templates are sent to Meta through your WAPZIO, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
       state={state}
       stateLabel={label}
     >

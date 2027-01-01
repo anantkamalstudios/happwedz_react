@@ -21,6 +21,7 @@ import {
   fieldErrors,
   fmtDateTime,
 } from "./common";
+import { templateNames } from "./templateNames";
 
 const WHATSAPP_SETTINGS_URL = "/vendor-dashboard/vendor-whatsapp";
 
@@ -419,16 +420,6 @@ function RepliesStep({ c, setC, notify }) {
   );
 }
 
-const TEMPLATE_KEYS = [
-  ["kitchenkamal_staff_welcome", "Staff welcome"],
-  ["kitchenkamal_checklist_due", "Checklist due"],
-  ["kitchenkamal_checklist_reminder", "Checklist reminder"],
-  ["kitchenkamal_escalation", "Escalation"],
-  ["kitchenkamal_critical_alert", "Critical alert"],
-  ["kitchenkamal_submission_summary", "Submission summary"],
-  ["kitchenkamal_daily_summary", "Daily summary"],
-  ["kitchenkamal_action_assigned", "Corrective action assigned"],
-];
 const LANGUAGES = [
   ["en", "English"],
   ["hi", "Hindi"],
@@ -547,9 +538,8 @@ function TemplatesStep({ c, list, notify, reloadConnection }) {
         </div>
         {error ? <Alert>{errorText(error)}</Alert> : null}
         <ul className="hy-list" style={{ marginTop: 8 }}>
-          {TEMPLATE_KEYS.map(([key, name]) => {
+          {templateNames(data.templates).map(([key, name]) => {
             const rows = LANGUAGES.map(([l]) => data.templates.find((x) => x.key === key && x.language === l)).filter(Boolean);
-            if (rows.length === 0) return null;
             return <TemplateRow key={key} name={name} tkey={key} rows={rows} />;
           })}
         </ul>
@@ -561,7 +551,7 @@ function TemplatesStep({ c, list, notify, reloadConnection }) {
     <StepCard
       n={3}
       title="Get your message templates approved"
-      intro="WhatsApp needs each message that starts a conversation to be an approved template. Cleanliness Track's 8 templates are sent to Meta through your Wapzio, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
+      intro="WhatsApp needs each message that starts a conversation to be an approved template. Cleanliness Track's templates are sent to Meta through your Wapzio, in English, Hindi and Marathi. Meta decides on each one; this can take up to a day."
       state={state}
     >
       {body}
