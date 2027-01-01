@@ -28,7 +28,7 @@ const hygieneApi = {
   activate: () => axiosInstance.post("/vendor/hygiene/activate").then((r) => r.data),
 
   get: (path, params) => axiosInstance.get(bridgePath(path), { params }).then(unwrap),
-  post: (path, body) => axiosInstance.post(bridgePath(path), body).then(unwrap),
+  post: (path, body, config) => axiosInstance.post(bridgePath(path), body, config).then(unwrap),
   put: (path, body) => axiosInstance.put(bridgePath(path), body).then(unwrap),
   patch: (path, body) => axiosInstance.patch(bridgePath(path), body).then(unwrap),
   del: (path, body) => axiosInstance.delete(bridgePath(path), { data: body }).then(unwrap),

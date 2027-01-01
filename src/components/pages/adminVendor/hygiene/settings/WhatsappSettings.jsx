@@ -6,7 +6,7 @@
 // GET whatsapp/templates, POST whatsapp/templates/setup, POST whatsapp/templates/sync.
 // "Connect with Meta" (Facebook Embedded Signup) needs HygieneTrack's own
 // website, so it is not offered here; a Meta connection is still shown.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   hygieneApi,
@@ -22,6 +22,7 @@ import {
   fmtDateTime,
 } from "./common";
 import { templateNames } from "./templateNames";
+import { sendProgress, sendTemplates, unsentText } from "./sendTemplates";
 
 const WHATSAPP_SETTINGS_URL = "/vendor-dashboard/vendor-whatsapp";
 
@@ -482,10 +483,47 @@ function TemplateRow({ name, tkey, rows }) {
 function TemplatesStep({ c, list, notify, reloadConnection }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState(null);
+  const [unsent, setUnsent] = useState("");
+  const [progress, setProgress] = useState(null);
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
   const state = templatesState(c, list.data);
+  const send = async () => {
+    const start = list.data;
+    setBusy("setup");
+    setError(null);
+    setUnsent("");
+    setProgress(sendProgress(start, start));
+    try {
+      const result = await sendTemplates({
+        api: hygieneApi,
+        start,
+        onList: (now) => {
+          list.setData(now);
+          setProgress(sendProgress(start, now));
+        },
+        stopped: () => left.current,
+      });
+      if (!result) return;
+      setUnsent(unsentText(result));
+      if (result.sent >= result.total) notify("Templates sent to Wapzio for approval");
+      reloadConnection();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy("");
+      setProgress(null);
+    }
+  };
   const run = async (name, path, done) => {
     setBusy(name);
     setError(null);
+    setUnsent("");
     try {
       list.setData(await hygieneApi.post(path, {}));
       notify(done);
@@ -529,14 +567,18 @@ function TemplatesStep({ c, list, notify, reloadConnection }) {
           <span style={{ width: `${(pending / Math.max(total, 1)) * 100}%`, background: "#f0a020", borderRadius: 0 }} />
         </div>
         <div className="hy-set-inline">
-          <button type="button" className="hy-btn hy-btn-primary" disabled={!!busy} onClick={() => run("setup", "whatsapp/templates/setup", "Templates sent to Wapzio for approval")}>
-            {busy === "setup" ? "Sending to Wapzio…" : "Set up templates"}
+          <button type="button" className="hy-btn hy-btn-primary" disabled={!!busy} onClick={send}>
+            {busy === "setup" ? (progress?.total ? `Sending templates… ${progress.sent} of ${progress.total}` : "Sending to Wapzio…") : "Set up templates"}
           </button>
           <button type="button" className="hy-btn" disabled={!!busy} onClick={() => run("sync", "whatsapp/templates/sync", "Template statuses refreshed")}>
             {busy === "sync" ? "Refreshing…" : "Refresh"}
           </button>
         </div>
+        {busy === "setup" ? (
+          <p className="hy-muted hy-small" role="status" style={{ margin: "8px 0 0" }}>This can take a few minutes. Please keep this page open.</p>
+        ) : null}
         {error ? <Alert>{errorText(error)}</Alert> : null}
+        {unsent ? <Alert>{unsent}</Alert> : null}
         <ul className="hy-list" style={{ marginTop: 8 }}>
           {templateNames(data.templates).map(([key, name]) => {
             const rows = LANGUAGES.map(([l]) => data.templates.find((x) => x.key === key && x.language === l)).filter(Boolean);

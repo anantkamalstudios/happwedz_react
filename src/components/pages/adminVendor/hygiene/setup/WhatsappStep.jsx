@@ -3,11 +3,12 @@
 // API: GET /whatsapp, POST /whatsapp/connect, POST /whatsapp/test, PUT /whatsapp/api-key, DELETE /whatsapp,
 // PUT /whatsapp/webhook-secret, GET /whatsapp/templates, POST /whatsapp/templates/setup|sync.
 // HappyWedz venues connect with their WAPZIO API key (the same one as in HappyWedz → WhatsApp settings).
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import hygieneApi from "../hygieneApi";
 import { Alert, Heading } from "./setupUi";
 import { errText, fieldErrors, when } from "./setupUtil";
 import { templateNames } from "../settings/templateNames";
+import { sendProgress, sendTemplates, unsentText } from "../settings/sendTemplates";
 
 const TEMPLATE_STATUS = { not_submitted: "Not Submitted", pending: "Pending", approved: "Approved", rejected: "Rejected" };
 const STATUS_BADGE = { approved: "hy-badge-green", pending: "hy-badge-amber", rejected: "hy-badge-red" };
@@ -439,6 +440,41 @@ function TemplatesCard({ connection, notify, refreshConnection }) {
     if (connection.connected) load();
   }, [connection.connected, load]);
 
+  const [progress, setProgress] = useState(null);
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
+  const send = async () => {
+    const start = list;
+    setBusy("setup");
+    setError("");
+    setProgress(sendProgress(start, start));
+    try {
+      const result = await sendTemplates({
+        api: hygieneApi,
+        start,
+        onList: (now) => {
+          setList(now);
+          setProgress(sendProgress(start, now));
+        },
+        stopped: () => left.current,
+      });
+      if (!result) return;
+      setError(unsentText(result));
+      if (result.sent >= result.total) notify("Templates sent to WAPZIO for approval");
+      refreshConnection();
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy("");
+      setProgress(null);
+    }
+  };
+
   const run = async (key, path, message) => {
     setBusy(key);
     setError("");
@@ -499,9 +535,9 @@ function TemplatesCard({ connection, notify, refreshConnection }) {
             type="button"
             className="hy-btn hy-btn-primary"
             disabled={Boolean(busy)}
-            onClick={() => run("setup", "whatsapp/templates/setup", "Templates sent to WAPZIO for approval")}
+            onClick={send}
           >
-            {busy === "setup" ? "Sending To WAPZIO…" : "Set Up Templates"}
+            {busy === "setup" ? (progress?.total ? `Sending Templates… ${progress.sent} of ${progress.total}` : "Sending To WAPZIO…") : "Set Up Templates"}
           </button>
           <button
             type="button"
@@ -512,6 +548,9 @@ function TemplatesCard({ connection, notify, refreshConnection }) {
             {busy === "sync" ? "Refreshing…" : "Refresh"}
           </button>
         </div>
+        {busy === "setup" && (
+          <p className="hy-muted hy-small" role="status" style={{ margin: "8px 0 0" }}>This can take a few minutes. Please keep this page open.</p>
+        )}
         <Alert>{error}</Alert>
         <ul className="hy-setup-tpl">
           {templateNames(templates).map(([key, name]) => {
