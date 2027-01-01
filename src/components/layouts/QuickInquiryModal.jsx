@@ -89,7 +89,7 @@ const QuickInquiryModal = ({ show, handleClose, vendorId, vendorName, availableS
         throw new Error(result.message || "Something went wrong.");
       }
       // The enquiry is saved: count it for Google Ads, once per couple.
-      if (!result.repeat) trackEnquiryConversion();
+      if (!result.repeat) trackEnquiryConversion(vendorId);
       rememberEnquiry(vendorId);
 
       // Try to create conversation (optional, may fail for guest users)

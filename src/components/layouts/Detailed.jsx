@@ -7806,12 +7806,12 @@ const Detailed = () => {
                   {(publicCallHref || publicWhatsappHref) && (
                     <div className="d-none d-lg-flex gap-2 mt-2">
                       {publicCallHref && (
-                        <a className="btn btn-outline-primary flex-fill" href={publicCallHref} title={vendorPhone(venueData)} onClick={() => trackContactTap("call")}>
+                        <a className="btn btn-outline-primary flex-fill" href={publicCallHref} title={vendorPhone(venueData)} onClick={() => trackContactTap("call", enquiryVendorId)}>
                           <FaPhoneAlt size={13} className="me-1" /> Call
                         </a>
                       )}
                       {publicWhatsappHref && (
-                        <a className="btn btn-outline-success flex-fill" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp")}>
+                        <a className="btn btn-outline-success flex-fill" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp", enquiryVendorId)}>
                           <FaWhatsapp size={15} className="me-1" /> WhatsApp
                         </a>
                       )}
@@ -8011,12 +8011,12 @@ const Detailed = () => {
       {(publicCallHref || publicWhatsappHref) && (
         <div className="mobile-public-contact-bar d-lg-none" role="navigation" aria-label="Contact this vendor">
           {publicCallHref && (
-            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={publicCallHref} onClick={() => trackContactTap("call")}>
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--call" href={publicCallHref} onClick={() => trackContactTap("call", enquiryVendorId)}>
               <FaPhoneAlt size={14} /> Call
             </a>
           )}
           {publicWhatsappHref && (
-            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp")}>
+            <a className="mobile-public-contact-bar__button mobile-public-contact-bar__button--whatsapp" href={publicWhatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp", enquiryVendorId)}>
               <FaWhatsapp size={16} /> WhatsApp
             </a>
           )}

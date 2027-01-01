@@ -164,7 +164,7 @@ const PricingModal = ({
       if (!response.ok) throw new Error(result.message || "Something went wrong.");
 
       // The enquiry is saved: count it for Google Ads, once per couple.
-      if (!result.repeat) trackEnquiryConversion();
+      if (!result.repeat) trackEnquiryConversion(vendorId);
       rememberEnquiry(vendorId);
       // Signed-in couples also get a chat thread with the vendor.
       if (token) {
@@ -336,12 +336,12 @@ const PricingModal = ({
               )}
               <div className="d-flex gap-2 mb-2">
                 {callHref && (
-                  <a className="btn text-white flex-fill text-nowrap" style={{ background: PINK }} href={callHref} onClick={() => trackContactTap("call")}>
+                  <a className="btn text-white flex-fill text-nowrap" style={{ background: PINK }} href={callHref} onClick={() => trackContactTap("call", vendorId)}>
                     <FaPhoneAlt size={13} className="me-2" />Call
                   </a>
                 )}
                 {chatHref && (
-                  <a className="btn text-white flex-fill text-nowrap" style={{ background: "#12833e" }} href={chatHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp")}>
+                  <a className="btn text-white flex-fill text-nowrap" style={{ background: "#12833e" }} href={chatHref} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("whatsapp", vendorId)}>
                     <FaWhatsapp size={16} className="me-2" />WhatsApp
                   </a>
                 )}
