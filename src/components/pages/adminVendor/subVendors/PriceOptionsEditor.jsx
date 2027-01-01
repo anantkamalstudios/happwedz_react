@@ -205,6 +205,14 @@ export const PackagesEditor = ({ formData, setFormData, galleryPhotos = [] }) =>
               <Field label="Price per extra guest (₹)">
                 <input type="number" min="0" value={item.extraGuestPrice || ""} onChange={(e) => set({ extraGuestPrice: e.target.value })} placeholder="e.g. 550" />
               </Field>
+              <Field label="How grand is it?" help="Your WhatsApp salesperson uses this to suggest one package.">
+                <select value={item.style || ""} onChange={(e) => set({ style: Number(e.target.value) || undefined })}>
+                  <option value="">Choose…</option>
+                  <option value="1">Simple and elegant</option>
+                  <option value="2">Grander</option>
+                  <option value="3">The grandest</option>
+                </select>
+              </Field>
               {needsGuests && (
                 <p className="col-12 mb-0" style={{ color: "#8a5a00", fontSize: 13 }}>
                   Fill in “Guests included” so couples can pick this package and see its total.

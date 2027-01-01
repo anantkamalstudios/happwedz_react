@@ -7,6 +7,7 @@ import { unfilledBlanks, unfilledMessage } from "./crmFormat";
 import { WaText } from "./WaText";
 import { plainWhatsApp } from "./waFormat";
 import ContactAvatar from "./ContactAvatar";
+import SalespersonTab from "./SalespersonTab";
 import useFillHeight from "../shared/useFillHeight";
 import { KIND_LABELS, UNKNOWN, isPlaceholder, mediaKind, templateLabel } from "./messagePreview";
 import { contactLabel, formatPhone } from "./phoneFormat";
@@ -64,6 +65,7 @@ const visibleOnly = (list) => {
 
 const TABS = [
   { key: "chats", label: "Chats" },
+  { key: "salesperson", label: "Salesperson" },
   { key: "templates", label: "Templates" },
   { key: "campaigns", label: "Broadcasts" },
   { key: "contacts", label: "Contacts" },
@@ -1898,7 +1900,7 @@ const Ticks = ({ status }) => {
 const isDesktop = () =>
   typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
 
-const Chats = () => {
+const Chats = ({ startWith = null }) => {
   const [threads, setThreads] = useState(lastSeen.threads || []);
   const [openKey, setOpenKey] = useState(null);
   const [thread, setThread] = useState(null);
@@ -1991,8 +1993,11 @@ const Chats = () => {
   // panel beside a list.
   useEffect(() => {
     // Phones show the list first, like WhatsApp; a chat opens on tap.
-    if (!openKey && threads.length && isDesktop()) open(threads[0].key);
-  }, [threads, openKey, open]);
+    if (openKey || !threads.length) return;
+    // Sent here from another tab to one person: that chat, on a phone too.
+    if (startWith && threads.some((t) => t.key === startWith)) open(startWith);
+    else if (isDesktop()) open(threads[0].key);
+  }, [threads, openKey, open, startWith]);
 
   if (loading) return <Spinner />;
 
@@ -2529,7 +2534,13 @@ const WhatsAppWorkspace = ({ onBack }) => {
   );
 };
 
-const WorkspaceTabs = ({ tab, setTab }) => (
+const WorkspaceTabs = ({ tab, setTab }) => {
+  const [chatKey, setChatKey] = useState(null);
+  const choose = (key) => {
+    setChatKey(null);
+    setTab(key);
+  };
+  return (
   <>
 
       <div className="crm-tabs wa-scroll-tabs" role="tablist">
@@ -2540,7 +2551,7 @@ const WorkspaceTabs = ({ tab, setTab }) => (
             role="tab"
             aria-selected={tab === t.key}
             className={`crm-tab ${tab === t.key ? "is-active" : ""}`}
-            onClick={() => setTab(t.key)}
+            onClick={() => choose(t.key)}
           >
             {t.label}
           </button>
@@ -2548,7 +2559,14 @@ const WorkspaceTabs = ({ tab, setTab }) => (
       </div>
 
       {tab === "chats" ? (
-        <Chats />
+        <Chats key={chatKey || "all"} startWith={chatKey} />
+      ) : tab === "salesperson" ? (
+        <SalespersonTab
+          onOpenChat={(phone) => {
+            setChatKey(`p-${String(phone || "").replace(/\D/g, "").slice(-10)}`);
+            setTab("chats");
+          }}
+        />
       ) : tab === "templates" ? (
         <Templates />
       ) : tab === "campaigns" ? (
@@ -2559,6 +2577,7 @@ const WorkspaceTabs = ({ tab, setTab }) => (
         <History />
       )}
   </>
-);
+  );
+};
 
 export default WhatsAppWorkspace;

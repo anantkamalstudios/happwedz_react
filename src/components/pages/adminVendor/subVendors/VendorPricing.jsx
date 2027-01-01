@@ -759,15 +759,24 @@ const VendorPricing = ({
               {packages.map((item, index) => (
                 <div className="border rounded p-3 mb-3" key={`package-${index}`}>
                   <div className="row g-3 align-items-end">
-                    <div className="col-md-4">
+                    <div className="col-md-3">
                       <label className="form-label fs-14">Package Name</label>
                       <input className="form-control fs-14" value={item.name || ""} onChange={(e) => updatePackage(index, "name", e.target.value)} placeholder="e.g. Gold Package" />
                     </div>
-                    <div className="col-md-4">
+                    <div className="col-md-3">
+                      <label className="form-label fs-14" htmlFor={`package-style-${index}`}>How grand is it?</label>
+                      <select id={`package-style-${index}`} className="form-select fs-14" title="Your WhatsApp salesperson uses this to suggest one package." value={item.style || ""} onChange={(e) => updatePackage(index, "style", Number(e.target.value) || undefined)}>
+                        <option value="">Choose…</option>
+                        <option value="1">Simple and elegant</option>
+                        <option value="2">Grander</option>
+                        <option value="3">The grandest</option>
+                      </select>
+                    </div>
+                    <div className="col-md-3">
                       <label className="form-label fs-14">Package Price</label>
                       <input type="number" min="0" className="form-control fs-14" value={item.price || ""} onChange={(e) => updatePackage(index, "price", e.target.value)} placeholder="Enter package price" />
                     </div>
-                    <div className="col-md-4 text-md-end">
+                    <div className="col-md-3 text-md-end">
                       <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => removePackage(index)}>Remove package</button>
                     </div>
                     <div className="col-12">

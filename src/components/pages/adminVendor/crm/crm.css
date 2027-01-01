@@ -3827,3 +3827,25 @@ textarea.crm-input {
 .crm-inbox-send .crm-tpl-missing {
   margin: 0;
 }
+
+/* WhatsApp salesperson */
+.wsp { display: grid; gap: 24px; min-width: 0; }
+.wsp > * { min-width: 0; }
+.wsp-switch { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.wsp-switch > div { flex: 1 1 320px; max-width: 70ch; }
+.wsp-steps { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 12px; }
+.wsp-steps .crm-badge { margin-left: 8px; }
+.wsp-list, .wsp-people { list-style: none; margin: 0; padding: 0; }
+.wsp-list { margin: 10px 0; max-width: 560px; }
+.wsp-template { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--crm-line, #e9e6ea); background: none; text-align: left; color: inherit; }
+.wsp-body { padding: 8px 0; margin: 0; }
+.wsp-person { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--crm-line, #e9e6ea); flex-wrap: wrap; }
+.wsp-person-main { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+.wsp-why { font-weight: 600; }
+.wsp-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.wsp-week > div { display: grid; }
+.wsp-week strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.wsp-settings { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }
+.wsp-settings .crm-grid-2 { width: 100%; }
+.wsp-check { display: flex; gap: 8px; align-items: flex-start; }
+.wsp-check input { margin-top: 4px; }

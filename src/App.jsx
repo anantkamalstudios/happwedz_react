@@ -238,6 +238,9 @@ const GuestAlbumUpload = lazy(
   () => import("./components/pages/album/GuestAlbumUpload"),
 );
 
+// Cleanliness Track: the photo page a caterer, decorator or cleaner opens from WhatsApp.
+const CleanPhotos = lazy(() => import("./components/pages/clean/CleanPhotos"));
+
 const WeddingAlbumDashboard = lazy(
   () => import("./components/pages/album/WeddingAlbumDashboard"),
 );
@@ -410,7 +413,8 @@ function App() {
   return (
     <LoaderProvider>
       <ScrollToTop />
-      <UserPreference />
+      {/* A cleaner's photo page opens from WhatsApp and is not tracked, so it asks nothing about cookies. */}
+      {!window.location.pathname.startsWith("/clean/") && <UserPreference />}
       <Suspense fallback={<Loader />}>
         <ToastContainer />
         <ToastProvider>
@@ -440,6 +444,7 @@ function App() {
                 standing at a reception gets the album and nothing else, no
                 marketing header to scroll past on a phone. */}
             <Route path="/album/:token" element={<GuestAlbumUpload />} />
+            <Route path="/clean/:token" element={<CleanPhotos />} />
 
             <Route
               path="/widget/reviews/:vendorId"

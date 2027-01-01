@@ -5,6 +5,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import hygieneApi, { hygieneError } from "./hygieneApi";
 import SetupWizard from "./setup/SetupWizard";
+import VenueStart from "./setup/VenueStart";
+import CleaningPage from "./cleaning/CleaningPage";
 import TodayPage from "./today/TodayPage";
 import ChecklistsPage from "./checklists/ChecklistsPage";
 import ReviewPage from "./checklists/ReviewPage";
@@ -20,6 +22,7 @@ import "./hygiene.css";
 
 export const SECTIONS = [
   { id: "today", label: "Today", Component: TodayPage },
+  { id: "cleaning", label: "Venue cleaning", Component: CleaningPage },
   { id: "checklists", label: "Checklists", Component: ChecklistsPage },
   { id: "review", label: "Review", Component: ReviewPage },
   { id: "exceptions", label: "Problems", Component: ExceptionsPage },
@@ -32,16 +35,33 @@ export const SECTIONS = [
   { id: "settings", label: "Settings", Component: SettingsPage },
 ];
 
+/** A wedding venue that did not set up kitchen checklists sees only what it needs. */
+const VENUE_SECTIONS = ["cleaning", "people", "settings"].map((id) => SECTIONS.find((s) => s.id === id));
+
+/** How far a venue that has not finished the kitchen set-up is: "start" (nothing yet), "wizard" or "venue". */
+async function venueStage() {
+  const onboarding = await hygieneApi.get("onboarding");
+  const property = onboarding?.properties?.[0];
+  if (!property) return { stage: "start", onboarding };
+  const overview = await hygieneApi.get(`cleaning/properties/${encodeURIComponent(property.id)}`);
+  return { stage: overview?.settings ? "venue" : "wizard", onboarding };
+}
+
 export default function HygienePage() {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
   const [activating, setActivating] = useState(false);
+  const [venue, setVenue] = useState(null);
 
   const load = useCallback(async () => {
     setError("");
     try {
-      setStatus(await hygieneApi.status());
+      const next = await hygieneApi.status();
+      const unfinished = next.account && next.account.status !== "suspended" && next.hygieneTrack && !next.hygieneTrack.onboardingCompleted;
+      // The wizard shows its own message when HygieneTrack cannot answer.
+      setVenue(unfinished ? await venueStage().catch(() => ({ stage: "wizard" })) : null);
+      setStatus(next);
     } catch (err) {
       setError(hygieneError(err, "Could not load Cleanliness Track."));
     }
@@ -64,7 +84,8 @@ export default function HygienePage() {
     }
   };
 
-  const section = SECTIONS.find((s) => s.id === params.get("section")) || SECTIONS[0];
+  const sections = venue?.stage === "venue" ? VENUE_SECTIONS : SECTIONS;
+  const section = sections.find((s) => s.id === params.get("section")) || sections[0];
   const go = (id, extra = {}) => setParams({ section: id, ...extra });
 
   let body;
@@ -106,14 +127,23 @@ export default function HygienePage() {
         Cleanliness Track is paused because your plan no longer includes it. Renew or upgrade your plan to continue.
       </div>
     );
-  } else if (status.hygieneTrack && !status.hygieneTrack.onboardingCompleted) {
-    body = <SetupWizard onDone={load} />;
+  } else if (venue?.stage === "start") {
+    body = <VenueStart onboarding={venue.onboarding} onVenue={load} onKitchen={() => setVenue({ ...venue, stage: "wizard" })} />;
+  } else if (venue?.stage === "wizard" || (venue && params.get("section") === "kitchen-setup")) {
+    body = (
+      <>
+        {venue.stage === "venue" ? (
+          <button type="button" className="hy-link" onClick={() => go("cleaning")}>‹ Back to venue cleaning</button>
+        ) : null}
+        <SetupWizard onDone={load} />
+      </>
+    );
   } else {
     const { Component } = section;
     body = (
       <>
         <nav className="hy-subnav" aria-label="Cleanliness Track sections">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -123,6 +153,9 @@ export default function HygienePage() {
               {s.label}
             </button>
           ))}
+          {venue ? (
+            <button type="button" className="hy-subnav-btn" onClick={() => go("kitchen-setup")}>+ Kitchen checklists</button>
+          ) : null}
         </nav>
         <Component go={go} params={params} status={status} />
       </>

@@ -10,7 +10,8 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'AW-18143448809');
+      // A cleaner's photo link (/clean/<code>) is private: its address is never sent to Google.
+      if (location.pathname.indexOf('/clean/') !== 0) gtag('config', 'AW-18143448809');
     </script>
 
     <title>HappyWedz</title>
